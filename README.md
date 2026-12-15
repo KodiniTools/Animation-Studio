@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 6.2** (Sicherung, Versionen, Wiederherstellung: automatische Sicherung im Szeneneditor, Wiederherstellung nach Absturz, Szenen- und Schnittversionen, Sicherungsdateien in StudioDaten).
+Stand: **Etappe 7.2** (Audio Visualizer mit Grafikkarte: sieben klassische Visualisierungen und sieben WebGL2-Arten, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 1920 × 1080 mit Ton).
 
 ## Voraussetzungen
 
@@ -25,13 +25,19 @@ C:\AnimationStudio\
 │  ├─ schnitt.cjs       Schnitt, Tonspuren, MP4-Export
 │  ├─ animation.cjs     Rendern der Vorlagen mit Remotion
 │  ├─ live.cjs          Live-Vorschau der Vorlagen
-│  ├─ export54.cjs      MP4 aus dem Szeneneditor
+│  ├─ export54.cjs      MP4 aus Szeneneditor und Audio Visualizer
 │  ├─ ki.cjs            KI-Grundgerüst (Claude API)
 │  ├─ studio.html       Oberfläche Videobearbeitung
 │  ├─ szene.html        Oberfläche Szeneneditor
 │  ├─ effekte6.js       Rechenmodul für Effekte und Vorlagen (6.1)
 │  ├─ versionen62.js    Regeln für Versionen und Sicherungen (6.2)
 │  ├─ sicherung62.cjs   Sicherungsdateien in StudioDaten (6.2)
+│  ├─ visualizer.html   Oberfläche Audio Visualizer (7.0)
+│  ├─ audio7.js         Rechenmodul für die Musikanalyse (7.0)
+│  ├─ reaktion71.js     Regeln Frequenzbereich → Eigenschaft (7.1)
+│  ├─ arten71.js        Zeichenfunktionen der Visualisierungen (7.1)
+│  ├─ gpu72.js          WebGL2-Fläche und Eingaben je Bild (7.2)
+│  ├─ shader72.js       Shader der sieben GPU-Arten (7.2)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -78,6 +84,23 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
+## Audio Visualizer (7.0 bis 7.2)
+
+Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
+
+- **Analysespur:** `audio7.js` rechnet das Stück einmal durch, ein Datensatz je 1/60 s: sieben Bereichswerte (Subbass 20–60 Hz, Bass 60–250 Hz, Tiefmitten 250–500 Hz, Mitten 500–2000 Hz, Hochmitten 2–6 kHz, Höhen 6–16 kHz, Gesamtlautstärke), 64 Spektrumwerte und eine Anschlagskurve für Beats und Tempo. Die Werte sind auf das Stück normiert, die Glättung ist vorberechnet.
+- **Zeichnen:** `zeichne(c, t)` in `visualizer.html` ruft `Arten71.bild(c, t, K)` aus `arten71.js`. Das Bild hängt nur von Zeit und Einstellungen ab. Vorschau, Scrubben und Export liefern deshalb pixelgleiche Bilder. Funken und Partikel haben keinen Zustand: Anzahl und Bahn folgen aus der Bildnummer und einem festen Zufall.
+- **Reaktionen (7.1):** `reaktion71.js` rechnet für acht Regeln (Kameravibration, Pulsieren, Hintergrundbewegung, Wellen und Formen, Lichtreflexe, Funken, Leuchten, Farbwechsel) je eine Hüllkurve über das ganze Stück, mit Quelle, Stärke, Schwelle und Abklingen. `visualizer.html` rechnet sie nach jeder Änderung neu (`huellenNeu`).
+- **Arten (7.1):** Spectrum Bars, Circular Spectrum, Audio Waveform, Vinyl Record, Particle Explosion, Fire & Sparks, Geometric Motion, alle in Canvas 2D. Mit allen Regeln aus und ohne Bilder, Text und Ebenen ist Spectrum Bars pixelgleich zu 7.0.
+- **Bilder (7.1):** Hintergrund, Logo und Cover liegen als Blob in der Browser-Datenbank `kodini-visualizer` (Speicher `bilder`), getrennt von den Szenen. Die übrigen Einstellungen stehen weiter unter `kodini-visualizer70` im localStorage, Felder aus 7.1 kommen hinzu.
+- **Export mit Ton:** `POST /export54/start/<fps>/<sekunden>` nimmt optional einen JSON-Rumpf `{ ton, startSample, ein, aus }`. Dann fügt FFmpeg den Ausschnitt samplegenau als AAC 192k hinzu, die Datei heisst `Kodini-Visualizer-….mp4`. Ohne Rumpf bleibt der Export stumm wie bisher (`Kodini-Szene-….mp4`).
+
+- **Grafikkarte (7.2):** Sieben weitere Arten (Neon Tunnel, Galaxy, Liquid Motion, Audio Landscape, Electric Energy, Neon Waves, 3D Equalizer) laufen als Fragment-Shader in WebGL2. `gpu72.js` hält eine unsichtbare Fläche 1920 × 1080, `arten71.js` kopiert sie zwischen Hintergrund und Text ins Bild. Alle Eingaben eines Bildes (`Gpu72.eingaben`) folgen aus der Zeit und der Analysespur: vier Bandwerte, Anschläge, der zurückgelegte Weg aus `Reaktion71.weg` statt einer aufsummierten Zeit, eine Textur 64 × 128 mit dem Spektrum der letzten gut zwei Sekunden und bis zu vier Blitze aus den erkannten Beats. Die Shader halten keinen Zustand, Vorschau und Export bleiben pixelgleich. Die Regel „Wellen und Formen“ kommt als `uGain` an, „Leuchtintensität“ als `uLeucht`.
+- **Fehlerfälle (7.2):** Ohne WebGL2 ist die Gruppe gesperrt, ein Shader mit Übersetzungsfehler sperrt nur seine Art. Nach `webglcontextlost` baut `Gpu72.flaeche` die Fläche beim nächsten Zeichnen neu auf, höchstens einmal je Sekunde und nie während eines Exports. Der Export bricht dann mit Meldung ab. Eine nicht rechenbare GPU-Art zeigt in der Vorschau Spectrum Bars.
+- **Herkunft der Shader:** `shader72.js` portiert Vorlagen aus `KodiniTools/Visualizer` (`src/lib/visualizers/gl/presets`, MIT). Der Lizenzhinweis steht im Kopf der Datei.
+
+Grenzen in 7.2: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, kein eigener Projektspeicher. Die GPU-Arten brauchen WebGL2 (aktuelles Chrome oder Edge mit Hardwarebeschleunigung).
+
 ## Sicherung und Versionen (6.2)
 
 | Was | Wo | Regel |
@@ -102,7 +125,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt.
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung).
 
 ## Arbeiten mit Git
 

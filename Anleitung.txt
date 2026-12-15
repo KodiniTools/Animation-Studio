@@ -1,3 +1,218 @@
+KODINI ANIMATION STUDIO · ETAPPE 7.2 · AUDIO VISUALIZER, GRAFIKKARTE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien gpu72.js und shader72.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.2“.
+Einstellungen und Bilder aus 7.1 werden übernommen. Szenen, Schnitte und
+Sicherungen bleiben unverändert. Der Rückweg zu 7.1 ist ohne Weiteres
+möglich. 7.1 zeigt für eine gespeicherte Art der Grafikkarte Spectrum Bars.
+
+Neu in 7.2
+Unter „Visualisierung · Art“ steht eine zweite Gruppe „Grafikkarte“ mit
+sieben Arten, die der Browser auf der Grafikkarte rechnet (WebGL2):
+• Neon Tunnel       Flug durch einen Tunnel aus Lichtringen
+• Galaxy            Spiralgalaxie mit Sternen, der Kern schlägt im Bass
+• Liquid Motion     fliessende Farbflächen
+• Audio Landscape   Gelände aus dem Spektrum, das nach hinten wandert
+• Electric Energy   Energiekern, zu jedem erkannten Beat ein Blitz
+• Neon Waves        leuchtende Wellenbänder
+• 3D Equalizer      Balkenreihen im Raum, hinten steht die Vergangenheit
+Die sieben Arten aus 7.1 stehen in der Gruppe „Klassisch“ und zeichnen
+genau dasselbe Bild wie in 7.1.
+
+Was für die neuen Arten gilt
+• Hintergrundbild, Logo, Cover, Songtitel, Funken, Lichtreflexe und
+  Kamerafahrt arbeiten wie bei den klassischen Arten. Die Visualisierung
+  liegt über dem Hintergrund und unter Text und Ebenen.
+• Farbvorlagen und eigene Farben färben jede Art um, der Farbwechsel im
+  Beat wirkt ebenfalls.
+• Reaktionen: „Wellen und Formen“ steuert, wie stark die Art ausschlägt,
+  „Leuchtintensität“ das Leuchten. Stärke 0 % wirkt wie ausgeschaltet.
+  Der Regler „Reaktion“ wirkt wie bisher auf alles.
+• Vorschau, Regler und MP4 zeigen zu jeder Zeit dasselbe Bild. Die Arten
+  haben kein Gedächtnis: Wer an eine Stelle springt, sieht genau das Bild,
+  das an dieser Stelle im MP4 steht.
+• In Stille reagiert nichts. Eine ruhige Grundbewegung läuft weiter.
+• Audio Landscape und 3D Equalizer zeigen gut zwei Sekunden Vergangenheit:
+  vorn steht der Klang von jetzt, nach hinten der von eben.
+
+Vorschau in halber Auflösung
+Ruckelt die Vorschau bei einer Art der Grafikkarte, den Schalter „Vorschau
+in halber Auflösung (nur beim Abspielen)“ einschalten. Er gilt nur während
+der Wiedergabe. Standbild, Regler und MP4 bleiben in voller Auflösung.
+
+Wenn die Grafikkarte nicht mitspielt
+• Stellt der Browser kein WebGL2 bereit, ist die Gruppe „Grafikkarte“
+  gesperrt, ein roter Hinweis unter der Auswahl sagt warum. Die klassischen
+  Arten und der Export arbeiten normal. Abhilfe: Chrome oder Edge
+  aktualisieren, in den Browsereinstellungen die Hardwarebeschleunigung
+  einschalten, Grafiktreiber aktualisieren.
+• Läuft ein einzelner Shader auf dieser Grafikkarte nicht, ist nur diese
+  Art gesperrt. Der Hinweis nennt sie.
+• Schaltet der Browser die Grafikkarte im Betrieb ab (Treiberabsturz,
+  Ruhezustand), erscheint eine Meldung. Die Vorschau baut sich beim
+  nächsten Klick neu auf. Ein laufender Export bricht mit Meldung ab und
+  hinterlässt keine Datei, danach einfach erneut starten.
+
+Hinweise
+• Der Export rechnet jedes Bild in voller Auflösung, unabhängig vom
+  Schalter für die Vorschau.
+• Der Export bleibt bei 1920 × 1080. Hochformat, Quadrat und 4K folgen in
+  7.3, eigene Projekte, Vorlagen und Loops in 7.4.
+• Die Shader gehen auf das Projekt KodiniTools/Visualizer zurück (MIT).
+  Sie sind so umgebaut, dass sie nur von der Zeit und der Analysespur
+  abhängen.
+
+KODINI ANIMATION STUDIO · ETAPPE 7.1 · AUDIO VISUALIZER, GESTALTUNG
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien reaktion71.js und arten71.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.1“.
+Einstellungen aus 7.0 (Stück, Ausschnitt, Farben) werden übernommen.
+Szenen, Schnitte und Sicherungen bleiben unverändert. Der Rückweg zu 7.0
+ist ohne Weiteres möglich, 7.0 ignoriert die neuen Einstellungen.
+
+Neu in 7.1
+• Sieben Visualisierungen: Spectrum Bars, Circular Spectrum, Audio
+  Waveform, Vinyl Record, Particle Explosion, Fire & Sparks, Geometric
+  Motion. Auswahl unter „Visualisierung · Art“.
+• Drei Farbvorlagen: Gold, Neon, Eis. Wer Farbe 1 oder 2 ändert, arbeitet
+  mit „Eigene Farben“.
+• Hintergrundbild, Logo und Cover, Songtitel und Interpret.
+• Funken und Lichtreflexe als Ebenen über dem Bild, langsame Kamerafahrt.
+• Reaktionen: acht Regeln verbinden Frequenzbereiche und Beat mit
+  Eigenschaften des Bildes.
+Die Einstellungen sind in aufklappbare Gruppen gegliedert.
+
+Bilder
+Unter „Bilder“ je ein Hintergrund, ein Logo und ein Cover wählen. Erlaubt
+sind PNG, JPG und WebP bis 20 MB. Das Hintergrundbild füllt das Format
+ohne Verzerrung, Überstehendes wird abgeschnitten. „Abdunkeln“ legt 0 bis
+90 % Schwarz darüber, damit die Visualisierung lesbar bleibt. Logo und
+Cover haben Position (Mitte oder eine Ecke) und Grösse in Prozent der
+Bildhöhe. Logos mit Transparenz als PNG oder WebP laden. Circular Spectrum
+und Vinyl Record nehmen das Cover in ihre Mitte, ohne Cover das Logo. Die
+Bilder liegen im Browser und sind nach dem Neuladen wieder da.
+
+Text
+Songtitel und Interpret, Position unten links, unten Mitte oder oben
+Mitte, Grösse 60 bis 160 %, Farbe frei. „Einblenden ab Sekunde“ zeigt den
+Text erst ab dieser Stelle des Ausschnitts, er blendet gut eine halbe Sekunde
+lang ein. Zu lange Titel werden erst kleiner und dann mit „…“ gekürzt.
+
+Ebenen und Kamera
+„Funken über dem Bild“ lässt Funken von unten aufsteigen. „Lichtreflexe“
+setzt weiche Lichtflecken, die mit der Musik aufblitzen. Die Kamerafahrt
+zoomt über den ganzen Ausschnitt um 8 % hinein oder heraus. Text und
+Bilder in den Ecken bleiben dabei fest.
+
+Reaktionen
+Jede Zeile ist eine Regel. Das Häkchen schaltet sie ein oder aus, der
+kleine Balken rechts zeigt ihren Wert an der aktuellen Stelle. Aufgeklappt:
+• Quelle: Subbass, Bass, Tiefmitten, Mitten, Hochmitten, Höhen,
+  Gesamtlautstärke oder der erkannte Beat.
+• Stärke 0 bis 200 %. 0 % wirkt wie ausgeschaltet.
+• Schwelle 0 bis 90 %. Leisere Stellen lösen nichts aus.
+• Abklingen schnell, mittel oder langsam.
+Voreinstellung:
+  Kameravibration             Subbass
+  Logo und Cover pulsieren    Bass
+  Hintergrundbewegung         Tiefmitten
+  Wellen und Formen           Mitten
+  Lichtreflexe                Hochmitten (Ebene „Lichtreflexe“ einschalten)
+  Funken und Partikel         Höhen (Ebene „Funken“ einschalten)
+  Leuchtintensität            Gesamtlautstärke
+  Farbwechsel und Impuls      Erkannter Beat
+Beim Farbwechsel springt das Farbpaar bei jedem Beat zum nächsten der
+Vorlage. Mit eigenen Farben tauschen Farbe 1 und Farbe 2. Wer feste Farben
+will, schaltet diese Regel aus. „Voreinstellung“ stellt die Tabelle wieder
+her, „Alle aus“ schaltet alle Regeln ab. Mit allen Regeln aus und ohne
+Bilder, Text und Ebenen zeigt Spectrum Bars genau das Bild aus 7.0.
+
+Hinweise
+• Vorschau, Regler und MP4 zeigen zu jeder Zeit dasselbe Bild, auch mit
+  Funken, Kamera und Farbwechsel.
+• In Stille reagiert nichts. Die Schallplatte dreht weiter, das Feuer
+  glimmt, die Formen von Geometric Motion drehen langsam.
+• Vinyl Record dreht mit 33⅓ Umdrehungen pro Minute.
+• „Anzahl Balken“ gilt für Spectrum Bars und Circular Spectrum, die
+  Spiegelung nur für Spectrum Bars.
+• Der Export bleibt bei 1920 × 1080. Hochformat, Quadrat und 4K folgen in
+  7.3, weitere Visualisierungen mit Grafikkarte in 7.2, eigene Projekte
+  und Vorlagen in 7.4.
+• Ruckelt die Vorschau auf einem langsamen Rechner, Funken und
+  Lichtreflexe für die Arbeit ausschalten. Das MP4 ist davon unabhängig.
+
+KODINI ANIMATION STUDIO · ETAPPE 7.0 · AUDIO VISUALIZER, AUDIO-GRUNDLAGE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien visualizer.html und audio7.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.0“.
+Szenen, Schnitte und Sicherungen bleiben unverändert. Der Browserspeicher
+wird nicht umgestellt, der Rückweg zu 6.2 ist ohne Weiteres möglich.
+
+Erstes Musikvideo in sechs Schritten
+1. Im Studio links „Audio Visualizer“ drücken.
+2. „Musik importieren“ drücken oder eine Datei ins Fenster ziehen. Erlaubt
+   sind MP3, WAV, FLAC, AAC, M4A und OGG bis 10 Minuten und 100 MB.
+3. Das Studio analysiert das Stück einmal und schlägt die lautesten
+   30 Sekunden vor. Oben rechts im Bereich „Musik“ steht das Tempo in BPM.
+4. Ausschnitt wählen: Dauer 15, 20, 30 oder 60 s drücken oder 1 bis 60
+   Sekunden eintragen. Den goldenen Rahmen auf der Wellenform ziehen oder
+   an eine Stelle klicken. Auf der Wellenform verschieben die Pfeiltasten
+   um 0,1 s, mit Umschalt um 1 s.
+5. Mit der Leertaste abspielen. Der Regler unter der Vorschau springt an
+   jede Stelle des Ausschnitts.
+6. „MP4 exportieren“, Bildrate wählen, „Export starten“. Die Datei liegt
+   danach in Videos und erscheint im Studio in der Projektliste. Sie ist
+   1920 × 1080 gross und enthält die Musik.
+
+Ausschnitt und Beats
+Die Striche unter der Wellenform sind erkannte Beats. Mit „Beginn auf den
+nächsten Beat setzen“ rastet der Ausschnitt beim Loslassen auf einen Beat
+ein, wenn einer näher als eine Viertelsekunde liegt. „Empfindlichkeit“
+bestimmt, wie leise ein Anschlag sein darf, um als Beat zu zählen. Darunter
+steht, wie viele Beats im Ausschnitt liegen. Bei Stücken ohne klaren
+Rhythmus steht „Tempo nicht eindeutig“.
+
+Ein- und Ausblenden
+Beide Regler reichen von 0 bis 5 Sekunden. Auf der Wellenform zeigen
+dunkle Keile die Blenden. Mit „Bild zusammen mit dem Ton blenden“ wird
+auch das Bild aus Schwarz ein- und nach Schwarz ausgeblendet. Vorschau und
+MP4 blenden gleich.
+
+Spectrum Bars
+Zwei Farben für die Balken, zwei für den Hintergrund, 24 bis 64 Balken.
+„Reaktion“ verstärkt oder dämpft den Ausschlag. „Beats als Lichtimpuls
+zeigen“ lässt den Schein hinter den Balken bei jedem Beat aufleuchten.
+Unter „Frequenzbereiche jetzt“ stehen die sieben Werte, die das Studio aus
+der Musik liest: Subbass, Bass, Tiefmitten, Mitten, Hochmitten, Höhen und
+Gesamtlautstärke. Ab Etappe 7.1 steuern sie einzelne Eigenschaften.
+
+Hinweise
+• Die Seite merkt sich das letzte Stück, den Ausschnitt und die Farben im
+  Browser. Eigene Visualizer-Projekte und Versionen folgen in 7.4.
+• Vorschau und MP4 zeigen zu jeder Zeit dasselbe Bild. Die Analyse wird
+  einmal je Stück gerechnet, auch die Glättung der Balken.
+• Der Export braucht je Bild etwa so lange wie im Szeneneditor. Während
+  des Exports nichts anderes exportieren, ein zweiter Export wird abgelehnt.
+• Jede importierte Musik liegt als WAV in StudioDaten\Schnitt. Dieselbe
+  Datei zweimal zu importieren legt zwei WAV an.
+• Logo, Cover, Titel, weitere Visualisierungen, Hochformat, Quadrat und 4K
+  sind noch nicht enthalten (Etappen 7.1 bis 7.3).
+
 KODINI ANIMATION STUDIO · ETAPPE 6.2 · SICHERUNG, VERSIONEN, WIEDERHERSTELLUNG
 
 Update unter Windows
