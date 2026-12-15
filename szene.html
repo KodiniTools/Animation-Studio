@@ -81,7 +81,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #kiVerlauf82 p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#kiVerlauf82 .du82{color:var(--gold)}#kiVerlauf82 .notiz82{color:var(--muted);font-size:12px}
 #kiVerlauf82 .fehler82{color:#ff897d}body.light #kiVerlauf82 .fehler82{color:#b3261e}#kiVerlauf82 small{display:block;font-size:11px}
 #kiVorschlag82{border:1px solid var(--gold);border-radius:8px;padding:8px;display:grid;gap:7px}#kiVorschlag82[hidden]{display:none}#kiVorschlag82 .row button{padding-inline:4px;font-size:13px;white-space:nowrap}#kiZeilen82{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px;overflow-wrap:anywhere}
-#kiFrage83::backdrop{background:#020915b8}#kiText82{width:100%;resize:vertical;min-height:64px}#kiWarte82{color:var(--gold)}
+#kiFrage83::backdrop,#regFrage92::backdrop{background:#020915b8}#regFrage92 .row button{flex:1}#kiText82{width:100%;resize:vertical;min-height:64px}#kiWarte82{color:var(--gold)}
 #kiBand82{padding:7px 15px;background:var(--gold);color:var(--bg);font-size:13px}#kiBand82[hidden]{display:none}body.vor82 [inert]{opacity:.55}
 #scene6{max-height:calc(100vh - 330px);overflow:auto;min-height:180px}#scene6 .row button{flex:1}#effects .cat{margin-top:4px}
 .block53.part{background:#5b4318}.dia.cam{background:#a9ecff;border-color:#155a6e}
@@ -160,6 +160,15 @@ header #save,header #mp54{white-space:nowrap}
 <div class=row><button id=exit54>Schliessen</button><button class=primary id=go54>Export starten</button></div>
 </dialog>
 
+<dialog id=regFrage92 aria-labelledby=regFrageTitel92 style="background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(520px,92vw);padding:22px;font:14px Supreme,sans-serif">
+<p><em id=regFrageTitel92>Regie übernehmen</em></p>
+<p id=regZiel92></p>
+<ol id=regPlan92 style="margin:0 0 10px;padding-left:20px;line-height:1.5"></ol>
+<p id=regAnfragen92></p>
+<p id=regKosten92></p>
+<p><small>Die offene Szene bleibt unverändert. Der Auftrag lässt sich jederzeit abbrechen.</small></p>
+<div class=row><button id=regStart92 class=primary>Starten</button><button id=regLassen92>Abbrechen</button></div>
+</dialog>
 <dialog id=kiFrage83 aria-labelledby=kiFrageTitel83 style="background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(460px,90vw);padding:22px;font:14px Supreme,sans-serif">
 <p><em id=kiFrageTitel83>Die Szene enthält schon Ebenen</em></p>
 <p>Soll Claude die vorhandene Szene ergänzen oder neu aufbauen? Du siehst das Ergebnis zuerst als Vorschlag. Erst „Übernehmen“ ändert die Szene, und Strg+Z nimmt es zurück.</p>
@@ -187,7 +196,7 @@ header #save,header #mp54{white-space:nowrap}
 <section><div class=bar id=trackTools><button id=timelineTab class=activeBtn>Zeitleiste</button><button id=layersTab>Ebenen</button><span class=grow></span><button id=taktVorB81 class=tiny title="Zum vorigen Marker" aria-label="Zum vorigen Marker">◀♪</button><button id=taktNachB81 class=tiny title="Zum nächsten Marker" aria-label="Zum nächsten Marker">♪▶</button><button id=rast81 title="Beim Ziehen an Markern einrasten (Alt zieht frei)" aria-pressed=false>Einrasten</button><button id=add53>◆ Keyframe setzen</button></div><div id=timeline></div><div id=layers hidden></div></section></div>
 <div class=stack><section id=regisseur91 class=zu91><div class=bar><button id=regAuf91 aria-expanded=false aria-controls=ki82 title="Bedienfeld KI-Regisseur auf- und zuklappen">▸ KI-Regisseur</button><small id=regKurz91 class=grow role=status></small></div><div class="pad stack" id=ki82 hidden>
 <div class=row><small id=kiStatus82 role=status class=grow>Verbindung wird geprüft …</small><button id=kiTest82 class=schmal82 title="Sendet eine sehr kurze Testanfrage an die Claude API">Verbindung testen</button></div>
-<div class="row stufen91" role=group aria-label="Stufe des KI-Regisseurs"><button id=stufeA91 aria-pressed=false title="Claude berät und macht Vorschläge im Text. An der Szene ändert sich nichts">Assistent</button><button id=stufeC91 aria-pressed=true title="Claude erstellt konkrete Änderungen, die du übernimmst oder verwirfst">Co-Regisseur</button><button id=stufeR91 aria-pressed=false disabled title="Claude plant die ganze Produktion als prüfbaren Entwurf. Folgt mit Etappe 9.2">Regisseur</button></div>
+<div class="row stufen91" role=group aria-label="Stufe des KI-Regisseurs"><button id=stufeA91 aria-pressed=false title="Claude berät und macht Vorschläge im Text. An der Szene ändert sich nichts">Assistent</button><button id=stufeC91 aria-pressed=true title="Claude erstellt konkrete Änderungen, die du übernimmst oder verwirfst">Co-Regisseur</button><button id=stufeR91 aria-pressed=false title="Claude plant und baut die ganze Szene als prüfbaren Entwurf in einer eigenen Szene">Regisseur</button></div>
 <small id=stufeText91></small>
 <div id=kiVerlauf82 aria-live=polite aria-label="Gesprächsverlauf"></div>
 <small id=kiWarte82 role=status hidden></small>
@@ -200,7 +209,12 @@ header #save,header #mp54{white-space:nowrap}
 <div class=plan91><button id=regIdeen91 title="Claude schlägt drei verschiedene Konzepte vor. An der Szene ändert sich nichts">Ideen entwickeln</button><button id=regStory91 title="Claude teilt die Szene in Abschnitte: Zeit, Absicht, Text, Kamera und Übergang">Storyboard erstellen</button><button id=regTexte91>Textassistent</button><button id=regKamera91>Kameraassistent</button><button id=regUeb91>Übergangsassistent</button></div>
 <div class=cat>Szene · Ebenen</div>
 <button id=kiSzene83 title="Claude baut aus der Anweisung eine ganze Animation: Ebenen, Bewegungen, Hintergrund, Dauer, Partikel und Kamera">Szene aus Text erstellen</button>
-<div class=row><button id=kiAnalyse82 title="Claude beurteilt die Szene und ändert nichts">Szene analysieren</button><button id=kiEbene82>Ebene bearbeiten</button><button id=kiAnim82 title="Effekte, Keyframes oder eine Vorlage für die gewählte Ebene, ohne Auswahl für die ganze Szene">Animation vorschlagen</button></div>
+<div class=plan91><button id=kiAnalyse82 title="Claude beurteilt die Szene und ändert nichts">Szene analysieren</button><button id=kiEbene82>Ebene bearbeiten</button><button id=kiAnim82>Animationsassistent</button></div>
+<div class=row><select id=regWahl92 aria-label="Abschnitt, den „Abschnitt umsetzen“ bearbeitet" style="flex:1;min-width:0"></select><button id=regAbschnitt92 class=schmal82>Abschnitt umsetzen</button></div>
+<div class=row><button id=regZeit92 title="Timeline optimieren: Claude stimmt Beginn, Ende, Auftritte und Keyframes über alle Abschnitte ab. Inhalt und Lage bleiben">Timeline optimieren</button><button id=regTakt92>Audioassistent</button></div>
+<div class=cat>Regie · ganzer Entwurf</div>
+<button id=regRegie92 class=primary>Regie übernehmen</button>
+<button id=regEntwurf92 hidden title="Öffnet den zuletzt erstellten Entwurf. Die offene Szene vorher sichern">Entwurf öffnen</button>
 <label class=row><input type=checkbox id=kiBild82 style="width:auto">Vorschaubild mitsenden</label>
 <div class=row><small id=kiTokens82 class=grow role=status></small><button id=kiLeeren82 class=schmal82>Verlauf leeren</button></div>
 <small>An die Claude API gehen deine Anweisungen, der Verlauf und eine Beschreibung der Szene (Texte, Namen, Lage, Zeiten). Bilder, Musik und Schriften bleiben auf diesem Rechner. Mit dem Schalter oben geht zusätzlich ein verkleinertes Bild der Arbeitsfläche mit. Jeder Vorschlag wird geprüft und erst mit „Übernehmen“ wirksam.</small>
@@ -1066,7 +1080,7 @@ art.onpointermove=e=>{
  for(const k of ['x','y','size','w','r'])if($('p_'+k))$('p_'+k).value=o[k];draw()
 };
 art.onlostpointercapture=()=>{canvasDrag=null;drag=null};
-document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55||$('kiFrage83').open)return;
+document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55||$('kiFrage83').open||$('regFrage92').open)return;
  if(e.target.matches('input,textarea,select')||drag)return;
  if(vor82){if(e.key==='Escape')schau82(false);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play52()}return}
  const k=e.key.toLowerCase(),o=selected();
@@ -2016,7 +2030,7 @@ $('regAus90').onclick=()=>{if(!confirm('Drehbuch entfernen? Alle Ebenen bleiben 
 /* ── Etappe 8.2 · KI-Assistent: Reiter, Vorschlag, Vorschau ───────────────────── */
 const kiKopf82={'Content-Type':'application/json','X-Studio':'6'},kiUuid82=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /* Etappe 9.1 · Bedienfeld „KI-Regisseur“: einklappbar, drei Stufen, planende Aufgaben. ki82 = Bedienfeld offen. */
-const merk91='kodini-regisseur91',STUFE91={assistent:['Assistent','Claude berät und beschreibt Vorschläge im Text. An der Szene ändert sich nichts.'],co:['Co-Regisseur','Claude erstellt konkrete Änderungen. Du prüfst sie und übernimmst oder verwirfst sie.'],regisseur:['Regisseur','']};
+const merk91='kodini-regisseur91',STUFE91={assistent:['Assistent','Claude berät und beschreibt Vorschläge im Text. An der Szene ändert sich nichts.'],co:['Co-Regisseur','Claude erstellt konkrete Änderungen. Du prüfst sie und übernimmst oder verwirfst sie.'],regisseur:['Regisseur','Claude plant und baut die ganze Szene als Entwurf in einer eigenen Szene. „Regie übernehmen“ startet den Auftrag. Die einzelnen Knöpfe arbeiten wie beim Co-Regisseur.']};
 let stufe91='co';
 function merke91(){try{localStorage.setItem(merk91,JSON.stringify({offen:ki82,stufe:stufe91}))}catch{}}
 function kopf91(){const z=kiLauf82?'Claude arbeitet …':vor82?'Vorschau läuft':kiVor82?'Vorschlag wartet':!kiStand82?(ki82?'Verbindung wird geprüft …':''):kiStand82.bereit?'bereit':'KI nicht verfügbar';$('regKurz91').textContent=STUFE91[stufe91][0]+(z?' · '+z:'')}
@@ -2026,18 +2040,33 @@ function auf91(an){
  const b=$('regAuf91');b.setAttribute('aria-expanded',String(an));b.textContent=(an?'▾':'▸')+' KI-Regisseur';
  merke91();kopf91();if(an){control82();laden82()}
 }
+/** Abschnitt, den „Abschnitt umsetzen“ meint: der in der Auswahl daneben oder im Reiter „Drehbuch“ gewählte, sonst der erste. */
+function ziel92(){return S.regie?S.regie.abschnitte.find(a=>a.id===regSel90)||S.regie.abschnitte[0]:null}
+/** Ausdrücklich gewählter Abschnitt: nur bei offenem Reiter „Drehbuch“. */
+function wahl92(){return S.regie&&regie90&&regSel90!=null?S.regie.abschnitte.find(a=>a.id===regSel90)||null:null}
+let entwurf92=null;
 function stufe91Setze(st){if(!K82.STUFEN_AKTIV.includes(st)||kiLauf82||vor82)return;stufe91=st;merke91();control82();kopf91()}
 function control82(){
  kopf91();if(!ki82)return;
  const o=selected(),lauf=!!kiLauf82,zu=lauf||!kiStand82?.bereit||!!vor82,ohne=!S.regie;
  for(const id of ['kiSenden82','kiAnalyse82','kiAnim82','kiSzene83','regIdeen91','regStory91'])$(id).disabled=zu;
  for(const [id,text] of [['regTexte91','Claude formuliert Namen, Absicht und Text der Abschnitte'],['regKamera91','Claude wählt je Abschnitt eine Kameravorgabe. Die Kamerafahrt wird gesetzt'],['regUeb91','Claude wählt Übergang und Dauer zwischen den Abschnitten und merkt sie im Drehbuch vor']]){$(id).disabled=zu||ohne;$(id).title=ohne?'Zuerst ein Drehbuch anlegen oder ein Storyboard erstellen':text}
- for(const [id,st] of [['stufeA91','assistent'],['stufeC91','co']]){$(id).setAttribute('aria-pressed',String(stufe91===st));$(id).disabled=lauf||!!vor82}
+ for(const [id,st] of [['stufeA91','assistent'],['stufeC91','co'],['stufeR91','regisseur']]){$(id).setAttribute('aria-pressed',String(stufe91===st));$(id).disabled=lauf||!!vor82}
  $('stufeText91').textContent=STUFE91[stufe91][1];
+ const ab=ziel92(),takt=!!S.audio&&marken81().length>0,wahl=wahl92();
+ const w=$('regWahl92'),l=S.regie?.abschnitte||[];
+ if(document.activeElement!==w||w.options.length!==l.length){w.replaceChildren(...l.map((a,i)=>Object.assign(document.createElement('option'),{value:a.id,textContent:(i+1)+' · '+a.name})));if(!l.length)w.append(Object.assign(document.createElement('option'),{textContent:'Kein Drehbuch'}))}
+ if(ab)w.value=ab.id;w.disabled=zu||!ab;
+ $('regAbschnitt92').disabled=zu||!ab;$('regAbschnitt92').title=ab?'Szene erstellen: Claude setzt den Abschnitt «'+ab.name+'» in Ebenen um. Nur Ebenen dieses Abschnitts ändern sich':'Zuerst ein Drehbuch anlegen oder ein Storyboard erstellen';
+ $('regZeit92').disabled=zu||!S.items.length;
+ $('regTakt92').disabled=zu||!takt||!S.items.length;$('regTakt92').title=takt?'Audioassistent: Abschnittsgrenzen, Einsätze und Keyframes auf die Marker der Musik legen':'Zuerst Musik laden und in der Zeile „Musik“ den Takt messen';
+ $('regRegie92').disabled=zu||stufe91!=='regisseur';$('regRegie92').title=stufe91==='regisseur'?'Claude plant das Drehbuch (falls keines da ist), setzt jeden Abschnitt um und stimmt die Zeiten ab. Das Ergebnis entsteht als eigene Szene':'Dafür oben die Stufe „Regisseur“ wählen';
+ $('regEntwurf92').hidden=!entwurf92;$('regEntwurf92').disabled=lauf||!!vor82;
+ $('kiAnim82').title=o?'Effekte, Keyframes oder eine Vorlage für die gewählte Ebene':wahl?'Effekte, Keyframes oder Vorlagen für die Ebenen des Abschnitts «'+wahl.name+'»':'Effekte, Keyframes oder eine Vorlage. Ohne Auswahl für die ganze Szene, mit gewählter Ebene oder gewähltem Abschnitt (Reiter „Drehbuch“) nur dafür';
  $('kiEbene82').disabled=zu||!o;$('kiEbene82').title=o?'Die Anweisung gilt nur für die gewählte Ebene':'Zuerst eine Ebene auswählen';
  $('kiTest82').disabled=lauf||!kiStand82?.bereit;$('kiLeeren82').disabled=lauf||!kiListe82.length;
  $('kiStopp82').hidden=!lauf;$('kiText82').disabled=!!vor82;$('kiBild82').disabled=lauf;
- $('kiZiel82').textContent=o?'Gewählte Ebene: '+name6(o).slice(0,50):'Keine Ebene gewählt · Anweisungen gelten für die ganze Szene';
+ $('kiZiel82').textContent=(o?'Gewählte Ebene: '+name6(o).slice(0,50):'Keine Ebene gewählt · Anweisungen gelten für die ganze Szene');
  $('kiVorschlag82').hidden=!kiVor82;$('kiSchau82').textContent=vor82?'Vorschau aus':'Vorschau';
  if(kiVor82)$('kiZeilen82').replaceChildren(...kiVor82.zeilen.map(z=>Object.assign(document.createElement('li'),{textContent:z})));
  const s=kiSumme82;
@@ -2092,29 +2121,40 @@ function kiNeu82(){
 const info82=()=>{const a=S.audio,i=a&&info80?.ton===a.ton?info80:null;return {breite:cv.width,hoehe:cv.height,name:name6,schriften:fonts,bilder:assets.map(b=>({name:b.name,breite:b.img.naturalWidth||Math.round(1000*b.ratio),hoehe:b.img.naturalHeight||1000})),gewaehlt:selected()?S.id:0,musik:a?{name:a.name,bpm:i?.takt?.bpm??null,stumm:!!a.stumm}:null,marker:a?marken81().map(m=>m.t):[]}};
 const opt82=ebene=>({vorlagen:all6(),name:name6,nurEbene:ebene,seq,bilder:assets.map(b=>({name:b.name,ratio:b.ratio})),schriften:fonts});
 /** Prüft und rechnet den Vorschlag auf dem heutigen Stand der Szene. Bei „Szene ersetzen“ ist die Grundlage die geleerte Szene. */
-function rechne82(v){const r=v.regie?K82.wendeRegieAn(S,v.regie,v.liste,{seq}):K82.wendeAn(v.ersetzen?K82.leere(S):S,v.liste,opt82(v.ebene));inspect56({scene:r.szene,seq:r.seq,fonts:customFonts,images:assets.slice(4)});if(v.ersetzen)r.zeilen.unshift('Die bisherigen Ebenen und die Kamerafahrt werden entfernt');return r}
+function rechne82(v){
+ let grund=v.ersetzen?K82.leere(S):S,vorab=[];
+ if(v.takt&&S.regie){grund=structuredClone(S);vorab=R90.aufMarker(grund,marken81().map(m=>m.t)).map(g=>'Grenze nach «'+grund.regie.abschnitte.find(a=>a.id===g.id).name+'»: '+g.von.toFixed(2)+' → '+g.nach.toFixed(2)+' s (auf Marker)')}
+ const r=v.regie?K82.wendeRegieAn(S,v.regie,v.liste,{seq}):v.takt&&!v.liste.length?{szene:grund,zeilen:[],seq}:K82.wendeAn(grund,v.liste,{...opt82(v.ebene),nurAbschnitt:v.abschnitt??null,nurAnimation:!!v.nurAnimation,nurZeit:!!v.zeit});
+ r.zeilen.unshift(...vorab);if(!r.zeilen.length)throw new K82.KiRegelFehler('Der Vorschlag ändert nichts.');
+ inspect56({scene:r.szene,seq:r.seq,fonts:customFonts,images:assets.slice(4)});if(v.ersetzen)r.zeilen.unshift('Die bisherigen Ebenen und die Kamerafahrt werden entfernt');return r}
 function bild82(){
  const c=document.createElement('canvas');c.width=960;c.height=Math.round(960*cv.height/cv.width);
  try{draw(true,clock);c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}finally{draw(false,clock)}
  return c.toDataURL('image/jpeg',.72).split(',')[1]
 }
-function warte82(an){
+function warte82(an,text='Claude arbeitet …'){
  clearInterval(kiUhr82);$('kiWarte82').hidden=!an;if(!an)return;
- const t0=Date.now(),zeig=()=>$('kiWarte82').textContent='Claude arbeitet … '+Math.round((Date.now()-t0)/1000)+' s';
+ const t0=Date.now(),zeig=()=>$('kiWarte82').textContent=text+' '+Math.round((Date.now()-t0)/1000)+' s';
  zeig();kiUhr82=setInterval(zeig,1000)
 }
 /** Sendet eine Aufgabe an Claude. Planende Aufgaben (K82.REGIE_AUFGABEN) gehen an /ki/regie, alle anderen an /ki/szene. */
 async function frage82(art,modus='ergaenzen'){
  if(kiLauf82||vor82||!kiStand82?.bereit)return;
- const regie=K82.REGIE_AUFGABEN.includes(art),stufe=stufe91,o=selected(),text=$('kiText82').value.trim();
+ // In der Stufe Regisseur arbeiten die einzelnen Knöpfe wie beim Co-Regisseur.
+ const regie=K82.REGIE_AUFGABEN.includes(art),stufe=stufe91==='regisseur'?'co':stufe91,o=selected(),text=$('kiText82').value.trim();
+ const zeit=K82.AUFGABEN_ZEIT.includes(art),takt=art==='takt',abschnitt=art==='abschnitt'?ziel92()?.id??null:art==='animation'&&!o?wahl92()?.id??null:null;
+ if(art==='abschnitt'&&abschnitt==null){note('Zuerst ein Drehbuch anlegen oder ein Storyboard erstellen');return}
+ if(takt&&!marken81().length){note('Zuerst Musik laden und den Takt messen');return}
  if(regie&&K82.REGIE_BRAUCHT_DREHBUCH.includes(art)&&!S.regie){note('Zuerst ein Drehbuch anlegen oder ein Storyboard erstellen');return}
  if((art==='frei'||art==='ebene'||art==='erstellen')&&!text){note('Zuerst eine Anweisung schreiben');$('kiText82').focus();return}
  if(art==='ebene'&&!o){note('Zuerst eine Ebene auswählen');return}
  const ebene=o&&(art==='ebene'||art==='animation')?o.id:null,marke=kiMarke82,lauf=kiLauf82=new AbortController();
  const ersetzen=art==='erstellen'&&modus==='ersetzen';
  const verlauf=kiListe82.filter(e=>e.rolle!=='fehler').slice(-K82.GRENZEN.verlauf).map(e=>({rolle:e.rolle,text:e.text}));
- const body=regie?{aufgabe:art,stufe,anweisung:text,szene:K82.beschreibe(S,info82()),verlauf}:{art,modus,stufe,anweisung:text,ebene,szene:ersetzen?K82.beschreibe(K82.leere(S),{...info82(),gewaehlt:0}):K82.beschreibe(S,info82()),verlauf};
- const titel={frei:'',analyse:'Szene analysieren',ebene:'Ebene «'+(o?name6(o).slice(0,40):'')+'» bearbeiten',animation:'Animation vorschlagen'+(o?' für «'+name6(o).slice(0,40)+'»':''),erstellen:'Szene aus Text erstellen'+(ersetzen?' (ersetzen)':S.items.length?' (ergänzen)':''),ideen:'Ideen entwickeln',storyboard:'Storyboard erstellen',texte:'Textassistent',kamera:'Kameraassistent',uebergaenge:'Übergangsassistent'}[art];
+ let grund=S;if(takt&&S.regie){grund=structuredClone(S);R90.aufMarker(grund,marken81().map(m=>m.t))}
+ const body=regie?{aufgabe:art,stufe,anweisung:text,szene:K82.beschreibe(S,info82()),verlauf}:{art,modus,stufe,anweisung:text,ebene,abschnitt,szene:ersetzen?K82.beschreibe(K82.leere(S),{...info82(),gewaehlt:0}):K82.beschreibe(grund,info82()),verlauf};
+ const abName=abschnitt!=null?S.regie.abschnitte.find(a=>a.id===abschnitt).name.slice(0,40):'';
+ const titel={frei:'',analyse:'Szene analysieren',ebene:'Ebene «'+(o?name6(o).slice(0,40):'')+'» bearbeiten',animation:'Animationsassistent'+(o?' für «'+name6(o).slice(0,40)+'»':abName?' für Abschnitt «'+abName+'»':''),abschnitt:'Abschnitt «'+abName+'» umsetzen',abstimmen:'Timeline optimieren',takt:'Audioassistent',erstellen:'Szene aus Text erstellen'+(ersetzen?' (ersetzen)':S.items.length?' (ergänzen)':''),ideen:'Ideen entwickeln',storyboard:'Storyboard erstellen',texte:'Textassistent',kamera:'Kameraassistent',uebergaenge:'Übergangsassistent'}[art];
  let fehler='',d=null;
  try{
   if(!regie&&$('kiBild82').checked)body.bild=bild82();
@@ -2139,14 +2179,14 @@ async function frage82(art,modus='ergaenzen'){
  else if(d.stopp==='refusal')eintrag82('fehler','Claude hat diese Anfrage abgelehnt. Bitte anders formulieren.',d.tokens);
  else{
   // Stufe Assistent und die Aufgabe „Ideen“ ändern nie etwas: Eine trotzdem gelieferte Liste wird verworfen.
-  const nurText=stufe==='assistent'||art==='ideen',liste=nurText?[]:d.liste;
+  const nurText=stufe==='assistent'||art==='ideen',liste=nurText?[]:d.liste,auch=takt&&!nurText&&!!S.regie;
   eintrag82('ki',d.text||(liste.length?'Hier ist mein Vorschlag.':'Keine Antwort.'),d.tokens);
   if(nurText&&d.liste.length)eintrag82('notiz',stufe==='assistent'?'Stufe Assistent: Die mitgelieferte Liste wurde nicht verwendet, die Szene bleibt unverändert':'Die mitgelieferte Liste wurde nicht verwendet');
-  if(liste.length){
+  if(liste.length||auch){
    try{
-    const v=regie?{regie:art,liste}:{liste,ebene,ersetzen},r=rechne82(v);
+    const v=regie?{regie:art,liste}:{liste,ebene,ersetzen,abschnitt,zeit,takt,nurAnimation:art==='animation'&&abschnitt!=null},r=rechne82(v);
     kiVor82={...v,zeilen:r.zeilen}
-   }catch(e){eintrag82('fehler','Vorschlag abgelehnt, die Szene bleibt unverändert: '+e.message)}
+   }catch(e){if(liste.length||e.message!=='Der Vorschlag ändert nichts.')eintrag82('fehler','Vorschlag abgelehnt, die Szene bleibt unverändert: '+e.message)}
   }
  }
  speichern82();control82()
@@ -2174,7 +2214,128 @@ function ok82(){
  remember();S=r.szene;seq=r.seq;kiVor82=null;eintrag82('notiz','Vorschlag übernommen: '+r.zeilen.join(' · '));speichern82();refresh();if(drehbuch){regSel90=null;tabRegie90()}note('KI-Vorschlag übernommen · Strg+Z macht ihn rückgängig')
 }
 function nein82(){if(!kiVor82)return;if(vor82)schau82(false);kiVor82=null;eintrag82('notiz','Vorschlag verworfen');speichern82();note('KI-Vorschlag verworfen')}
+
+/* ── Etappe 9.2 · Stufe Regisseur: „Regie übernehmen“ baut aus mehreren Anfragen einen Entwurf als eigene Szene ── */
+/** Zeigt vor dem Start Schritte, Zahl der Anfragen und Kostenschätzung. Ergebnis: true = starten. */
+function frage92(plan,name){
+ const d=$('regFrage92'),usd=n=>n.toFixed(n<0.1?3:2);
+ $('regZiel92').textContent='Ergebnis: eigene Szene «'+name+'» in „Meine Szenen“.';
+ $('regPlan92').replaceChildren(...plan.schritte.map(x=>Object.assign(document.createElement('li'),{textContent:x.text})));
+ $('regAnfragen92').textContent='Anfragen an Claude: '+(plan.offen?'mindestens '+plan.anfragen+', höchstens '+plan.anfragenMax+' (je Abschnitt eine)':plan.anfragen)+'. Lehnt das Studio einen Schritt ab, wird er einmal wiederholt: insgesamt höchstens '+plan.hoechstens+' Anfragen.';
+ $('regKosten92').textContent=plan.kosten?'Geschätzte Kosten mit '+kiStand82.modell+': etwa '+usd(plan.kosten.von)+' bis '+usd(plan.kosten.bis)+' US-Dollar. Das ist eine Schätzung, nicht gemessen.':'Kosten: für das Modell '+kiStand82.modell+' ist kein Preis hinterlegt.';
+ return new Promise(ok=>{
+  const zu=w=>{d.onclose=null;if(d.open)d.close();ok(w)};
+  $('regStart92').onclick=()=>zu(true);$('regLassen92').onclick=()=>zu(false);d.onclose=()=>ok(false);
+  d.showModal()
+ })
+}
+/** Speichert eine fertige Szene als neuen Eintrag in „Meine Szenen“, ohne die offene Szene zu wechseln oder zu ändern. */
+async function sichere92(szene,wseq,name){
+ const bild=document.createElement('canvas'),alt=S,t=Math.min(szene.seconds-.01,szene.seconds*.6);bild.width=384;bild.height=216;
+ try{S=szene;draw(true,t);bild.getContext('2d').drawImage(cv,0,0,384,216)}finally{S=alt;draw(false,clock)}
+ const item={id:crypto.randomUUID(),name,rev:crypto.randomUUID(),updated:Date.now(),preview:bild.toDataURL('image/webp',.85),duration:szene.seconds,layers:szene.items.length};
+ const data={scene:szene,seq:wseq,fonts:customFonts.slice(),images:assets.slice(4).map(a=>[a.img.src,a.name])};
+ const {zerlegt,medien}=await V62.zerlegen(data,sha62);
+ await saving62;
+ await transact55((c,table,tx)=>{c.items=c.items.filter(x=>x.id!==item.id);c.items.unshift(item);table.put(data,item.id);saved62(tx,item,zerlegt,medien);return true});
+ return item
+}
+async function regie92(){
+ if(kiLauf82||vor82||!kiStand82?.bereit||stufe91!=='regisseur')return;
+ const auftrag=$('kiText82').value.trim(),name=('Entwurf · '+(current55?.name||'Neue Szene')).slice(0,80);
+ if(!S.regie&&!auftrag){note('Zuerst beschreiben, was der Entwurf zeigen soll');$('kiText82').focus();return}
+ let plan;try{plan=K82.regiePlan(S,kiStand82.modell)}catch(e){note(e.message);return}
+ if(!await frage92(plan,name)||kiLauf82||vor82)return;
+ const marke=kiMarke82,lauf=kiLauf82=new AbortController(),G=K82.REGIE_GRENZEN;
+ // W ist die Arbeitskopie. Die offene Szene S wird in diesem Ablauf nie geschrieben.
+ let W=structuredClone(S),wseq=seq,anfragen=0,wieder=0,nr=0,gesamt=plan.schritte.length,fertig=0,gespeichert=null;
+ W.id=0;
+ const halt=text=>Object.assign(Error(text),{halt:true});
+ const info=()=>({...info82(),gewaehlt:0}),opt=()=>({...opt82(null),seq:wseq});
+ const gueltig=(sz,q)=>{try{inspect56({scene:sz,seq:q,fonts:customFonts,images:assets.slice(4)})}catch(e){throw new K82.KiRegelFehler(e.message)}};
+ const schritt=titel=>{nr++;warte82(true,'Regie · Schritt '+nr+' von '+gesamt+' · '+titel+' ·');control82()};
+ async function sende(url,body,feld){
+  if(anfragen>=plan.hoechstens)throw halt('Die Obergrenze von '+plan.hoechstens+' Anfragen ist erreicht.');
+  anfragen++;
+  let r;
+  try{r=await fetch(url,{method:'POST',headers:kiKopf82,body:JSON.stringify(body),signal:lauf.signal})}
+  catch(e){if(e.name==='AbortError')throw e;throw halt('Studio-Server nicht erreichbar. Läuft Start.cmd noch?')}
+  const j=await r.json().catch(()=>null);
+  if(r.status===404)throw halt('Studio-Server neu starten (Etappe 9.2).');
+  if(r.status===502)throw new K82.KiRegelFehler(j?.error||'Die Antwort der KI ist nicht lesbar.');
+  if(!r.ok)throw halt(j?.error||'KI-Anfrage fehlgeschlagen.');
+  if(!j||typeof j.text!=='string'||!Array.isArray(j[feld]))throw halt('Unerwartete Antwort des Studio-Servers.');
+  zaehle82(j.modell,j.tokens);
+  if(j.stopp==='refusal')throw halt('Claude hat diesen Schritt abgelehnt.');
+  if(j.stopp==='max_tokens')throw new K82.KiRegelFehler('Die Antwort wurde abgeschnitten. Fasse dich kürzer und liefere weniger Einträge.');
+  return j
+ }
+ /** Führt einen Schritt aus. Lehnt das Studio ihn ab, wird er einmal mit der Meldung an Claude wiederholt. */
+ async function mit(titel,frag,wende){
+  for(let versuch=0,anweisung=auftrag;;versuch++){
+   let grund;
+   try{return wende(await frag(anweisung))}
+   catch(e){if(!(e instanceof K82.KiRegelFehler))throw e;grund=e.message}
+   if(versuch||wieder>=G.wiederholungen)throw halt(titel+' ist '+(versuch?'auch im zweiten Versuch ':'')+'gescheitert: '+grund);
+   wieder++;eintrag82('notiz',titel+': vom Studio abgelehnt ('+grund+'). Der Schritt wird einmal wiederholt.');
+   anweisung=K82.regieNochmal(auftrag,grund)
+  }
+ }
+ let fehler='',abbruch=false;
+ try{
+  eintrag82('du','Regie übernehmen'+(auftrag?' · '+auftrag:''));$('kiText82').value='';
+  if(kiVor82){kiVor82=null;eintrag82('notiz','Vorschlag verworfen')}
+  if(!W.regie){
+   schritt('Drehbuch planen');
+   const r=await mit('Drehbuch planen',a=>sende('/ki/regie',{aufgabe:'storyboard',stufe:'regisseur',anweisung:(a+'\n\nPlane höchstens '+G.abschnitte+' Abschnitte.').trim().slice(0,K82.GRENZEN.anweisung),szene:K82.beschreibe(W,info()),verlauf:[]},'abschnitte'),d=>{
+    if(d.abschnitte.length>G.abschnitte)throw new K82.KiRegelFehler('Das Drehbuch hat '+d.abschnitte.length+' Abschnitte, erlaubt sind höchstens '+G.abschnitte+'.');
+    const x=K82.wendeRegieAn(W,'storyboard',d.abschnitte,{seq:wseq});gueltig(x.szene,wseq);return x
+   });
+   W=r.szene;eintrag82('notiz','Schritt '+nr+': '+r.zeilen[0]+' · '+W.regie.abschnitte.map(a=>'«'+a.name+'»').join(', '));
+   gesamt=W.regie.abschnitte.length+4
+  }
+  for(const a of W.regie.abschnitte.map(x=>x.id)){
+   const ab=W.regie.abschnitte.find(x=>x.id===a),titel='Abschnitt «'+ab.name+'» umsetzen';
+   schritt(titel);
+   const r=await mit(titel,anw=>sende('/ki/szene',{art:'abschnitt',stufe:'regisseur',abschnitt:a,anweisung:anw,szene:K82.beschreibe(W,info()),verlauf:[]},'aenderungen'),d=>{
+    if(!d.aenderungen.length)return null;
+    const x=K82.wendeAn(W,d.aenderungen,{...opt(),nurAbschnitt:a});gueltig(x.szene,x.seq);return x
+   });
+   if(r){W=r.szene;wseq=r.seq}
+   fertig++;eintrag82('notiz','Schritt '+nr+': '+titel+' · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'keine Ebenen nötig'))
+  }
+  schritt('Kamera und Übergänge setzen');
+  try{const r=K82.regieLokal(W);gueltig(r.szene,wseq);W=r.szene;eintrag82('notiz','Schritt '+nr+': '+r.zeilen.join(' · ')+' (ohne KI)')}
+  catch(e){if(!(e instanceof K82.KiRegelFehler))throw e;eintrag82('notiz','Schritt '+nr+': Kamera und Übergänge nicht gesetzt ('+e.message+'). Im Reiter „Drehbuch“ von Hand anwenden.')}
+  if(W.items.length){
+   schritt('Zeiten abstimmen');
+   const r=await mit('Zeiten abstimmen',anw=>sende('/ki/szene',{art:'abstimmen',stufe:'regisseur',anweisung:anw,szene:K82.beschreibe(W,info()),verlauf:[]},'aenderungen'),d=>{
+    if(!d.aenderungen.length)return null;
+    const x=K82.wendeAn(W,d.aenderungen,{...opt(),nurZeit:true});gueltig(x.szene,x.seq);return x
+   });
+   if(r){W=r.szene;wseq=r.seq}
+   eintrag82('notiz','Schritt '+nr+': Zeiten abstimmen · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'nichts zu ändern'))
+  }else nr++;
+  schritt('Entwurf prüfen und speichern');
+  gueltig(W,wseq);gespeichert=await sichere92(W,wseq,name)
+ }catch(e){
+  if(e.name==='AbortError')abbruch=true;else fehler=e.message||String(e);
+  // Nach einem Fehler bleibt das Erreichte als unvollständiger Entwurf erhalten. Ein Abbruch speichert nichts.
+  if(!abbruch&&fertig>0&&marke===kiMarke82){try{inspect56({scene:W,seq:wseq,fonts:customFonts,images:assets.slice(4)});gespeichert=await sichere92(W,wseq,(name+' (unvollständig)').slice(0,80))}catch(x){console.error('Entwurf',x)}}
+ }finally{if(kiLauf82===lauf)kiLauf82=null;warte82(false)}
+ if(marke!==kiMarke82){control82();return}
+ const zahl=anfragen+(anfragen===1?' Anfrage':' Anfragen');
+ if(abbruch)eintrag82('notiz','Auftrag abgebrochen nach '+zahl+'. Die offene Szene ist unverändert, es wurde kein Entwurf gespeichert.');
+ else if(fehler)eintrag82('fehler','Auftrag angehalten: '+fehler+' Die offene Szene ist unverändert.'+(gespeichert?' Das bisher Erreichte liegt als «'+gespeichert.name+'» in „Meine Szenen“.':''));
+ if(gespeichert){
+  entwurf92=gespeichert;
+  if(!fehler){eintrag82('notiz','Entwurf gespeichert: «'+gespeichert.name+'» · '+W.regie.abschnitte.length+' Abschnitte, '+W.items.length+' Ebenen · '+zahl+'. Die offene Szene ist unverändert. Mit „Entwurf öffnen“ oder über „Meine Szenen“ prüfen, behalten oder löschen.');note('Entwurf «'+gespeichert.name+'» liegt in „Meine Szenen“')}
+ }
+ speichern82();control82()
+}
 $('regAuf91').onclick=()=>{auf91(!ki82);if(ki82)status82()};$('stufeA91').onclick=()=>stufe91Setze('assistent');$('stufeC91').onclick=()=>stufe91Setze('co');
+$('regWahl92').onchange=e=>{regSel90=+e.target.value;if(regie90)zeig90();control82()};$('stufeR91').onclick=()=>stufe91Setze('regisseur');$('regAbschnitt92').onclick=()=>frage82('abschnitt');$('regZeit92').onclick=()=>frage82('abstimmen');$('regTakt92').onclick=()=>frage82('takt');$('regRegie92').onclick=()=>regie92();
+$('regEntwurf92').onclick=run55(async()=>{const e=entwurf92;if(e&&leave55())await open55(e,await read55(e.id))});
 $('regIdeen91').onclick=()=>frage82('ideen');$('regStory91').onclick=()=>frage82('storyboard');$('regTexte91').onclick=()=>frage82('texte');$('regKamera91').onclick=()=>frage82('kamera');$('regUeb91').onclick=()=>frage82('uebergaenge');
 try{const m=JSON.parse(localStorage.getItem(merk91)||'null');if(m&&K82.STUFEN_AKTIV.includes(m.stufe))stufe91=m.stufe;auf91(!!m?.offen)}catch{auf91(false)}
 if(ki82)status82(); // Der Zustand der KI wird erst abgefragt, wenn das Bedienfeld offen ist.

@@ -1,3 +1,130 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.2 · KI-REGISSEUR: REGIE ÜBERNEHMEN, ABSCHNITT UMSETZEN, ABSTIMMEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.2“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neuen
+Aufgaben kennen muss. Läuft noch der alte Server, lehnt er sie ab und
+das Bedienfeld meldet den Grund.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.1 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.1: ohne Einschränkung möglich, auch für Entwürfe.
+
+Neu in 9.2
+Die Stufe „Regisseur“ ist freigeschaltet. Dazu kommen vier Funktionen
+im Bedienfeld „KI-Regisseur“: Abschnitt umsetzen, Animationsassistent
+je Abschnitt, Timeline optimieren und Audioassistent.
+
+Abschnitt umsetzen (Szene erstellen je Abschnitt)
+• In der Auswahl neben dem Knopf den Abschnitt wählen. Die Auswahl ist
+  dieselbe wie im Reiter „Drehbuch“.
+• Claude legt für diesen Abschnitt Ebenen an (Texte, geladene Bilder,
+  Partikel, Effekte, Keyframes). Eine Anweisung im Textfeld ist
+  freiwillig, Absicht und Text des Abschnitts gelten immer.
+• Das Studio lässt nur Ebenen dieses Abschnitts zu. Neue Ebenen werden
+  ihm zugeordnet. Ändert der Vorschlag eine Ebene eines anderen
+  Abschnitts, die Dauer, den Hintergrund oder die Kamera, oder liegt
+  eine Ebene mehr als 1,5 s ausserhalb des Abschnitts, wird der ganze
+  Vorschlag abgelehnt und der Grund genannt.
+• Braucht ein Drehbuch. Eine ganze Szene aus dem Drehbuch erstellt
+  „Regie übernehmen“. „Szene aus Text erstellen“ arbeitet wie bisher.
+
+Animationsassistent (bisher „Animation vorschlagen“)
+• Mit gewählter Ebene: Effekte, Keyframes oder Vorlage für diese Ebene.
+• Ohne gewählte Ebene, bei offenem Reiter „Drehbuch“: nur für die
+  Ebenen des dort gewählten Abschnitts. Erlaubt sind dann nur Effekte,
+  Keyframes und Vorlagen. Lage, Text und Farbe bleiben.
+• Sonst wie bisher für die ganze Szene.
+
+Timeline optimieren
+Claude stimmt Beginn und Ende der Ebenen, die Dauer von Auftritt und
+Abgang und Keyframes über alle Abschnitte ab. Alles andere lehnt das
+Studio ab („ändert mehr als Zeiten“). Das Drehbuch bleibt.
+
+Audioassistent
+• Braucht Musik mit gemessenem Takt (Zeile „Musik“, Etappe 8.1).
+• Zuerst rechnet das Studio selbst: Grenzen zwischen Abschnitten rücken
+  auf den nächsten Marker, höchstens um 0,5 s. Der Vorschlag nennt jede
+  verschobene Grenze.
+• Danach legt Claude Einsätze und Keyframes der Ebenen auf die Marker.
+  Erlaubt sind wie bei „Timeline optimieren“ nur Zeiten.
+• Keine Erzeugung von Musik oder Sprache. Mischung folgt mit 8.4.
+
+Stufe Regisseur · Regie übernehmen
+1. Stufe „Regisseur“ wählen, im Textfeld den Auftrag beschreiben
+   (Pflicht ohne Drehbuch, sonst freiwillig), „Regie übernehmen“
+   klicken.
+2. Vor dem Start zeigt ein Fenster die Schritte, die Zahl der Anfragen
+   an Claude, die Obergrenze und die geschätzten Kosten. Erst „Starten“
+   löst die erste Anfrage aus.
+3. Ablauf: Gibt es ein Drehbuch, wird es verwendet. Sonst plant Claude
+   zuerst eines (höchstens 12 Abschnitte). Dann je Abschnitt eine
+   Anfrage. Kamera und Übergänge setzt das Studio ohne KI aus dem
+   Drehbuch. Zum Schluss stimmt Claude die Zeiten ab. Das Studio prüft
+   den Entwurf und speichert ihn.
+4. Der Verlauf zeigt den Fortschritt je Schritt. „Abbrechen“ beendet
+   den Auftrag sofort. Dann wird nichts gespeichert.
+5. Ergebnis ist eine eigene Szene «Entwurf · Name» in „Meine Szenen“.
+   „Entwurf öffnen“ wechselt dorthin. Die offene Szene bleibt in jedem
+   Fall unverändert, auch bei Fehler oder Abbruch. Mehrere Aufträge
+   ergeben mehrere Entwürfe, nichts wird überschrieben.
+• Fehlerfall: Lehnt das Studio einen Teilschritt ab, geht er einmal mit
+  der Fehlermeldung zurück an Claude, höchstens dreimal je Auftrag.
+  Scheitert er erneut, hält der Auftrag an und nennt Schritt und Grund.
+  Sind bis dahin Abschnitte fertig, wird der Stand als
+  «Entwurf · Name (unvollständig)» gespeichert.
+• Fehler der Verbindung, fehlendes Guthaben oder eine Ablehnung durch
+  die KI halten den Auftrag sofort an, ohne Wiederholung.
+• In der Stufe Regisseur arbeiten die einzelnen Knöpfe wie beim
+  Co-Regisseur: Vorschlag, Vorschau, Übernehmen oder Verwerfen.
+• „Prüfen“ heisst in 9.2: Der Entwurf ist eine gültige Szene. Die
+  Qualitätsprüfung nach Regeln folgt mit 9.3.
+
+Kosten
+Mit Drehbuch: Zahl der Abschnitte plus eine Anfrage. Ohne Drehbuch:
+mindestens 3, höchstens 14. Dazu höchstens 3 Wiederholungen. Die
+Schätzung im Fenster beruht auf groben Tokenzahlen und Listenpreisen.
+Sie ist nicht gemessen.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Unverändert: Nur die Knöpfe im Bedienfeld sind gesperrt. Drehbuch,
+Übergang anwenden, Kamera anwenden und alle Werkzeuge des Editors
+arbeiten vollständig lokal.
+
+Sicherheit und Daten
+Wie bisher liefert Claude nur Listen in fester Form. Das Studio prüft
+jede Liste auf dem Rechner und wendet sie auf eine Kopie an. Der
+Schlüssel bleibt in der Datei .env und gelangt nie in die Oberfläche.
+
+Grenzen
+• Ein Entwurf ist eine Szene bis 60 s. Filme aus mehreren Szenen und
+  „Neues Projekt erstellen“ folgen mit 9.4.
+• Keine Erzeugung von Bildern, Musik oder Sprache. Bilder nur aus der
+  Liste der geladenen Bilder. Sprechertexte stehen als Text im Drehbuch.
+• Raster der Musik nimmt ein festes Tempo an (wie 8.1).
+
+Fünf-Minuten-Probe
+1. Bedienfeld öffnen, Stufe „Regisseur“ wählen.
+2. Reiter „Drehbuch“: drei Abschnitte anlegen, je Absicht und Text.
+3. „Abschnitt umsetzen“ für Abschnitt 2, Vorschau, „Übernehmen“. Im
+   Reiter „Drehbuch“ sind die neuen Ebenen dem Abschnitt zugeordnet.
+4. „Regie übernehmen“: Fenster lesen, „Starten“. Nach dem letzten
+   Schritt „Entwurf öffnen“. Zurück in die erste Szene: unverändert.
+5. Noch einmal starten und während des zweiten Schritts „Abbrechen“.
+   In „Meine Szenen“ ist kein weiterer Entwurf entstanden.
+
+Geprüft
+npm test und Abläufe im Browser mit nachgestellten Antworten der KI.
+Nicht geprüft werden konnten echte Anfragen an Claude, die Güte der
+Entwürfe und die wirklichen Kosten. In der Prüfumgebung liegt kein
+Schlüssel.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 9.1 · KI-REGISSEUR: BEDIENFELD, STUFEN, PLANEN
 
 Update unter Windows

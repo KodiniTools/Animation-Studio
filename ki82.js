@@ -1,5 +1,5 @@
 /*
- * Kodini Animation Studio · Etappe 8.2, 8.3 und 9.1 · Regeln für KI-Assistent und KI-Regisseur im Szeneneditor
+ * Kodini Animation Studio · Etappe 8.2, 8.3, 9.1 und 9.2 · Regeln für KI-Assistent und KI-Regisseur im Szeneneditor
  *
  * Reine Funktionen ohne DOM. Der Server (ki.cjs) baut damit die Anfrage an die
  * Claude API und liest die Antwort, der Szeneneditor (szene.html) prüft damit
@@ -14,6 +14,10 @@
  * Seit 9.1 plant der KI-Regisseur das Drehbuch (regie90.js). Er liefert eine zweite, eigene Form:
  *   { antwort: string, abschnitte: [{ nr, name, start, ende, absicht, text, kamera, uebergang, blende }] }
  * Auch sie wird hier geprüft und nur auf eine Kopie angewendet. In der Stufe „Assistent“ wird keine Liste verwendet.
+ *
+ * Seit 9.2 gibt es drei weitere Aufgaben mit der Änderungsliste: abschnitt (einen Abschnitt des Drehbuchs in Ebenen
+ * umsetzen), abstimmen (Zeiten über alle Abschnitte) und takt (Zeiten auf die Marker der Musik). wendeAn kennt dafür
+ * die Einschränkungen nurAbschnitt und nurZeit. Die Stufe „Regisseur“ reiht diese Aufgaben zu einem Entwurf (regiePlan).
  */
 (function (wurzel, fabrik) {
   if (typeof module === 'object' && module.exports) module.exports = fabrik(require('./effekte6.js'), require('./regie90.js'));
@@ -39,15 +43,19 @@
   /** Alle Änderungsarten. Ab 8.3 mit Anlegen, Entfernen, Reihenfolge, Szene und Kamera. */
   const ARTEN = Object.freeze([...ARTEN_EBENE, 'text_neu', 'bild_neu', 'partikel_neu', 'entfernen', 'reihenfolge', 'szene', 'kamera']);
   const NEU_ARTEN = ['text_neu', 'bild_neu', 'partikel_neu'];
-  const AUFGABEN = Object.freeze(['frei', 'analyse', 'ebene', 'animation', 'erstellen']);
+  const AUFGABEN = Object.freeze(['frei', 'analyse', 'ebene', 'animation', 'erstellen', 'abschnitt', 'abstimmen', 'takt']);
+  /** Aufgaben, die nur Zeiten ändern dürfen (9.2). */
+  const AUFGABEN_ZEIT = Object.freeze(['abstimmen', 'takt']);
+  /** Bei diesen Aufgaben dürfen Ebenen eines Abschnitts um so viele Sekunden über seine Grenzen reichen (Platz für Übergänge). */
+  const ABSCHNITT_RAND = 1.5;
   const MODI = Object.freeze(['ergaenzen', 'ersetzen']);
   const HINTERGRUND = Object.freeze({ verlauf: 'grad', farbe: 'flat', transparent: 'alpha' });
   const ROLLEN = Object.freeze(['du', 'ki', 'notiz']);
   const VERLAEUFE = ['linear', 'soft', 'hold'];
-  /** Stufen des KI-Regisseurs: assistent berät nur, co schlägt prüfbare Änderungen vor, regisseur plant ganze Entwürfe (ab 9.2). */
+  /** Stufen des KI-Regisseurs: assistent berät nur, co schlägt prüfbare Änderungen vor, regisseur baut einen ganzen Entwurf aus mehreren Anfragen. */
   const STUFEN = Object.freeze(['assistent', 'co', 'regisseur']);
   /** Stufen, die dieser Programmstand ausführt. */
-  const STUFEN_AKTIV = Object.freeze(['assistent', 'co']);
+  const STUFEN_AKTIV = Object.freeze(['assistent', 'co', 'regisseur']);
   /** Planende Aufgaben des KI-Regisseurs (9.1). Sie arbeiten am Drehbuch, nicht an den Ebenen. */
   const REGIE_AUFGABEN = Object.freeze(['ideen', 'storyboard', 'texte', 'kamera', 'uebergaenge']);
   /** Aufgaben, die ein vorhandenes Drehbuch voraussetzen. */
@@ -258,11 +266,15 @@
     analyse: 'Aufgabe: Analysiere die Szene. Beurteile Aufbau, Lesbarkeit, Zeitablauf und Wirkung und nenne die drei bis fünf wichtigsten Verbesserungen. Ändere nichts, die Änderungsliste bleibt leer.',
     ebene: 'Aufgabe: Bearbeite nur die vorgegebene Ebene nach der Anweisung.',
     animation: 'Aufgabe: Schlage eine passende Animation vor (Effekte, Keyframes oder eine Vorlage) und liefere sie als Änderungsliste.',
+    abschnitt: 'Aufgabe: Setze den vorgegebenen Abschnitt des Drehbuchs in Ebenen um. Richte dich nach seiner Absicht und seinem Text: Lege Textebenen für den Text an, verwende passende Bilder aus der Liste bilder und bei Bedarf Partikel, mit Bewegungen über Effekte und Keyframes. Alle Zeiten liegen zwischen start und ende des Abschnitts. Du darfst nur Ebenen dieses Abschnitts ändern oder entfernen (abschnitt gleich seiner nr) und neue anlegen. Neue Ebenen ordnet das Studio dem Abschnitt zu. Dauer, Hintergrund und Kamera lässt du unberührt: Die Kamera setzt das Studio aus der Kameravorgabe, den Übergang zum nächsten Abschnitt aus dem Feld uebergang. Setze deshalb am Anfang und Ende des Abschnitts keine eigenen Auftritte und Abgänge für die ganze Gruppe. Achte darauf, dass sich Texte nicht überdecken und im Bild bleiben.',
+    abstimmen: 'Aufgabe: Stimme die Zeiten der Szene ab. Prüfe über alle Abschnitte, ob Einsätze aufeinander folgen, Texte lange genug lesbar sind (etwa 0.4 Sekunden je Wort, mindestens 1.5 Sekunden), sich nichts ungewollt überdeckt und keine leeren Pausen entstehen. Erlaubt sind nur: art aendern mit den Feldern start und ende, art effekt mit den Feldern tin und tout und art schluessel. Inhalt, Lage und Aussehen der Ebenen bleiben. Ändere nur, was die Abstimmung verbessert, und begründe es kurz.',
+    takt: 'Aufgabe: Lege die Einsätze auf die Musik. Die Liste marker nennt die Takt- und Beatzeiten. Verschiebe Beginn und Ende der Ebenen und die Zeiten ihrer Keyframes auf passende Marker, wichtige Einsätze auf betonte Stellen. Die Grenzen der Abschnitte hat das Studio schon auf Marker gelegt. Erlaubt sind nur: art aendern mit den Feldern start und ende, art effekt mit den Feldern tin und tout und art schluessel. Verschiebe nichts ohne Grund um mehr als eine halbe Sekunde.',
     erstellen: 'Aufgabe: Erstelle aus der Anweisung eine vollständige Animation: Dauer, Hintergrund, Ebenen mit Lage und Zeiten, Bewegungen über Keyframes und Effekte, bei Bedarf Partikel und Kamera. Plane zuerst den Zeitablauf, dann die Einträge. Achte darauf, dass sich Texte nicht überdecken und im Bild bleiben.',
   };
   const STUFE_TEXT = {
     assistent: 'Stufe Assistent: Du berätst nur. Die Liste bleibt leer. Beschreibe stattdessen in der Antwort konkret, was du vorschlägst, mit Zeiten und Werten, damit der Nutzer es selbst umsetzen kann.',
     co: 'Stufe Co-Regisseur: Liefere deinen Vorschlag als Liste. Der Nutzer prüft ihn und übernimmt oder verwirft ihn.',
+    regisseur: 'Stufe Regisseur: Dies ist ein Teilschritt eines ganzen Entwurfs. Es gibt keine Rückfrage. Triff sinnvolle Annahmen und liefere die Liste vollständig. Der Entwurf entsteht als eigene Szene, der Nutzer prüft ihn am Ende.',
   };
   const MODUS_TEXT = {
     ergaenzen: 'Die vorhandenen Ebenen bleiben erhalten. Ergänze die Szene.',
@@ -285,14 +297,15 @@
     if (AUFGABE_TEXT[a.art]) teile.push(AUFGABE_TEXT[a.art]);
     if (a.art === 'erstellen') teile.push(MODUS_TEXT[a.modus] || MODUS_TEXT.ergaenzen);
     if (a.ebene != null) teile.push('Vorgegebene Ebene: nr ' + a.ebene + '.');
-    if (a.stufe === 'assistent') teile.push(STUFE_TEXT.assistent);
+    if (a.abschnitt != null) teile.push('Vorgegebener Abschnitt: nr ' + a.abschnitt + '.' + (a.art === 'animation' ? ' Animiere nur Ebenen dieses Abschnitts.' : ''));
+    if (a.stufe === 'assistent' || a.stufe === 'regisseur') teile.push(STUFE_TEXT[a.stufe]);
     teile.push(a.anweisung ? 'Anweisung des Nutzers: ' + a.anweisung : 'Der Nutzer hat keine weitere Anweisung gegeben.');
     return teile.join('\n');
   }
 
   function pruefeStufe(stufe) {
     if (!STUFEN.includes(stufe)) fehler('Stufe unbekannt.');
-    if (!STUFEN_AKTIV.includes(stufe)) fehler('Die Stufe Regisseur folgt mit Etappe 9.2.');
+    if (!STUFEN_AKTIV.includes(stufe)) fehler('Diese Stufe ist noch nicht verfügbar.');
   }
 
   /**
@@ -301,7 +314,7 @@
    */
   function pruefeAnfrage(d) {
     if (!objekt(d)) fehler('Anfrage ungültig.');
-    const { art = 'frei', anweisung = '', szene, verlauf = [], ebene = null, bild = null, modus = 'ergaenzen', stufe = 'co' } = d;
+    const { art = 'frei', anweisung = '', szene, verlauf = [], ebene = null, bild = null, modus = 'ergaenzen', stufe = 'co', abschnitt = null } = d;
     pruefeStufe(stufe);
     if (!AUFGABEN.includes(art)) fehler('Aufgabe unbekannt.');
     if (typeof anweisung !== 'string' || anweisung.length > GRENZEN.anweisung) fehler('Anweisung zu lang (maximal ' + GRENZEN.anweisung + ' Zeichen).');
@@ -318,7 +331,13 @@
     if (art === 'ebene' && ebene === null) fehler('Keine Ebene gewählt.');
     if (ebene !== null && !szene.ebenen.some((e) => objekt(e) && e.nr === ebene)) fehler('Die gewählte Ebene gibt es nicht.');
     if (bild !== null && (typeof bild !== 'string' || bild.length > 700000 || !/^[A-Za-z0-9+/]+=*$/.test(bild))) fehler('Vorschaubild ungültig.');
-    return { art, anweisung: anweisung.trim(), szene, verlauf: kurzer, ebene, bild, modus, stufe };
+    if (abschnitt !== null && !Number.isSafeInteger(abschnitt)) fehler('Abschnitt ungültig.');
+    if (art === 'abschnitt' && abschnitt === null) fehler('Kein Abschnitt gewählt.');
+    if (abschnitt !== null && !['abschnitt', 'animation'].includes(art)) fehler('Diese Aufgabe kennt keinen Abschnitt.');
+    if (abschnitt !== null && !(Array.isArray(szene.drehbuch) && szene.drehbuch.some((a) => objekt(a) && a.nr === abschnitt))) fehler('Den gewählten Abschnitt gibt es im Drehbuch nicht.');
+    if (abschnitt !== null && ebene !== null) fehler('Entweder eine Ebene oder ein Abschnitt, nicht beides.');
+    if (art === 'takt' && !(Array.isArray(szene.marker) && szene.marker.length)) fehler('Die Szene hat keine Musik mit Markern.');
+    return { art, anweisung: anweisung.trim(), szene, verlauf: kurzer, ebene, bild, modus, stufe, abschnitt };
   }
 
   // ───────────────────────── Antwort lesen ─────────────────────────
@@ -382,7 +401,7 @@
    * @returns {{szene:object, zeilen:string[], ebenen:number[], seq:number}} zeilen beschreibt die Änderungen in Klartext
    * @throws {KiRegelFehler} beim ersten ungültigen Eintrag
    */
-  function wendeAn(szene, liste, { vorlagen = E.VORLAGEN, name, nurEbene = null, seq = null, bilder = [], schriften = [] } = {}) {
+  function wendeAn(szene, liste, { vorlagen = E.VORLAGEN, name, nurEbene = null, nurAbschnitt = null, nurAnimation = false, nurZeit = false, seq = null, bilder = [], schriften = [] } = {}) {
     if (!Array.isArray(liste) || !liste.length) fehler('Der Vorschlag enthält keine Änderungen.');
     if (liste.length > GRENZEN.aenderungen) fehler('Der Vorschlag enthält zu viele Änderungen.');
     const neu = structuredClone(szene), zeilen = [], ebenen = new Set(), nummern = new Map();
@@ -437,8 +456,13 @@
       return felder.splice(i, 1)[0].wert.trim();
     }
 
+    const teil = nurAbschnitt == null ? null : ((neu.regie && neu.regie.abschnitte) || []).find((x) => x.id === nurAbschnitt) || fehler('Den Abschnitt ' + nurAbschnitt + ' gibt es im Drehbuch nicht.');
+    const ZEIT_FELDER = { aendern: ['start', 'ende'], effekt: ['tin', 'tout'], schluessel: [] };
     for (const a of liste) {
       if (!objekt(a) || !ARTEN.includes(a.art)) fehler('Unbekannte Änderung.');
+      if (teil && (a.art === 'szene' || a.art === 'kamera')) fehler('Der Vorschlag ändert ' + (a.art === 'szene' ? 'Dauer oder Hintergrund' : 'die Kamera') + '. Erlaubt sind nur Ebenen des Abschnitts «' + teil.name + '».');
+      if (teil && nurAnimation && !['effekt', 'schluessel', 'vorlage'].includes(a.art)) fehler('Der Vorschlag ändert mehr als die Animation. Erlaubt sind nur Effekte, Keyframes und Vorlagen für Ebenen des Abschnitts «' + teil.name + '».');
+      if (nurZeit && (!Object.hasOwn(ZEIT_FELDER, a.art) || a.felder.some((f) => !ZEIT_FELDER[a.art].includes(f.name)))) fehler('Der Vorschlag ändert mehr als Zeiten. Erlaubt sind nur Beginn und Ende der Ebenen, die Dauer von Auftritt und Abgang und Keyframes.');
       if (nurEbene != null && (!ARTEN_EBENE.includes(a.art) || a.ebene !== nurEbene)) fehler(ARTEN_EBENE.includes(a.art) ? 'Der Vorschlag ändert Ebene ' + a.ebene + ', verlangt war nur Ebene ' + nurEbene + '.' : 'Der Vorschlag ändert mehr als die gewählte Ebene.');
       const teile = [];
 
@@ -519,6 +543,7 @@
         }
         setze(e, felder, wer, teile, true);
         if (e.p && !E.pruefePartikel(e.p)) fehler(wer + ': Die Partikelwerte sind ungültig.');
+        if (teil) e.abschnitt = teil.id;
         const sp = spanne(e, dauer);
         neu.items.push(e);
         nummern.set(a.ebene, e.id);
@@ -531,6 +556,7 @@
       const e = neu.items.find((x) => x.id === id);
       if (!e) fehler('Ebene ' + a.ebene + ' gibt es in der Szene nicht.');
       const art = artVon(e), wer = nenne(e);
+      if (teil && e.abschnitt !== teil.id) fehler(wer + ' gehört nicht zum Abschnitt «' + teil.name + '». Erlaubt sind nur Ebenen dieses Abschnitts und neue Ebenen.');
       ebenen.add(e.id);
       if (a.art === 'entfernen') {
         neu.items.splice(neu.items.indexOf(e), 1);
@@ -597,7 +623,15 @@
       if (!ebenen.has(e.id)) continue;
       if (!E.pruefeFx6(e.fx) || (e.keys != null && !E.pruefeSchluessel(e.keys))) fehler('Der Vorschlag ergibt ungültige Szenendaten.');
     }
+    if (teil) {
+      for (const e of neu.items) {
+        if (!ebenen.has(e.id)) continue;
+        const sp = spanne(e, dauer);
+        if (sp.start < teil.start - ABSCHNITT_RAND || sp.ende > teil.ende + ABSCHNITT_RAND) fehler(nenne(e) + ' liegt mit ' + rund(sp.start, 2) + ' bis ' + rund(sp.ende, 2) + ' s ausserhalb des Abschnitts «' + teil.name + '» (' + rund(teil.start, 2) + ' bis ' + rund(teil.ende, 2) + ' s).');
+      }
+    }
     if (neu.camera != null && !E.pruefeKamera(neu.camera, dauer)) fehler('Der Vorschlag ergibt ungültige Kameradaten.');
+    if (neu.regie && !R.pruefeZuordnung(neu)) fehler('Der Vorschlag ergibt eine ungültige Zuordnung zum Drehbuch.');
     return { szene: neu, zeilen, ebenen: [...ebenen], seq: lauf };
   }
 
@@ -843,6 +877,70 @@
     return { szene: neu, zeilen, ebenen: [], seq };
   }
 
+  // ───────────────────────── Stufe Regisseur: Ablauf eines Entwurfs (9.2) ─────────────────────────
+
+  /** Grenzen eines Auftrags der Stufe Regisseur. */
+  const REGIE_GRENZEN = Object.freeze({ abschnitte: 12, wiederholungen: 3 });
+  /** Grobe Tokenzahlen je Schritt [Eingabe, Ausgabe] für die Kostenschätzung vor dem Start. Nicht gemessen. */
+  const REGIE_TOKENS = Object.freeze({ storyboard: [[4000, 700], [9000, 2000]], abschnitt: [[7000, 1200], [16000, 5000]], abstimmen: [[7000, 600], [18000, 3000]] });
+
+  /**
+   * Plant den Ablauf „Regie übernehmen“. Hat die Szene ein Drehbuch, wird es verwendet, sonst plant der erste Schritt eines.
+   * Schritte mit ki = true sind Anfragen an Claude, die übrigen rechnet das Studio selbst.
+   * @param {object} szene
+   * @param {string} [modell] für die Kostenschätzung
+   * @returns {{schritte:Array<{art:string, ki:boolean, text:string, abschnitt?:number}>, anfragen:number, anfragenMax:number, hoechstens:number, offen:boolean, kosten:null|{von:number,bis:number}}}
+   * @throws {KiRegelFehler}
+   */
+  function regiePlan(szene, modell) {
+    const l = szene.regie && Array.isArray(szene.regie.abschnitte) ? szene.regie.abschnitte : null;
+    if (l && l.length > REGIE_GRENZEN.abschnitte) fehler('Der Regisseur setzt höchstens ' + REGIE_GRENZEN.abschnitte + ' Abschnitte um. Das Drehbuch hat ' + l.length + '.');
+    const schritte = [];
+    if (!l) schritte.push({ art: 'storyboard', ki: true, text: 'Drehbuch planen' });
+    if (l) for (const a of l) schritte.push({ art: 'abschnitt', ki: true, abschnitt: a.id, text: 'Abschnitt «' + a.name + '» umsetzen' });
+    else schritte.push({ art: 'abschnitte', ki: true, text: 'Jeden Abschnitt umsetzen, je eine Anfrage (höchstens ' + REGIE_GRENZEN.abschnitte + ')' });
+    schritte.push({ art: 'regie', ki: false, text: 'Kamera und Übergänge aus dem Drehbuch setzen (ohne KI)' });
+    schritte.push({ art: 'abstimmen', ki: true, text: 'Zeiten abstimmen' });
+    schritte.push({ art: 'pruefen', ki: false, text: 'Entwurf prüfen und als eigene Szene speichern (ohne KI)' });
+    const n = l ? l.length : null, anfragen = l ? n + 1 : 3, anfragenMax = l ? n + 1 : REGIE_GRENZEN.abschnitte + 2;
+    const summe = (i, teile) => { const u = kosten(modell, 1, 1) == null ? null : (s, t) => s + kosten(modell, t[i][0], t[i][1]); return u ? teile.reduce(u, 0) : null; };
+    const teileVon = (zahl) => [...(l ? [] : [REGIE_TOKENS.storyboard]), ...Array.from({ length: zahl }, () => REGIE_TOKENS.abschnitt), REGIE_TOKENS.abstimmen];
+    const von = summe(0, teileVon(l ? n : 1)), bis = summe(1, teileVon(l ? n : REGIE_GRENZEN.abschnitte));
+    return { schritte, anfragen, anfragenMax, hoechstens: anfragenMax + REGIE_GRENZEN.wiederholungen, offen: !l, kosten: von == null ? null : { von, bis } };
+  }
+
+  /** Zusatz zur Anweisung, wenn ein Teilschritt abgelehnt wurde und einmal wiederholt wird. */
+  function regieNochmal(anweisung, grund) {
+    return ((anweisung ? anweisung + '\n\n' : '') + 'Dein voriger Vorschlag für diesen Schritt wurde vom Studio abgelehnt: ' + String(grund).slice(0, 600) + ' Liefere eine korrigierte, vollständige Liste.').slice(0, GRENZEN.anweisung);
+  }
+
+  /**
+   * Rechnet nach den Abschnitten die lokalen Teile des Entwurfs: Kamerafahrt je Abschnitt und Übergang je Grenze.
+   * Ein Übergang ohne zugeordnete Ebenen wird übersprungen. Die übergebene Szene bleibt unverändert.
+   * @returns {{szene:object, zeilen:string[]}}
+   */
+  function regieLokal(szene) {
+    const neu = structuredClone(szene), zeilen = [];
+    if (!neu.regie) fehler('Die Szene hat noch kein Drehbuch.');
+    const l = neu.regie.abschnitte;
+    let kamera = 0, ueber = 0;
+    try {
+      if (l.some((a) => a.kamera !== 'ruhig')) for (const a of l) { R.kameraAnwenden(neu, a.id); kamera++; }
+      l.slice(0, -1).forEach((a, i) => {
+        if (!R.ebenen(neu, a.id).length && !R.ebenen(neu, l[i + 1].id).length) return;
+        R.uebergangAnwenden(neu, a.id);
+        ueber++;
+      });
+    } catch (e) {
+      if (e instanceof R.RegieFehler) fehler(e.message);
+      throw e;
+    }
+    zeilen.push(kamera ? 'Kamerafahrt in ' + kamera + (kamera === 1 ? ' Abschnitt' : ' Abschnitten') + ' gesetzt' : 'Kamera bleibt ruhig', ueber + (ueber === 1 ? ' Übergang' : ' Übergänge') + ' gesetzt');
+    for (const e of neu.items) if (!E.pruefeFx6(e.fx)) fehler('Die Übergänge ergeben ungültige Szenendaten.');
+    if (neu.camera != null && !E.pruefeKamera(neu.camera, dauerVon(neu))) fehler('Die Kamerafahrt ergibt ungültige Kameradaten.');
+    return { szene: neu, zeilen };
+  }
+
   // ───────────────────────── Kosten ─────────────────────────
 
   /** Listenpreise in US-Dollar je Million Tokens [Eingabe, Ausgabe], Stand November 2026. Nur für die Schätzung im Reiter. */
@@ -856,6 +954,7 @@
     return (ein * PREISE[k][0] + aus * PREISE[k][1]) / 1e6;
   }
 
-  return { STUFEN, STUFEN_AKTIV, REGIE_AUFGABEN, REGIE_BRAUCHT_DREHBUCH, SCHEMA_REGIE, systemRegie, nachrichtRegie, pruefeRegieAnfrage, leseRegie, wendeRegieAn,
+  return { AUFGABEN_ZEIT, REGIE_GRENZEN, regiePlan, regieNochmal, regieLokal,
+    STUFEN, STUFEN_AKTIV, REGIE_AUFGABEN, REGIE_BRAUCHT_DREHBUCH, SCHEMA_REGIE, systemRegie, nachrichtRegie, pruefeRegieAnfrage, leseRegie, wendeRegieAn,
     GRENZEN, ARTEN, ARTEN_EBENE, AUFGABEN, MODI, ROLLEN, SCHEMA, leere, FELDER, FX_NAMEN, KiRegelFehler, spanne, beschreibe, systemText, nachricht, pruefeAnfrage, leseAntwort, wendeAn, PREISE, kosten };
 });

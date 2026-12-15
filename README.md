@@ -108,6 +108,32 @@ Grenzen für `/ki/szene`: Anweisung bis 4 000 Zeichen, die letzten 12 Einträge 
 
 Seit 8.3 kommen sieben Arten dazu: `text_neu`, `bild_neu`, `partikel_neu` (legen eine Ebene an, `ebene` ist eine neue freie Nummer, auf die sich spätere Einträge derselben Liste beziehen), `entfernen`, `reihenfolge`, `szene` (Dauer und Hintergrund, `ebene` = 0) und `kamera` (Kamerapunkte in `schluessel`, `s` = Zoom, `ebene` = 0). Bilder werden über ihren Dateinamen gewählt und müssen im Editor geladen sein. Claude erzeugt keine Bilder. Die Aufgabe `erstellen` bekommt eine Antwort bis 16 000 Tokens und 3 Minuten Wartezeit. Bei `modus` = `ersetzen` rechnet das Studio auf einer geleerten Kopie (`KI82.leere`: keine Ebenen, keine Kamerafahrt, Format und Musik bleiben). Höchstens 80 Änderungen je Vorschlag und 200 Ebenen je Szene.
 
+## KI-Regisseur: Regie übernehmen (9.2)
+
+Etappe 9.2 schaltet die Stufe `regisseur` frei und ergänzt Aufgaben, die Ebenen ändern. Alle laufen über `POST /ki/szene` und dieselbe Änderungsliste wie in 8.2 und 8.3. Neu sind Einschränkungen, die `KI82.wendeAn` lokal durchsetzt.
+
+| Aufgabe (`art`) | Knopf | Einschränkung in `wendeAn` |
+| --- | --- | --- |
+| `abschnitt` | Abschnitt umsetzen | `nurAbschnitt: id`. Nur Ebenen mit `abschnitt === id` und neue Ebenen, die zugeordnet werden. Keine Änderung an Szene oder Kamera. Ebenen liegen höchstens 1,5 s ausserhalb des Abschnitts. |
+| `animation` mit `abschnitt` | Animationsassistent | `nurAbschnitt` und `nurAnimation`: nur `effekt`, `schluessel`, `vorlage`. |
+| `abstimmen` | Timeline optimieren | `nurZeit`: nur `aendern` mit `start`/`ende`, `effekt` mit `tin`/`tout`, `schluessel`. |
+| `takt` | Audioassistent | Zuerst lokal `Regie90.aufMarker` (Grenzen auf Marker, höchstens 0,5 s), dann `nurZeit`. Verlangt `szene.marker`. |
+
+`/ki/szene` nimmt dafür `abschnitt` (Nummer aus `szene.drehbuch`) an. `abschnitt` bekommt denselben Rahmen wie `erstellen` (16000 Tokens, 3 min).
+
+Regie übernehmen (`regie92` in `szene.html`) reiht diese Aufgaben zu einem Entwurf:
+
+1. `KI82.regiePlan(szene, modell)` liefert Schritte, Zahl der Anfragen, Obergrenze (`hoechstens`) und Kostenschätzung. Die Oberfläche zeigt sie vor dem Start (`#regFrage92`).
+2. Ohne Drehbuch: `POST /ki/regie` mit `storyboard`, höchstens 12 Abschnitte (`REGIE_GRENZEN`).
+3. Je Abschnitt `art: 'abschnitt'`, angewendet mit `nurAbschnitt` auf eine Arbeitskopie.
+4. `KI82.regieLokal`: Kamerafahrt und Übergänge aus dem Drehbuch, ohne KI.
+5. `art: 'abstimmen'` mit `nurZeit`.
+6. Prüfen (`inspect56`) und Speichern als neue Szene «Entwurf · Name» in „Meine Szenen“ (`sichere92`). Die offene Szene `S` wird nie beschrieben.
+
+Lehnt das Studio einen Teilschritt ab (`KiRegelFehler`, Antwort ohne gültiges JSON, Abbruch bei `max_tokens`), wird er einmal mit `KI82.regieNochmal(anweisung, grund)` wiederholt, höchstens dreimal je Auftrag. Scheitert er erneut, hält der Auftrag an. Fehler der API und Ablehnungen halten sofort an. Abbruch speichert nichts. Ein Halt nach mindestens einem fertigen Abschnitt speichert «… (unvollständig)».
+
+Tests: `test/regie92.test.cjs`.
+
 ## KI-Regisseur im Szeneneditor (9.1)
 
 Der KI-Regisseur ist ein einklappbares Bedienfeld (`#regisseur91`) oben in der rechten Spalte von `szene.html`. Der Reiter „KI-Assistent“ aus 8.2 ist darin aufgegangen, seine Abläufe sind unverändert. Die KI bleibt wahlfrei: Ohne Schlüssel, Netz oder Guthaben sind nur die Knöpfe des Bedienfelds gesperrt, das Drehbuch (9.0) und der Editor arbeiten vollständig lokal. Solange das Bedienfeld eingeklappt ist, ruft die Seite keine Route unter `/ki/` auf.
@@ -132,7 +158,7 @@ Ein Abschnitt hat die Form `{ nr, name, start, ende, absicht, text, kamera, uebe
 
 Keine dieser Aufgaben ändert eine Ebene. Unbekannte Abschnitte, Kamera- oder Übergangsarten und Vorschläge ohne Wirkung werden mit `KiRegelFehler` abgelehnt, zu lange Texte gekürzt und im Vorschlag genannt.
 
-Stufen: In der Stufe `assistent` bittet die Nachricht um reine Beratung. Server und Oberfläche verwerfen beide eine trotzdem gelieferte Liste, für `/ki/regie` wie für `/ki/szene`. Die Stufe `regisseur` ist in `STUFEN` enthalten, wird aber bis Etappe 9.2 mit Status 400 abgelehnt. Offen und Stufe merkt sich die Oberfläche unter `kodini-regisseur91` (Einstellung der Oberfläche, keine Szenendaten).
+Stufen: In der Stufe `assistent` bittet die Nachricht um reine Beratung. Server und Oberfläche verwerfen beide eine trotzdem gelieferte Liste, für `/ki/regie` wie für `/ki/szene`. Die Stufe `regisseur` ist seit Etappe 9.2 aktiv (siehe oben), in Etappe 9.1 wurde sie mit Status 400 abgelehnt. Offen und Stufe merkt sich die Oberfläche unter `kodini-regisseur91` (Einstellung der Oberfläche, keine Szenendaten).
 
 ## Drehbuch im Szeneneditor (9.0)
 

@@ -206,7 +206,7 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
    * Bei abgeschnittener oder abgelehnter Antwort bleibt die Liste leer, `stopp` nennt den Grund.
    */
   async function frageSzene(a, abbruch) {
-    const inhalt = [], gross = a.art === 'erstellen';
+    const inhalt = [], gross = a.art === 'erstellen' || a.art === 'abschnitt';
     if (a.bild) inhalt.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.bild } });
     inhalt.push({ type: 'text', text: K82.nachricht({ ...a, bild: Boolean(a.bild) }) });
     const { daten, modell } = await sendeAnApi((m) => ({

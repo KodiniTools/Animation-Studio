@@ -254,6 +254,24 @@
   }
 
   /** Ebenen eines Abschnitts in der Reihenfolge der Szene. */
+  /**
+   * Etappe 9.2: Legt die Grenzen zwischen Abschnitten auf den nächsten Marker der Musik, wenn einer nahe genug liegt.
+   * Jeder Abschnitt bleibt mindestens `mindest` Sekunden lang. Ebenen werden nicht verändert.
+   * @param {object} szene
+   * @param {number[]} marker Zeiten in Sekunden
+   * @param {{weite?:number, mindest?:number}} [opt] grösster Abstand zum Marker und kleinste Länge eines Abschnitts
+   * @returns {Array<{id:number, von:number, nach:number}>} die verschobenen Grenzen
+   */
+  function aufMarker(szene, marker, { weite = 0.5, mindest = 0.5 } = {}) {
+    const l = liste(szene), zeiten = (Array.isArray(marker) ? marker : []).filter((t) => Number.isFinite(t) && t > 0 && t < szene.seconds), bewegt = [];
+    for (let i = 0; i < l.length - 1; i++) {
+      const a = l[i], b = l[i + 1], von = a.ende;
+      const ziel = zeiten.filter((t) => Math.abs(t - von) <= weite && t - a.start >= mindest && b.ende - t >= mindest).sort((p, q) => Math.abs(p - von) - Math.abs(q - von))[0];
+      if (ziel == null || gleich(ziel, von)) continue;
+      bewegt.push({ id: a.id, von, nach: grenze(szene, a.id, ziel) });
+    }
+    return bewegt;
+  }
   const ebenen = (szene, id) => szene.items.filter((o) => o.abschnitt === id);
 
   /**
@@ -335,5 +353,5 @@
     return a;
   }
 
-  return { GRENZEN, KAMERA, UEBERGAENGE, FAHRT, RegieFehler, pruefe, pruefeZuordnung, bereinige, anlegen, entfernen, bei, teilen, verbinden, loeschen, grenze, tauschen, dauer, zuordnen, zuordnenNachZeit, ebenen, uebergangAnwenden, fahrt, kameraAnwenden, setzen };
+  return { GRENZEN, KAMERA, UEBERGAENGE, FAHRT, RegieFehler, pruefe, pruefeZuordnung, bereinige, anlegen, entfernen, bei, teilen, verbinden, loeschen, grenze, aufMarker, tauschen, dauer, zuordnen, zuordnenNachZeit, ebenen, uebergangAnwenden, fahrt, kameraAnwenden, setzen };
 });

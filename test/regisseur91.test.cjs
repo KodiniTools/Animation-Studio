@@ -26,9 +26,9 @@ const mitDrehbuch = () => K.wendeRegieAn(szene(), 'storyboard', drei()).szene;
 const ohneZuordnung = (s) => s.items.map((o) => { const c = { ...o }; delete c.abschnitt; return c; });
 const wirft = (fn, muster) => assert.throws(fn, (e) => e instanceof K.KiRegelFehler && muster.test(e.message), String(muster));
 
-test('Stufen und Aufgaben: drei Stufen, Regisseur noch nicht aktiv, fünf planende Aufgaben', () => {
+test('Stufen und Aufgaben: drei Stufen (Regisseur seit 9.2 aktiv), fünf planende Aufgaben', () => {
   assert.deepEqual(K.STUFEN, ['assistent', 'co', 'regisseur']);
-  assert.deepEqual(K.STUFEN_AKTIV, ['assistent', 'co']);
+  assert.deepEqual(K.STUFEN_AKTIV, ['assistent', 'co', 'regisseur']);
   assert.deepEqual(K.REGIE_AUFGABEN, ['ideen', 'storyboard', 'texte', 'kamera', 'uebergaenge']);
   assert.deepEqual(K.REGIE_BRAUCHT_DREHBUCH, ['texte', 'kamera', 'uebergaenge']);
 });
@@ -61,13 +61,13 @@ test('pruefeRegieAnfrage: Aufgabe, Stufe, Szene und Drehbuch werden geprüft', (
   assert.equal(K.pruefeRegieAnfrage({ aufgabe: 'storyboard', szene: sz, verlauf: Array.from({ length: 30 }, () => ({ rolle: 'du', text: 'x' })) }).verlauf.length, K.GRENZEN.verlauf);
   wirft(() => K.pruefeRegieAnfrage({ aufgabe: 'film', szene: sz }), /Aufgabe unbekannt/);
   wirft(() => K.pruefeRegieAnfrage({ aufgabe: 'ideen', stufe: 'chef', szene: sz }), /Stufe unbekannt/);
-  wirft(() => K.pruefeRegieAnfrage({ aufgabe: 'ideen', stufe: 'regisseur', szene: sz }), /Etappe 9\.2/);
+  assert.equal(K.pruefeRegieAnfrage({ aufgabe: 'ideen', stufe: 'regisseur', szene: sz }).stufe, 'regisseur');
   wirft(() => K.pruefeRegieAnfrage({ aufgabe: 'ideen' }), /Szene fehlt/);
   wirft(() => K.pruefeRegieAnfrage({ aufgabe: 'ideen', szene: sz, anweisung: 'x'.repeat(K.GRENZEN.anweisung + 1) }), /zu lang/);
   for (const aufgabe of K.REGIE_BRAUCHT_DREHBUCH) wirft(() => K.pruefeRegieAnfrage({ aufgabe, szene: sz }), /noch kein Drehbuch/);
   // die Stufe gilt auch für /ki/szene
   assert.equal(K.pruefeAnfrage({ art: 'analyse', szene: sz }).stufe, 'co');
-  wirft(() => K.pruefeAnfrage({ art: 'analyse', szene: sz, stufe: 'regisseur' }), /Etappe 9\.2/);
+  assert.equal(K.pruefeAnfrage({ art: 'analyse', szene: sz, stufe: 'regisseur' }).stufe, 'regisseur');
   assert.ok(K.nachricht({ art: 'frei', anweisung: 'x', szene: sz, verlauf: [], ebene: null, stufe: 'assistent' }).includes('Stufe Assistent'));
   assert.ok(!K.nachricht({ art: 'frei', anweisung: 'x', szene: sz, verlauf: [], ebene: null, stufe: 'co' }).includes('Stufe Assistent'));
 });
@@ -264,7 +264,7 @@ test('POST /ki/regie: ungültige Anfragen kommen nicht bis zur API, Fehler der K
     assert.equal((await rufe(s.url, '/ki/regie', { method: 'POST', headers: kopf(s.url, { Origin: 'http://boese.example' }), body: anfrage() })).status, 403);
     assert.equal((await rufe(s.url, '/ki/regie', { method: 'POST', headers: kopf(s.url, { 'X-Studio': '' }), body: anfrage() })).status, 403);
     assert.equal((await rufe(s.url, '/ki/regie', { method: 'POST', headers: kopf(s.url, { 'Content-Type': 'text/plain' }), body: anfrage() })).status, 415);
-    for (const [extra, muster] of [[{ aufgabe: 'film' }, /Aufgabe unbekannt/], [{ stufe: 'regisseur' }, /Etappe 9\.2/], [{ aufgabe: 'kamera' }, /noch kein Drehbuch/], [{ szene: null }, /Szene fehlt/]]) {
+    for (const [extra, muster] of [[{ aufgabe: 'film' }, /Aufgabe unbekannt/], [{ stufe: 'chef' }, /Stufe unbekannt/], [{ aufgabe: 'kamera' }, /noch kein Drehbuch/], [{ szene: null }, /Szene fehlt/]]) {
       const r = await rufe(s.url, '/ki/regie', { method: 'POST', headers: kopf(s.url), body: anfrage(extra) });
       assert.equal(r.status, 400);
       assert.match(r.json.error, muster);
@@ -292,11 +292,10 @@ test('Einbindung 9.1: Bedienfeld im Szeneneditor, Version und Anleitung', () => 
   for (const id of ['regisseur91', 'regAuf91', 'regKurz91', 'stufeA91', 'stufeC91', 'stufeR91', 'stufeText91', 'regIdeen91', 'regStory91', 'regTexte91', 'regKamera91', 'regUeb91', 'ki82', 'kiSenden82', 'kiSzene83', 'regieTab']) assert.match(html, new RegExp('id=' + id + '[ >]'), id);
   assert.ok(!/id=kiTab/.test(html), 'der Reiter „KI-Assistent“ ist im Bedienfeld aufgegangen');
   assert.ok(html.indexOf('id=regisseur91') < html.indexOf('id=objectTab') && html.indexOf('id=ki82') < html.indexOf('id=objectTab'), 'eigenes Bedienfeld vor den Reitern');
-  assert.match(html, /id=stufeR91[^>]* disabled/);
   for (const wort of ["'/ki/regie'", 'K82.wendeRegieAn', 'K82.REGIE_AUFGABEN', "stufe==='assistent'", 'kodini-regisseur91']) assert.ok(html.includes(wort), wort);
   assert.ok(!/aus82\(|tabKi82\(/.test(html));
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 9\.1/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '9.1.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 200), /ETAPPE 9\.1/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 9\.\d/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '9.2.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.1/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.1/);
 });

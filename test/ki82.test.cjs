@@ -496,14 +496,14 @@ test('Einbindung 8.2 und 8.3: Szeneneditor, Server, Version und Anleitung', () =
   for (const id of ['regAuf91', 'ki82', 'kiStatus82', 'kiTest82', 'kiVerlauf82', 'kiVorschlag82', 'kiZeilen82', 'kiSchau82', 'kiOk82', 'kiNein82', 'kiText82', 'kiSenden82', 'kiStopp82', 'kiAnalyse82', 'kiEbene82', 'kiAnim82', 'kiBild82', 'kiTokens82', 'kiLeeren82', 'kiBand82']) assert.ok(html.includes('id=' + id), id);
   assert.match(html, /remember\(\);S=r\.szene;seq=r\.seq;kiVor82=null/, 'Übernehmen ist ein Rückgängig-Schritt');
   assert.equal((html.match(/structuredClone\(vor82\?vor82\.alt:S\)/g) || []).length, 3, 'während der Vorschau wird der alte Stand gesichert');
-  assert.match(html, /function rechne82\(v\)\{const r=v\.regie\?K82\.wendeRegieAn\([^\n]*K82\.wendeAn\([^\n]*inspect56\(\{scene:r\.szene,seq:r\.seq/, 'jeder Vorschlag läuft durch die Regeln und durch inspect56');
+  assert.match(html, /function rechne82\(v\)\{[\s\S]{0,700}?const r=v\.regie\?K82\.wendeRegieAn\([^\n]*K82\.wendeAn\([\s\S]{0,300}?inspect56\(\{scene:r\.szene,seq:r\.seq/, 'jeder Vorschlag läuft durch die Regeln und durch inspect56');
   assert.equal((html.match(/rechne82\(/g) || []).length, 4, 'Vorschlag, Vorschau und Übernehmen rechnen auf dieselbe Weise');
   assert.ok(!/kiVerlauf82[^\n]*innerHTML|innerHTML[^\n]*kiListe82/.test(html), 'Antworten der KI werden nur als Text eingesetzt');
   assert.ok(!/ANTHROPIC_API_KEY=[A-Za-z0-9_-]{8,}|sk-ant-/.test(html + srv + fs.readFileSync(path.join(wurzel, 'ki82.js'), 'utf8')), 'kein Schlüssel im Code');
   assert.match(html, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(fs.readFileSync(path.join(wurzel, 'ki.cjs'), 'utf8'), /Authorization: 'Bearer ' \+ key/, 'Anmeldung unverändert');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 9\.1/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '9.1.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 9\.2/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '9.2.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.2/m);
   for (const id of ['kiSzene83', 'kiFrage83', 'kiDazu83', 'kiErsetzen83', 'kiLassen83']) assert.ok(html.includes('id=' + id), id);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.3/m);
