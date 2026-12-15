@@ -1,0 +1,377 @@
+KODINI ANIMATION STUDIO · ETAPPE 6.0 · REPO UND KI-GRUNDGERÜST
+
+Update unter Windows
+1. Aktuelle Szene im Browser mit „Szene sichern“ sichern.
+2. Konsole per Strg+C beenden. Den bisherigen Ordner KodiniStudio sichern.
+3. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Den neuen
+   Ordner Beispiele unbedingt mitkopieren. Er enthält die beiden
+   Beispielvideos, die bisher in studio.html steckten.
+4. Start.cmd starten, http://127.0.0.1:17480 im gleichen Browserprofil
+   öffnen und Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 6.0“.
+
+Was sich ändert
+• Bedienung, Szenen, Videos und gespeicherte Schnitte bleiben unverändert.
+• Gold Edition und Kodini Orbit liegen jetzt als Dateien in Beispiele.
+  Fehlt der Ordner, laden die beiden Beispiele nicht. Die Kopien
+  gold.mp4 und orbit.mp4 in StudioDaten\Schnitt werden nicht mehr benötigt.
+• Neu: package.json, README.md, .gitignore, .gitattributes, .env.beispiel,
+  ki.cjs und der Ordner test. Keine npm-Installation erforderlich.
+• Node.js ab Version 20 verwenden. Der Systemcheck zeigt die Version.
+
+KI-Grundgerüst (ohne Schaltflächen in der Oberfläche)
+1. .env.beispiel kopieren, die Kopie .env nennen und den API-Schlüssel
+   hinter ANTHROPIC_API_KEY= eintragen. Kein Neustart nötig.
+2. http://127.0.0.1:17480/ki/status öffnen. „bereit“ muss true zeigen.
+3. Eine Testanfrage steht in README.md. Jede Anfrage verbraucht Guthaben.
+Der Schlüssel bleibt auf diesem PC. Die Datei .env nie weitergeben und
+nicht ins Repo legen. Ohne .env läuft das Studio wie bisher.
+
+Tests
+In PowerShell im Ordner KodiniStudio:  npm test
+
+KODINI ANIMATION STUDIO · ETAPPE 5.6 · PROJEKTDATEIEN
+
+Installation Windows
+• Vor dem Schließen aktuelle Szene mit „Szene sichern“ im Browser sichern.
+• Konsole per Strg+C beenden. Den bisherigen Ordner KodiniStudio sichern.
+• ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+  Programmdateien ersetzen. Videos und StudioDaten behalten.
+• Start.cmd starten. Wie bisher http://127.0.0.1:17480 im gleichen
+  Browserprofil verwenden, Strg+F5 drücken und den Szeneneditor öffnen.
+
+Projektdatei sichern
+1. Im Szeneneditor „Meine Szenen“ öffnen.
+2. „Aktuellen Stand exportieren“ erfasst auch ungesicherte Änderungen.
+   Alternativ lädt „.kodini“ auf einer Karte die zuletzt gespeicherte Fassung.
+3. Im Download-Ordner die Datei Kodini-….kodini aufbewahren. Für eine
+   zusätzliche Sicherung eine Kopie auf einen anderen Datenträger legen.
+   Der Download aktualisiert die Browserfassung nicht. Dazu weiterhin
+   „Szene sichern“ verwenden.
+
+Auf demselben oder einem anderen Computer öffnen
+1. Kodini Animation Studio 5.6 über Start.cmd starten. In aktuellem Chrome
+   oder Edge den Szeneneditor und „Meine Szenen“ öffnen.
+2. „Projekt importieren“ wählen und die .kodini-Datei auswählen.
+3. Nach der Prüfung erscheint eine neue Karte oben. Zum Öffnen anklicken.
+   Bei gleichen Namen wird eine Nummer angehängt. Bei ungesicherten
+   Änderungen zuerst speichern oder als Kopie sichern.
+
+Eine Datei enthält eine Szene, Vorschaubild, Ebenen, Hintergrund, Effekte,
+Keyframes sowie alle in diese Szene geladenen Bilder und eigenen Schriften,
+auch unbenutzte. Beim Weitergeben die enthaltenen Dateien berücksichtigen.
+Die vier Standardbilder und Supreme stammen aus dem Studio. Systemschriften
+wie Arial müssen auf dem Zielrechner verfügbar sein. Videos und Tonspuren
+aus der separaten Videobearbeitung sowie der Undo-Verlauf bleiben ausserhalb
+des Szenenprojekts. Maximal 200 MiB pro Projektdatei samt Kodierung.
+Ausreichend freien Browserspeicher vorsehen. Die SHA-256-Prüfsumme erkennt
+beschädigte Dateien. Nur Projekte aus vertrauenswürdigen Quellen öffnen.
+
+Etappe 5.5 · Szenenverwaltung
+
+Meine Szenen
+• Beim ersten Start übernimmt der Editor die bisher gespeicherte Szene
+  als „Szene aus 5.4“. Der alte Speichereintrag bleibt unverändert.
+• „Neue Szene“ öffnet eine leere Arbeitsfläche. Mit „Szene sichern“
+  vergibst du den Namen. Später aktualisiert der Knopf nur diese Szene.
+• Für ein eigenes Vorschaubild die gewünschte Stelle mit dem Zeitregler
+  einstellen und die Szene sichern. Das Bild enthält keine Bearbeitungsgriffe.
+• Unter „Meine Szenen“ kannst du nach Namen suchen, über das Vorschaubild
+  öffnen und Szenen umbenennen. Die aktive Szene ist gold umrandet.
+• „Duplizieren“ kopiert die zuletzt gespeicherte Fassung. Öffne anschliessend
+  die Kopie, um sie zu bearbeiten.
+• „Aktuellen Stand als Kopie sichern“ erhält auch ungesicherte Änderungen
+  in einer neuen Szene und wechselt direkt zur Kopie.
+• Beim Neustart öffnet sich die zuletzt gesicherte oder geöffnete Szene.
+  Änderungen vor dem Schliessen sichern. Der Editor speichert nicht automatisch.
+
+Wichtig
+Bearbeitbare Szenen liegen im Browserprofil. Das Sichern des Programmordners
+allein sichert diese Daten nicht. Websitedaten nicht löschen und keine privaten
+Fenster verwenden. Jede Kopie benötigt zusätzlichen Speicher für Bilder und
+Schriften. Bereits gerenderte Videos im Ordner Videos bleiben unabhängig.
+
+Etappe 5.4 · MP4 aus eigenen Szenen
+
+MP4 aus dem Szeneneditor
+1. Im Systemcheck prüfen, ob FFmpeg verfügbar ist. Die lokale Installation
+   benötigt den H.264-Encoder libx264. Zusätzliche npm-Pakete entfallen.
+2. Szene sichern. Die gewünschte Dauer einstellen und die Vorschau prüfen.
+3. Oben „MP4 exportieren“ wählen. 30 fps passt zu den Blender-Projekten.
+   Alternativ stehen 24, 25 und 60 fps zur Auswahl.
+4. „Export starten“ drücken. Browser und Konsole bis zum Ende offen lassen.
+   „Abbrechen“ verwirft den laufenden Export. Bei einem harten Programmabbruch
+   kann eine unvollständige .part-Datei im Ordner Videos zurückbleiben.
+5. „Im Studio öffnen“ zeigt den neuen Clip. Das Original liegt bereits in
+   KodiniStudio\Videos. „MP4 herunterladen“ speichert eine zusätzliche Kopie.
+6. Musik und Effekte im Videoeditor hinzufügen und mit Ton exportieren.
+
+Die gesamte Szene wird lokal in Full HD mit 1920 × 1080 Pixeln berechnet.
+Das erste Bild liegt bei 0 Sekunden, das letzte einen Bildschritt vor dem
+Ende. Für ein ruhiges Schlussbild den letzten Keyframe früher setzen.
+Ausgeblendete Ebenen, Raster und Griffe bleiben unsichtbar. Transparente
+Stellen erscheinen schwarz. Für Transparenz beim Standbild PNG verwenden.
+Der Export speichert keine Änderungen an der bearbeitbaren Szene.
+
+Etappe 5.3 · Zeitleiste und Keyframes
+
+Erste Bewegung in einer achtsekündigen Szene
+1. Bild oder Text auswählen und rechts „Keyframes“ öffnen.
+2. Bei 2 Sekunden „◆ Setzen“ drücken.
+3. Bei 6 Sekunden das Objekt auf der Arbeitsfläche verschieben.
+   Der zweite Punkt entsteht automatisch. Für eine volle Drehung
+   die Drehung am zweiten Punkt um 360 Grad erhöhen.
+4. Die erste Raute wählen und „Zum nächsten Punkt“ auf „Sanft“ stellen.
+   „Linear“ bewegt gleichmässig, „Halten“ springt erst am nächsten Punkt.
+5. Abspielen und danach „Szene sichern“ drücken.
+
+Spuren bearbeiten
+• Mitte des Balkens ziehen verschiebt die Spur. Die Ränder ändern Anfang
+  und Ende. Genaue Zeiten unter „Spur von (s)“ und „Bis (s)“ eingeben.
+  Bei einer Längenänderung werden die Punkte proportional verteilt.
+• Raute ziehen verschiebt einen Punkt. Die Pfeiltasten neben „Setzen“
+  springen zwischen Punkten. Werte direkt am Punkt ändern.
+• Vor dem ersten und nach dem letzten Punkt bleibt der jeweilige Wert
+  bestehen. Die Effekte unter „Animation“ wirken zusätzlich. Der Austritt
+  richtet sich ab 5.3 nach dem Spurende. Für reine Keyframe-Bewegungen
+  die zusätzlichen Effekte ausschalten.
+• Änderungen lassen sich während der Sitzung rückgängig machen.
+  Vor dem Neuladen speichern. Beim Szenenwechsel wird der Verlauf geleert.
+
+Funktionen aus Etappe 5.2
+
+
+Schnelltest
+1. Bild oder Text anklicken. Rechts „Animation“ wählen.
+2. Eintritt „Links“, Dauer 1 s, Austritt „Blende“, Dauer 0,8 s.
+3. Drehachse Z, Drehung 45 °/s. In einer achtsekündigen Szene ohne
+   Startverzögerung ergibt das eine volle Umdrehung. Minus dreht umgekehrt.
+4. Vorschau starten. Pause hält das aktuelle Bild fest. Mit dem Zeitregler
+   beliebig springen. ↻ wiederholt die Wiedergabe. ■ beendet die Vorschau
+   und zeigt die Grundpositionen zum Bearbeiten.
+5. „Szene sichern“ speichert die Ebenen und Effekte in diesem Browser.
+   Der gespeicherte Stand dieser Szene wird ersetzt. Browserdaten nicht löschen.
+
+Effekte
+Start ist die Wartezeit ab Szenenbeginn. Die Austrittsdauer zählt vom
+Spurende zurück. Bei Überlappung wirken beide Blenden gleichzeitig.
+Klein und Groß animieren den Maßstab beim Eintritt oder Austritt.
+Endgröße in Prozent steuert den Zoom über die gesamte sichtbare Zeit.
+Pulsieren verändert die Größe, Schweben die Höhe. Der Rhythmus in Hz
+gilt für beide Effekte einer Ebene. 0,5 Hz entspricht einem Zyklus in 2 s.
+X und Y kippen eine flache Bild- oder Textebene perspektivisch mit WebGL.
+Z dreht in der Zeichenfläche. Für X und Y Hardwarebeschleunigung aktivieren.
+Pfad zeichnen: Start ist die Objektmitte. Erster Klick setzt den Steuerpunkt
+für die Krümmung, zweiter Klick das Ziel. Esc bricht ab. Der Pfad bewegt
+sich mit dem Objekt, wenn dessen Grundposition verschoben wird.
+Strg+Z / Strg+Y außerhalb der Eingabefelder für Rückgängig / Wiederholen.
+
+Szenen aus 5.1 behalten den bisherigen Auftritt bis zur ersten Änderung
+der Effekte der jeweiligen Ebene. Neue Ebenen starten ohne Effekte.
+PNG speichert das angezeigte Bild, ohne Griffe oder Raster. In der
+Bearbeitungsansicht wird die Grundposition exportiert.
+
+KODINI ANIMATION STUDIO · ETAPPE 5.1 · SZENENEDITOR
+
+1. Studio-Konsole mit Strg+C beenden und KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken. Ordner KodiniStudio zusammenführen,
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten und Strg+F5 drücken. Links bei Projekte auf
+   „Szeneneditor“ unter „Animation erstellen“ klicken.
+
+Neue Szene leert die Arbeitsfläche. Bilder direkt vom Explorer ziehen oder
+über Bilder hinzufügen laden. Klick auf ein Vorschaubild fügt eine Kopie ein.
+Ecken skalieren, goldener Griff dreht. Pfeiltasten verschieben, mit Umschalt
+in 10er-Schritten. Strg+Z und Strg+Y für den Bearbeitungsverlauf.
+Eigene Schrift laden erscheint bei einer Textebene. In der Ebenenliste
+lassen sich Objekte auswählen, umordnen, duplizieren, verstecken und löschen.
+
+„← Studio“ kehrt zur Videobearbeitung zurück und lässt die Szene im Tab offen.
+„Szene sichern“ speichert die aktive Szene inklusive Bildern und Schriften im Browser (IndexedDB).
+Wieder mit demselben Browserprofil unter http://127.0.0.1:17480 öffnen.
+Beim Löschen der Websitedaten geht die Szene verloren. Originaldateien
+separat aufbewahren. Rückgängig-Verlauf nur im offenen Editor verfügbar.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 4.1
+Installation wie unten beschrieben. Die neuen Dateien live.cjs, live.tsx
+und vorschau.tsx gemeinsam mit den übrigen Dateien übernehmen. Studio per
+Start.cmd neu starten und Strg+F5 drücken.
+
+In „Animation erstellen“ erscheint automatisch die Live-Vorschau.
+• Vorlagen, Text, Regler und Farben ändern sofort das Bild.
+• „Vorschau“ spielt die Animation lokal ab. Bei einer Position ab 80 %
+  beginnt sie vorne. Am Ende wird ein sichtbares Bild bei 78 % gezeigt.
+• „Einzelbild prüfen“ rendert die gewählte Position mit Remotion.
+• „MP4 rendern“ zeigt anschließend das fertige Video im selben Bereich.
+  Über „Im Schnitt öffnen“ geht es zum Bearbeiten.
+• An den äußersten Enden des Zeitreglers liegt eine dunkle Blende.
+• Der Live-Modus nutzt lokale Module aus Remotion, einschließlich esbuild
+  aus dem Remotion-Bundler. Er zeigt eine Annäherung an den Export.
+  Schrift, Licht, Kanten und Wiedergabeflüssigkeit können abweichen.
+  Für das Zahnrad ist WebGL im Browser erforderlich. Falls die Live-Ansicht
+  ausfällt, bleiben Einzelbild- und MP4-Render separat verfügbar.
+
+NEU IN ETAPPE 4 · Animation erstellen
+
+Update unter Windows
+1. Start.cmd-Konsole mit Strg+C schließen. Ordner KodiniStudio sichern.
+2. ZIP direkt nach C:\AnimationStudio entpacken. Ordner KodiniStudio
+   zusammenführen, gleichnamige Programmdateien ersetzen. Videos und
+   StudioDaten behalten. Den neuen Unterordner Vorlagen mitkopieren.
+3. C:\AnimationStudio\KodiniStudio\Start.cmd starten. Falls noch 3.3
+   erscheint, Browser mit Strg+F5 neu laden.
+
+Erster Test
+• Links oberhalb der Projekte „＋ Animation erstellen“ wählen.
+• Mit Three.js · Zahnrad, 2 Sekunden und Test · 960 × 540 beginnen.
+• Vorschauposition mit dem Regler bestimmen und „Einzelbild prüfen“ drücken.
+  Der Regler beeinflusst nur das Einzelbild. 0 und 100 % liegen in der Blende.
+• „MP4 rendern“ berechnet die gesamte Animation mit 30 fps. Die Konsole
+  offen lassen. Der Dialog kann währenddessen geschlossen werden. Der
+  Auftrag läuft weiter. Abbrechen kann beim Laden etwas dauern.
+• „Im Schnitt öffnen“ lädt das Ergebnis als neues Projekt. Ton und Schnitt
+  ergänzen, dann wie bisher „MP4 exportieren“. Die automatisch erzeugte
+  stumme MP4 liegt bereits unter KodiniStudio\Videos.
+• Für die endgültige Version Full HD auswählen und erneut rendern.
+  Jede Version ist eigenständig. Ein erneuter Render übernimmt keine
+  Schnitt- oder Tonspuren eines älteren Videos.
+
+Vorlagen
+Partikel-Intro: Titel mit farbigem zweiten Teil, Unterzeile, Akzentfarbe.
+GSAP: zusätzlich Domain, animierte Buchstaben und feste Werkzeugkategorien.
+Three.js: Zahnradfarbe und Drehfaktor. Negative Werte kehren die Drehung
+um. 0 hält die Drehung um die Zahnradachse an, die Kamera bewegt sich weiter.
+Dauer 2–30 Sekunden, Ausgaben 960 × 540, 1280 × 720 und 1920 × 1080.
+Kürzere Dauer beschleunigt den gesamten Ablauf. Lange Texte im Einzelbild
+prüfen. Der Browser merkt sich die letzten Werte pro Vorlage. Standardwerte
+setzt nur das aktuelle Formular zurück. Der Schnittverlauf bleibt getrennt.
+
+Voraussetzungen
+Das vorhandene Projekt C:\AnimationStudio\Remotion mit node_modules liegt
+neben KodiniStudio. Beide Logo-Vorlagen lesen Remotion\public\kodini-logo.png.
+Das Zahnrad braucht kein Logo. Die Studio-Vorlagen sind eigene Kopien.
+Root.tsx und src bleiben unverändert. Während der Berechnung entsteht ein
+temporärer Ordner kodini-work-… in Remotion. Remotion kann beim ersten Start
+einen Browser herunterladen. Die Berechnung erfolgt lokal. Für Three.js
+wird Software-WebGL mit einem Renderprozess verwendet. Keine CUDA-Pflicht.
+Bei einer Meldung zu fehlenden Modulen erst die Konsole prüfen. Falls nur
+@remotion/bundler und @remotion/renderer fehlen, für Remotion 4.0.550:
+  cd C:\AnimationStudio\Remotion
+  npm install --save-exact @remotion/bundler@4.0.550 @remotion/renderer@4.0.550
+Studio danach neu starten.
+
+Kodini Animation Studio · Etappe 4 · Windows
+
+Update
+1. Im Konsolenfenster des bisherigen Studios Strg+C drücken. Browser-Tab schließen.
+2. Den bestehenden Ordner KodiniStudio zur Sicherheit kopieren.
+3. ZIP nach C:\AnimationStudio entpacken. Der enthaltene Ordner KodiniStudio
+   soll mit dem vorhandenen Ordner zusammengeführt werden. Gleichnamige
+   Programmdateien ersetzen. Den bisherigen Ordner und Videos behalten.
+4. C:\AnimationStudio\KodiniStudio\Start.cmd doppelklicken.
+   Bei Bedarf http://127.0.0.1:17480 mit Strg+F5 neu laden.
+
+Node.js wie bisher verwenden. Keine npm-Installation erforderlich.
+FFmpeg und FFprobe müssen für Vorschauen und Medienanalyse über PATH
+erreichbar sein. „Programme prüfen“ zeigt die lokal erkannten Versionen.
+Blender wird im Standardordner 4.5 oder über PATH gesucht, Remotion und
+Erweiterungen unter C:\AnimationStudio\Remotion\node_modules.
+Eine fehlende Versionsangabe kann auch an einem anderen Installationsort liegen.
+
+Ausprobieren
+- Vorhandenes Video auswählen. Beim ersten Start können die Vorschaubilder
+  und technischen Daten nach und nach erscheinen.
+- Mit den Einzelschritt-Tasten im Player ein Bild vor oder zurück gehen.
+- An einer gewünschten Stelle eine Markierung benennen und speichern.
+  Anklicken springt zur Stelle, das Kreuz löscht die eigene Marke.
+- Umbenennen ändert den Anzeigenamen. Entfernen blendet das Projekt aus.
+  Unter „Entfernte Projekte“ lässt es sich zurückholen.
+- Videos und StudioDaten gemeinsam sichern. Dateinamen im Ordner Videos
+  beibehalten, damit die Zuordnung erhalten bleibt.
+
+Bei mehr als 10 Minuten, ab geschätzt 50.000 Bildern oder bei Zeitüberschreitung
+kann die Navigation auf der mittleren Bildrate beruhen. Bei variabler Bildrate
+sind dann Abweichungen möglich. Die Wiedergabe hängt vom Browser-Codec ab.
+
+ETAPPE 3 · Schnitt & Ton
+Für den Export und Tonimport müssen ffmpeg und ffprobe im PATH sein.
+Es ist keine weitere npm-Installation nötig. Bitte während der Arbeit die
+Konsole geöffnet lassen. Der Editor erscheint unter der Zeitleiste.
+
+1. Ein Video öffnen, z. B. das importierte Gold-Intro ohne Ton.
+2. Goldene Griffe ziehen, Zeiten eingeben oder an der gewünschten Stelle
+   „Anfang setzen“ und „Ende setzen“ verwenden. Das Ende ist exklusiv.
+   „Gesamtes Video“ setzt beide Schnittpunkte zurück.
+3. Über „Musik oder Effekt“ eine Datei wählen. Bis zu acht Spuren, jeweils
+   bis 100 MB und 10 Minuten. WAV, MP3, M4A, AAC, FLAC, OGG und WebM.
+   Das Studio erstellt lokale Stereo-WAV-Kopien. Lange Spuren benötigen
+   entsprechend RAM und Speicherplatz (rund 115 MB je 10 Minuten auf Platte).
+4. Der Start liegt zunächst am Beginn der Videoauswahl. Wellenform ziehen, Zeit eingeben oder
+   einen Marker wählen und „Start am Abspielkopf“ anklicken. Alle Zeiten beziehen
+   sich auf das ungekürzte Video. Ton außerhalb der Auswahl fällt weg.
+5. Originalton und Zusatzspuren einzeln regeln. Bei „Gold Edition“ ist
+   bereits Ton enthalten. Für einen neuen Tonmix Originalton auf 0 setzen.
+   Die Tonblenden gelten als Standard pro Spur. Bildblenden gehen
+   von bzw. nach Schwarz. Alle Blendzeiten in Sekunden.
+6. „Auswahl abspielen“ für den Ausschnitt. Der normale Player spielt die
+   Quelle über die Schnittgrenzen hinaus. Tempo, Stumm und Vorschaupegel
+   gelten nur beim Anhören. Für die Tonkontrolle Tempo 1× verwenden.
+7. „Projekt speichern“ bestätigt den aktuellen Stand. Änderungen werden
+   zusätzlich automatisch lokal gespeichert. Je Video gibt es einen Stand.
+   Entfernen einer Tonspur lässt die WAV-Kopie auf der Platte.
+8. „MP4 exportieren“ schreibt eine neue Datei mit Zeitstempel in
+   C:\AnimationStudio\Exports. Bis zur Erfolgsmeldung im Projekt bleiben.
+   FFmpeg berechnet das Video neu (CPU, H.264, CRF 18, AAC bei Ton).
+   Variable Bildraten werden auf die mittlere Bildrate vereinheitlicht.
+   Die Ausgabe ist auf das Bildraster begrenzt. Die Vorschau kann beim
+   Verschieben oder bei hoher Last zeitlich etwas abweichen.
+
+Tipp für den ersten Test
+Erst einen kurzen Abschnitt von 1 bis 3 Sekunden exportieren. Danach
+„Gesamtes Video“ wählen, um die vollständige Animation auszugeben.
+
+ETAPPE 3.1 · Eigene Grenzen je Tonspur und Verlauf
+Die goldenen Griffe direkt unter „Video · Exportbereich“ bestimmen, welcher
+Teil des Videos inklusive Tonmix exportiert wird. „Gesamtes Video“ hebt den
+Schnitt auf. Der Export beginnt bei 0,000 s, auch bei gekürztem Video.
+
+Pro Tonspur
+• „Audio von“ und „bis“ sind Positionen im ursprünglichen Video. Im Player
+  eine Position anfahren und die Start- oder Endtaste der Spur anklicken.
+  Alternativ Werte eintippen und mit Tab bestätigen oder die goldenen Enden
+  ziehen. Der Start spielt die Datei ab dem gewählten „Datei ab“-Wert.
+• „Datei ab“ überspringt z. B. 12 Sekunden Musik bei Eingabe von 12.
+  Die verfügbare Länge begrenzt das Ende. Es wird nichts geloopt.
+• Die Wellenform in der Mitte ziehen, um den ganzen Abschnitt zu verschieben.
+• „In Auswahl legen“ setzt die Spur an den Anfang der Videoauswahl und
+  verwendet ab Dateibeginn so viel Ton wie möglich. „Zurücksetzen“ bezieht
+  sich auf die ganze Videolänge. Der Pegel bleibt jeweils erhalten.
+• „Im Export“ zeigt die hörbaren Zeiten relativ zum fertigen Clip.
+  Beispiel Video 3,680–8,000 s, Ton 6,027–8,000 s ergibt Ton im fertigen
+  Clip von 2,347 bis 4,320 s. Mit „In Auswahl legen“ beginnt er bei 0.
+
+Verlauf
+Strg+Z oder Rückgängig, Strg+Y oder Strg+Umschalt+Z zum Wiederholen.
+Bis zu 100 Änderungen über alle Projekte im aktuellen Tab. Gilt für Schnitt,
+Blenden, Mixpegel, Spuren inklusive Import und Entfernen, eigene Marken,
+Projektnamen und Projektliste. Videoimport rückgängig blendet die Kopie aus.
+Neue Änderungen löschen den Wiederholen-Verlauf. Neuladen leert den Verlauf.
+Der gespeicherte Bearbeitungsstand bleibt. Abspielen, Navigation, Einstellungen
+der Vorschau, Design, Speichern und erzeugte Dateien sind vom Verlauf ausgenommen.
+
+ETAPPE 3.2 · Tonblenden in der Wellenform
+Die goldenen Linien zeigen den Verlauf der Tonblenden. Die türkise
+Wellenform folgt diesem Verlauf. Bei 0 Sekunden verschwindet die jeweilige
+Seit 3.3 gelten Blenden für den hörbaren Abschnitt jeder Spur.
+Die Bildblenden haben keinen Einfluss auf die Tonanzeige.
+
+ETAPPE 3.3 · Blenden nach dem Kürzen
+„Ton · Standard“ gilt für den Originalton und alle leeren Blendenfelder.
+Jede Zusatzspur blendet am eigenen Anfang ein und am eigenen Ende aus.
+Bei kürzerer Videoauswahl zählen die Grenzen innerhalb der Auswahl.
+Unter der Wellenform eigene Zeiten in Sekunden eingeben. 0 schaltet
+die Blende aus. „Standard übernehmen“ leert beide eigenen Werte.
+Bei Überlappung werden die Lautstärkefaktoren multipliziert. Einzelne
+Blenden werden auf die hörbare Dauer begrenzt. Gespeicherte Werte bleiben
+beim Verlängern erhalten. Alte Projekte übernehmen den neuen Zeitbezug.

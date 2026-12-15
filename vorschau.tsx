@@ -1,0 +1,10 @@
+import React from 'react';
+import {Canvas} from '@react-three/fiber';
+export {random} from 'remotion';
+export const clock=React.createContext(null);
+export const useCurrentFrame=()=>React.useContext(clock).frame;
+export const useVideoConfig=()=>React.useContext(clock);
+export const staticFile=()=>location.origin+'/live-logo.png';
+export const Img='img';
+export const AbsoluteFill=({style,...props})=><div {...props} style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'flex',flexDirection:'column',...style}}/>;
+export const ThreeCanvas=({width,height,...props})=><Canvas {...props} dpr={1} frameloop="demand"/>;

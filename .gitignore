@@ -1,0 +1,25 @@
+# Kodini Animation Studio · was nicht ins Repo gehört
+
+# Eigene Arbeitsdaten (bleiben nur auf dem PC, separat sichern)
+Videos/
+StudioDaten/
+*.kodini
+
+# Geheimnisse: API-Schlüssel niemals einchecken
+.env
+.env.*
+!.env.beispiel
+
+# Temporäre Dateien von Import, Export und Rendern
+*.part
+*.part.mp4
+
+# Lieferpakete und Sicherungen
+*.zip
+
+# Node und System
+node_modules/
+npm-debug.log*
+Thumbs.db
+desktop.ini
+.DS_Store
