@@ -206,7 +206,7 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
    * Bei abgeschnittener oder abgelehnter Antwort bleibt die Liste leer, `stopp` nennt den Grund.
    */
   async function frageSzene(a, abbruch) {
-    const inhalt = [], gross = a.art === 'erstellen' || a.art === 'abschnitt';
+    const inhalt = [], besser = a.art === 'verbessern', gross = a.art === 'erstellen' || a.art === 'abschnitt' || besser;
     if (a.bild) inhalt.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.bild } });
     inhalt.push({ type: 'text', text: K82.nachricht({ ...a, bild: Boolean(a.bild) }) });
     const { daten, modell } = await sendeAnApi((m) => ({
@@ -214,13 +214,21 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
       max_tokens: gross ? GRENZEN.erstellenTokens : GRENZEN.szeneTokens,
       system: [{ type: 'text', text: K82.systemText(), cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: inhalt }],
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: K82.SCHEMA } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: besser ? K82.SCHEMA_BESSER : K82.SCHEMA } },
     }), { wartezeit: wartezeitMs * ((gross ? GRENZEN.erstellenWartezeitMs : GRENZEN.szeneWartezeitMs) / GRENZEN.wartezeitMs), abbruch, genau: true });
     const u = daten.usage || {};
     const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
     const aus = { text: '', aenderungen: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
     if (aus.stopp === 'refusal' || aus.stopp === 'max_tokens') return aus;
     try {
+      if (besser) {
+        // Etappe 9.3: Vorschläge mit je eigener Liste. In der Stufe Assistent bleiben es reine Hinweise.
+        const b = K82.leseBesser(textAus(daten));
+        aus.text = b.antwort;
+        aus.vorschlaege = b.vorschlaege.map((v) => (a.stufe === 'assistent' ? { ...v, aenderungen: [] } : v));
+        aus.gekuerzt = b.gekuerzt;
+        return aus;
+      }
       const gelesen = K82.leseAntwort(textAus(daten));
       aus.text = gelesen.antwort;
       // Stufe Assistent berät nur: Eine trotzdem gelieferte Liste wird nicht weitergegeben.

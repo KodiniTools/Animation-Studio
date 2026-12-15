@@ -37,13 +37,18 @@
     antwort: 8000,
     szene: 120000, // Zeichen der Szenenbeschreibung
     keysJeEbene: 24, // so viele Keyframes je Ebene werden beschrieben
+    vorschlaege: 10, // Vorschläge je Antwort auf „Szene verbessern“ (9.3)
+    befunde: 40, // lokale Befunde, die einer Anfrage beiliegen
+    befundText: 400,
   });
   /** Änderungen an vorhandenen Ebenen (8.2). */
   const ARTEN_EBENE = Object.freeze(['aendern', 'effekt', 'schluessel', 'vorlage']);
   /** Alle Änderungsarten. Ab 8.3 mit Anlegen, Entfernen, Reihenfolge, Szene und Kamera. */
   const ARTEN = Object.freeze([...ARTEN_EBENE, 'text_neu', 'bild_neu', 'partikel_neu', 'entfernen', 'reihenfolge', 'szene', 'kamera']);
   const NEU_ARTEN = ['text_neu', 'bild_neu', 'partikel_neu'];
-  const AUFGABEN = Object.freeze(['frei', 'analyse', 'ebene', 'animation', 'erstellen', 'abschnitt', 'abstimmen', 'takt']);
+  const AUFGABEN = Object.freeze(['frei', 'analyse', 'ebene', 'animation', 'erstellen', 'abschnitt', 'abstimmen', 'takt', 'verbessern']);
+  /** Dringlichkeit eines Verbesserungsvorschlags (9.3). */
+  const DRINGLICH = Object.freeze(['hoch', 'mittel', 'niedrig']);
   /** Aufgaben, die nur Zeiten ändern dürfen (9.2). */
   const AUFGABEN_ZEIT = Object.freeze(['abstimmen', 'takt']);
   /** Bei diesen Aufgaben dürfen Ebenen eines Abschnitts um so viele Sekunden über seine Grenzen reichen (Platz für Übergänge). */
@@ -94,6 +99,30 @@
               },
             },
             vorlage: { type: 'string', description: 'Nur für vorlage: Name der Animationsvorlage, sonst leer.' },
+          },
+        },
+      },
+    },
+  });
+
+  /**
+   * Form der Antwort für „Szene verbessern“ (9.3): höchstens zehn Vorschläge, jeder mit eigener Änderungsliste.
+   * Eine leere Liste macht den Vorschlag zum reinen Hinweis.
+   */
+  const SCHEMA_BESSER = Object.freeze({
+    type: 'object', additionalProperties: false, required: ['antwort', 'vorschlaege'],
+    properties: {
+      antwort: { type: 'string', description: 'Kurze Gesamtbeurteilung auf Deutsch, ohne Markdown.' },
+      vorschlaege: {
+        type: 'array',
+        items: {
+          type: 'object', additionalProperties: false, required: ['titel', 'grund', 'abschnitt', 'dringlichkeit', 'aenderungen'],
+          properties: {
+            titel: { type: 'string', description: 'Was verbessert wird, wenige Wörter.' },
+            grund: { type: 'string', description: 'Begründung in ein bis zwei Sätzen.' },
+            abschnitt: { type: 'integer', description: 'nr des betroffenen Abschnitts aus dem Drehbuch. 0, wenn der Vorschlag die ganze Szene betrifft oder es kein Drehbuch gibt.' },
+            dringlichkeit: { type: 'string', enum: DRINGLICH.slice() },
+            aenderungen: SCHEMA.properties.aenderungen,
           },
         },
       },
@@ -269,6 +298,7 @@
     abschnitt: 'Aufgabe: Setze den vorgegebenen Abschnitt des Drehbuchs in Ebenen um. Richte dich nach seiner Absicht und seinem Text: Lege Textebenen für den Text an, verwende passende Bilder aus der Liste bilder und bei Bedarf Partikel, mit Bewegungen über Effekte und Keyframes. Alle Zeiten liegen zwischen start und ende des Abschnitts. Du darfst nur Ebenen dieses Abschnitts ändern oder entfernen (abschnitt gleich seiner nr) und neue anlegen. Neue Ebenen ordnet das Studio dem Abschnitt zu. Dauer, Hintergrund und Kamera lässt du unberührt: Die Kamera setzt das Studio aus der Kameravorgabe, den Übergang zum nächsten Abschnitt aus dem Feld uebergang. Setze deshalb am Anfang und Ende des Abschnitts keine eigenen Auftritte und Abgänge für die ganze Gruppe. Achte darauf, dass sich Texte nicht überdecken und im Bild bleiben.',
     abstimmen: 'Aufgabe: Stimme die Zeiten der Szene ab. Prüfe über alle Abschnitte, ob Einsätze aufeinander folgen, Texte lange genug lesbar sind (etwa 0.4 Sekunden je Wort, mindestens 1.5 Sekunden), sich nichts ungewollt überdeckt und keine leeren Pausen entstehen. Erlaubt sind nur: art aendern mit den Feldern start und ende, art effekt mit den Feldern tin und tout und art schluessel. Inhalt, Lage und Aussehen der Ebenen bleiben. Ändere nur, was die Abstimmung verbessert, und begründe es kurz.',
     takt: 'Aufgabe: Lege die Einsätze auf die Musik. Die Liste marker nennt die Takt- und Beatzeiten. Verschiebe Beginn und Ende der Ebenen und die Zeiten ihrer Keyframes auf passende Marker, wichtige Einsätze auf betonte Stellen. Die Grenzen der Abschnitte hat das Studio schon auf Marker gelegt. Erlaubt sind nur: art aendern mit den Feldern start und ende, art effekt mit den Feldern tin und tout und art schluessel. Verschiebe nichts ohne Grund um mehr als eine halbe Sekunde.',
+    verbessern: 'Aufgabe: Beurteile die Szene und mache höchstens ' + GRENZEN.vorschlaege + ' Verbesserungsvorschläge, die wichtigsten zuerst. Bei dieser Aufgabe hat die Antwort die Felder antwort und vorschlaege. Jeder Vorschlag hat titel, grund, abschnitt (nr aus dem Drehbuch oder 0), dringlichkeit (hoch, mittel, niedrig) und eine eigene Liste aenderungen nach den Regeln der Änderungsliste. Jeder Vorschlag muss für sich allein anwendbar sein und darf nicht auf einem anderen aufbauen. Zwei Vorschläge sollen nicht dieselbe Ebene ändern. Neue Ebenen bekommen je Vorschlag eigene freie Nummern. Ein Vorschlag ohne sinnvolle Änderung bleibt ein Hinweis mit leerer Liste. Achte auf Lesbarkeit, Zeitablauf, Aufbau, Wirkung und darauf, ob die Ebenen zur Absicht ihres Abschnitts passen. Liegen Befunde der lokalen Prüfung bei, sind sie schon bekannt: Wiederhole sie nicht einzeln, sondern ergänze, was die Regeln nicht sehen.',
     erstellen: 'Aufgabe: Erstelle aus der Anweisung eine vollständige Animation: Dauer, Hintergrund, Ebenen mit Lage und Zeiten, Bewegungen über Keyframes und Effekte, bei Bedarf Partikel und Kamera. Plane zuerst den Zeitablauf, dann die Einträge. Achte darauf, dass sich Texte nicht überdecken und im Bild bleiben.',
   };
   const STUFE_TEXT = {
@@ -298,7 +328,8 @@
     if (a.art === 'erstellen') teile.push(MODUS_TEXT[a.modus] || MODUS_TEXT.ergaenzen);
     if (a.ebene != null) teile.push('Vorgegebene Ebene: nr ' + a.ebene + '.');
     if (a.abschnitt != null) teile.push('Vorgegebener Abschnitt: nr ' + a.abschnitt + '.' + (a.art === 'animation' ? ' Animiere nur Ebenen dieses Abschnitts.' : ''));
-    if (a.stufe === 'assistent' || a.stufe === 'regisseur') teile.push(STUFE_TEXT[a.stufe]);
+    if (a.befunde && a.befunde.length) teile.push('Befunde der lokalen Prüfung des Studios:', ...a.befunde.map((b) => '- ' + b));
+    if (a.stufe === 'assistent' || a.stufe === 'regisseur') teile.push(a.art === 'verbessern' && a.stufe === 'assistent' ? 'Stufe Assistent: Du berätst nur. Die Listen aenderungen aller Vorschläge bleiben leer. Beschreibe im Feld grund konkret, was zu tun ist, mit Zeiten und Werten.' : STUFE_TEXT[a.stufe]);
     teile.push(a.anweisung ? 'Anweisung des Nutzers: ' + a.anweisung : 'Der Nutzer hat keine weitere Anweisung gegeben.');
     return teile.join('\n');
   }
@@ -314,7 +345,7 @@
    */
   function pruefeAnfrage(d) {
     if (!objekt(d)) fehler('Anfrage ungültig.');
-    const { art = 'frei', anweisung = '', szene, verlauf = [], ebene = null, bild = null, modus = 'ergaenzen', stufe = 'co', abschnitt = null } = d;
+    const { art = 'frei', anweisung = '', szene, verlauf = [], ebene = null, bild = null, modus = 'ergaenzen', stufe = 'co', abschnitt = null, befunde = [] } = d;
     pruefeStufe(stufe);
     if (!AUFGABEN.includes(art)) fehler('Aufgabe unbekannt.');
     if (typeof anweisung !== 'string' || anweisung.length > GRENZEN.anweisung) fehler('Anweisung zu lang (maximal ' + GRENZEN.anweisung + ' Zeichen).');
@@ -337,7 +368,10 @@
     if (abschnitt !== null && !(Array.isArray(szene.drehbuch) && szene.drehbuch.some((a) => objekt(a) && a.nr === abschnitt))) fehler('Den gewählten Abschnitt gibt es im Drehbuch nicht.');
     if (abschnitt !== null && ebene !== null) fehler('Entweder eine Ebene oder ein Abschnitt, nicht beides.');
     if (art === 'takt' && !(Array.isArray(szene.marker) && szene.marker.length)) fehler('Die Szene hat keine Musik mit Markern.');
-    return { art, anweisung: anweisung.trim(), szene, verlauf: kurzer, ebene, bild, modus, stufe, abschnitt };
+    if (!Array.isArray(befunde) || befunde.length > 200 || befunde.some((b) => typeof b !== 'string')) fehler('Befunde ungültig.');
+    if (befunde.length && art !== 'verbessern') fehler('Diese Aufgabe kennt keine Befunde.');
+    const kurze = befunde.slice(0, GRENZEN.befunde).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, GRENZEN.befundText)).filter(Boolean);
+    return { art, anweisung: anweisung.trim(), szene, verlauf: kurzer, ebene, bild, modus, stufe, abschnitt, befunde: kurze };
   }
 
   // ───────────────────────── Antwort lesen ─────────────────────────
@@ -356,9 +390,15 @@
       fehler('Die Antwort der KI ist nicht lesbar.');
     }
     if (!objekt(d) || typeof d.antwort !== 'string' || !Array.isArray(d.aenderungen)) fehler('Die Antwort der KI hat nicht die erwartete Form.');
-    if (d.aenderungen.length > GRENZEN.aenderungen) fehler('Die KI schlägt zu viele Änderungen auf einmal vor.');
+    return { antwort: d.antwort.trim().slice(0, GRENZEN.antwort), aenderungen: leseListe(d.aenderungen) };
+  }
+
+  /** Prüft die Form einer Änderungsliste und gibt eine bereinigte Kopie zurück. */
+  function leseListe(liste) {
+    if (!Array.isArray(liste)) fehler('Die Antwort der KI hat nicht die erwartete Form.');
+    if (liste.length > GRENZEN.aenderungen) fehler('Die KI schlägt zu viele Änderungen auf einmal vor.');
     const zahl = (n) => typeof n === 'number' && Number.isFinite(n);
-    const aenderungen = d.aenderungen.map((a) => {
+    return liste.map((a) => {
       if (!objekt(a) || !ARTEN.includes(a.art) || !Number.isSafeInteger(a.ebene)) fehler('Die Antwort der KI enthält einen unbekannten Eintrag.');
       const felder = a.felder == null ? [] : a.felder, schluessel = a.schluessel == null ? [] : a.schluessel;
       if (!Array.isArray(felder) || felder.length > GRENZEN.felder || !Array.isArray(schluessel) || schluessel.length > GRENZEN.schluessel) fehler('Die Antwort der KI hat nicht die erwartete Form.');
@@ -375,7 +415,54 @@
         vorlage: typeof a.vorlage === 'string' ? a.vorlage.trim() : '',
       };
     });
-    return { antwort: d.antwort.trim().slice(0, GRENZEN.antwort), aenderungen };
+  }
+
+  /**
+   * Liest die Antwort auf „Szene verbessern“. Mehr als zehn Vorschläge werden gekürzt, gekuerzt nennt die Zahl der weggelassenen.
+   * @returns {{antwort:string, vorschlaege:Array<{titel:string,grund:string,abschnitt:number,dringlichkeit:string,aenderungen:Array<object>}>, gekuerzt:number}}
+   * @throws {KiRegelFehler}
+   */
+  function leseBesser(text) {
+    let d;
+    try {
+      d = JSON.parse(String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+    } catch {
+      fehler('Die Antwort der KI ist nicht lesbar.');
+    }
+    if (!objekt(d) || typeof d.antwort !== 'string' || !Array.isArray(d.vorschlaege)) fehler('Die Antwort der KI hat nicht die erwartete Form.');
+    if (d.vorschlaege.length > 100) fehler('Die KI schlägt zu viele Verbesserungen auf einmal vor.');
+    const vorschlaege = d.vorschlaege.slice(0, GRENZEN.vorschlaege).map((v) => {
+      if (!objekt(v) || typeof v.titel !== 'string' || typeof v.grund !== 'string' || !DRINGLICH.includes(v.dringlichkeit) || !Number.isSafeInteger(v.abschnitt) || v.abschnitt < 0) fehler('Die Antwort der KI hat nicht die erwartete Form.');
+      const titel = kurz(v.titel, 80);
+      if (!titel) fehler('Die Antwort der KI enthält einen Vorschlag ohne Titel.');
+      return { titel, grund: v.grund.replace(/\s+/g, ' ').trim().slice(0, 600), abschnitt: v.abschnitt, dringlichkeit: v.dringlichkeit, aenderungen: leseListe(v.aenderungen) };
+    });
+    return { antwort: d.antwort.trim().slice(0, GRENZEN.antwort), vorschlaege, gekuerzt: Math.max(0, d.vorschlaege.length - GRENZEN.vorschlaege) };
+  }
+
+  /**
+   * Abdruck all dessen, worauf sich eine Änderungsliste stützt: die genannten Ebenen, die Szenendauer und,
+   * wenn die Liste sie ändert, Hintergrund, Kamera und Reihenfolge. Ändert sich davon etwas, nachdem ein
+   * Vorschlag entstanden ist, gilt er als veraltet und wird nicht mehr angewendet.
+   * @param {object} szene
+   * @param {Array<object>} liste
+   * @returns {string}
+   */
+  function abdruck(szene, liste) {
+    const items = szene.items || [], teile = ['dauer:' + dauerVon(szene)], nrn = new Set();
+    let reihe = false;
+    for (const a of liste) {
+      if (a.art === 'szene') teile.push('bg:' + JSON.stringify(szene.bg || null));
+      else if (a.art === 'kamera') teile.push('kamera:' + JSON.stringify(szene.camera || null));
+      else nrn.add(a.ebene);
+      if (a.art === 'reihenfolge' || NEU_ARTEN.includes(a.art)) reihe = true;
+    }
+    for (const nr of [...nrn].sort((p, q) => p - q)) {
+      const o = items.find((x) => x.id === nr);
+      teile.push(nr + ':' + (o ? JSON.stringify(o) : 'frei'));
+    }
+    if (reihe) teile.push('reihe:' + items.map((o) => o.id).join(','));
+    return [...new Set(teile)].join('|');
   }
 
   // ───────────────────────── Anwenden ─────────────────────────
@@ -954,7 +1041,8 @@
     return (ein * PREISE[k][0] + aus * PREISE[k][1]) / 1e6;
   }
 
-  return { AUFGABEN_ZEIT, REGIE_GRENZEN, regiePlan, regieNochmal, regieLokal,
+  return { DRINGLICH, SCHEMA_BESSER, leseBesser, leseListe, abdruck,
+    AUFGABEN_ZEIT, REGIE_GRENZEN, regiePlan, regieNochmal, regieLokal,
     STUFEN, STUFEN_AKTIV, REGIE_AUFGABEN, REGIE_BRAUCHT_DREHBUCH, SCHEMA_REGIE, systemRegie, nachrichtRegie, pruefeRegieAnfrage, leseRegie, wendeRegieAn,
     GRENZEN, ARTEN, ARTEN_EBENE, AUFGABEN, MODI, ROLLEN, SCHEMA, leere, FELDER, FX_NAMEN, KiRegelFehler, spanne, beschreibe, systemText, nachricht, pruefeAnfrage, leseAntwort, wendeAn, PREISE, kosten };
 });

@@ -1,3 +1,136 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.3 · KI-REGISSEUR: QUALITÄTSPRÜFUNG, LEISTUNGSOPTIMIERUNG, SZENE VERBESSERN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.3“.
+Wichtig: Das Studio muss neu gestartet werden. Der Server liefert die
+neue Datei pruef93.js aus und kennt die Aufgabe „Szene verbessern“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.2 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.2: ohne Einschränkung möglich.
+
+Neu in 9.3
+Im Bedienfeld „KI-Regisseur“ gibt es die Gruppe „Prüfen · Verbessern“
+mit drei Knöpfen: Qualitätsprüfung, Leistungsoptimierung und Szene
+verbessern. Die ersten beiden rechnen nur auf diesem Rechner. Sie
+arbeiten ohne Internet, ohne Schlüssel und ohne Guthaben und liefern
+mit und ohne Netz dieselben Befunde.
+
+Qualitätsprüfung (lokal, ohne KI)
+Prüft die offene Szene nach festen Regeln und ändert nichts:
+• Text ragt aus dem Bild. Genannt werden Seite und Mass in px.
+  Abhilfe: „Ins Bild schieben“ (Abstand 40 px zum Rand) oder, wenn der
+  Text zu breit ist, „Schrift auf N px verkleinern und mittig setzen“.
+• Schrift sehr klein: unter 28 px bei 1080 px Bildhöhe (bei 4K und
+  anderen Höhen im selben Verhältnis). Abhilfe: Schrift vergrössern.
+• Text steht zu kurz. Nötig sind 0,8 s plus 0,3 s je Wort, mindestens
+  1 s, gerechnet ohne Auftritt und Abgang. Abhilfe: „Ende auf X s
+  legen“, wenn die Szene dafür lang genug ist.
+• Ebene ohne Wirkung: ausgeblendet, leerer Text, 0 Teilchen,
+  Deckkraft 0, kürzer als 0,1 s oder ganz ausserhalb des Bildes.
+  Abhilfe: Ebene entfernen.
+• Abschnitt ohne Inhalt: Im Abschnitt des Drehbuchs ist keine Ebene
+  sichtbar.
+• Harter Sprung: Eine Ebene erscheint oder verschwindet mitten in der
+  Szene ohne Auftritt oder Abgang. Abhilfe: Einblenden oder Ausblenden
+  über 0,4 s. Kein Befund an einer Abschnittsgrenze mit Übergang
+  „Harter Schnitt“ und bei Ebenen mit Keyframes oder Buchstaben-Effekt.
+Warnungen stehen vor Hinweisen, danach gilt die Zeit.
+
+Leistungsoptimierung (lokal, ohne KI)
+Misst die offene Szene und ändert nichts:
+• Sehr viele Teilchen gleichzeitig: mehr als 600. Abhilfe verringert alle
+  beteiligten Ebenen im selben Verhältnis.
+• Viele Teilchen in einer Ebene: mehr als 300. Abhilfe: auf 300 setzen.
+• Sehr grosses Bild: mehr als 4 Megapixel und mindestens doppelt so
+  breit wie gezeigt. Ohne Abhilfe auf Knopfdruck: Das Bild in einem
+  Bildprogramm verkleinern und neu laden.
+• Mehr als 3 Masken-Übergänge gleichzeitig (Wischen, Iris, Uhr,
+  Jalousie). Abhilfe ersetzt die überzähligen durch Einblenden.
+• Mehr als 4 Lichteffekte gleichzeitig (Glühen, Glanz). Nur Hinweis.
+Unter den Knöpfen steht eine Zeile mit Kennzahlen: Teilchen, Masken,
+Lichteffekte, Bilder und die geschätzte Exportzeit. Dafür zeichnet das
+Studio sechs Bilder der Szene und misst die Zeit auf diesem Rechner.
+
+Liste „Befunde und Vorschläge“
+• Jeder Eintrag nennt Abschnitt und Ebene. „Zeigen“ wählt die Ebene,
+  wählt den Abschnitt im Drehbuch und springt zur Zeit des Befunds.
+• Der Knopf mit der Abhilfe legt die Änderung als Vorschlag oben ins
+  Bedienfeld. Dort gilt wie immer: Vorschau, Übernehmen oder Verwerfen.
+  Übernehmen ist ein Schritt, Strg+Z nimmt ihn zurück.
+• Einträge ohne Knopf sind reine Hinweise.
+• „Liste leeren“ entfernt alle Einträge. Ein Szenenwechsel leert die
+  Liste ebenfalls. Die Liste wird nicht in der Szene gespeichert.
+• Eine erneute Prüfung ersetzt nur die Einträge derselben Prüfung.
+
+Szene verbessern (Claude, braucht KI)
+• Das Studio prüft zuerst lokal und sendet die Befunde mit der
+  Szenenbeschreibung an Claude. Claude beurteilt die Szene und macht
+  höchstens zehn Vorschläge, jeweils mit Titel, Begründung, Abschnitt
+  und Dringlichkeit (dringend, mittel, gering).
+• Die Vorschläge erscheinen in derselben Liste. „Ansehen“ legt einen
+  einzelnen Vorschlag vor: Vorschau, Übernehmen oder Verwerfen. Jeder
+  Vorschlag ist für sich allein übernehmbar.
+• Stufe Assistent: nur Hinweise, keine Änderungen. Stufen Co-Regisseur
+  und Regisseur: Vorschläge mit Änderungsliste.
+• Lehnt das Studio die Liste eines Vorschlags ab, bleibt er als Hinweis
+  stehen und nennt den Grund.
+• Eine Anweisung im Textfeld ist freiwillig, zum Beispiel „achte vor
+  allem auf den Schluss“.
+
+Veraltete Einträge
+Ändert sich nach der Prüfung eine Ebene, auf die sich ein Eintrag
+stützt, steht dort „veraltet“ und der Knopf fehlt. Ein veralteter
+Eintrag wird nie angewendet, auch nicht, wenn er schon als Vorschlag
+vorliegt. Macht Strg+Z die Änderung rückgängig, gilt der Eintrag
+wieder. Sonst die Prüfung neu starten.
+
+Kosten
+Qualitätsprüfung und Leistungsoptimierung kosten nichts. „Szene
+verbessern“ ist eine Anfrage an Claude mit höchstens 16000 Tokens
+Ausgabe und 3 Minuten Wartezeit. Die Tokens stehen danach im Verlauf.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Nur „Szene verbessern“ und die übrigen KI-Knöpfe sind gesperrt.
+Qualitätsprüfung, Leistungsoptimierung, „Zeigen“ und alle Abhilfen
+arbeiten vollständig lokal.
+
+Sicherheit und Daten
+Wie bisher liefert Claude nur Listen in fester Form. Das Studio prüft
+jede Liste auf dem Rechner und wendet sie auf eine Kopie an. Texte von
+Claude werden nur als Text angezeigt. Der Schlüssel bleibt in der
+Datei .env und gelangt nie in die Oberfläche.
+
+Grenzen
+• Die Lage eines Texts wird ohne Drehung geprüft. Bei Ebenen mit
+  Keyframes oder Pfad entfällt die Prüfung auf den Bildrand.
+• Die Exportzeit ist eine Schätzung: gemessene Zeit je Bild auf diesem
+  Rechner mal 1,5 für das Kodieren. Ohne Messung keine Angabe.
+• Die Regeln prüfen Handwerk, nicht Geschmack. Ein Befund ist ein
+  Hinweis, keine Pflicht.
+• Höchstens 60 Befunde je Prüfung, höchstens 40 gehen an Claude.
+• Filme aus mehreren Szenen und „Neues Projekt erstellen“ folgen mit
+  9.4.
+
+Fünf-Minuten-Probe
+1. Internet trennen oder .env umbenennen, Studio starten, Szene mit
+   einem Text öffnen. Text weit nach rechts ziehen, Schrift auf 18 px.
+2. „Qualitätsprüfung“: Die Liste zeigt „Text ragt aus dem Bild“ und
+   „Schrift sehr klein“. „Zeigen“ wählt die Ebene.
+3. „Ins Bild schieben“, dann „Vorschau“ und „Übernehmen“. Der Eintrag
+   steht auf „übernommen“. Strg+Z stellt die alte Lage her.
+4. Partikelebene mit 800 Teilchen anlegen, „Leistungsoptimierung“:
+   Befunde zu den Teilchen und die Zeile mit der Exportzeit.
+5. Mit Internet und Schlüssel: „Szene verbessern“. Einen Vorschlag
+   „Ansehen“ und übernehmen. Danach eine Ebene eines anderen Vorschlags
+   von Hand ändern: Dieser Vorschlag steht auf „veraltet“.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 9.2 · KI-REGISSEUR: REGIE ÜBERNEHMEN, ABSCHNITT UMSETZEN, ABSTIMMEN
 
 Update unter Windows
