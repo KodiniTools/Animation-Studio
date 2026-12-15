@@ -1,3 +1,108 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.1 · KI-REGISSEUR: BEDIENFELD, STUFEN, PLANEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.1“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neue
+Funktion /ki/regie bekommt. Läuft noch der alte Server, meldet das
+Bedienfeld „Studio-Server neu starten (Etappe 9.1)“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.0 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.0: ohne Einschränkung möglich.
+
+Neu in 9.1
+Der KI-Regisseur ist ein eigenes Bedienfeld oben rechts im Szeneneditor.
+Der bisherige Reiter „KI-Assistent“ ist darin aufgegangen: Gespräch,
+„Szene analysieren“, „Ebene bearbeiten“, „Animation vorschlagen“, „Szene
+aus Text erstellen“, Verlauf und Kosten arbeiten wie bisher. Neu sind
+drei Stufen und fünf planende Funktionen für das Drehbuch.
+
+Bedienfeld
+• Klick auf „KI-Regisseur“ klappt es auf oder zu. Die Reiter darunter
+  (Eigenschaften, Animation, Keyframes, Szene, Drehbuch) bleiben daneben
+  bedienbar.
+• Die Kopfzeile zeigt auch eingeklappt die Stufe und den Zustand
+  (bereit, Claude arbeitet, Vorschlag wartet).
+• Ob es offen ist und welche Stufe gilt, merkt sich das Studio.
+• Solange das Bedienfeld eingeklappt ist, fragt das Studio die KI nicht
+  einmal nach ihrem Zustand.
+
+Drei Stufen
+• Assistent: Claude berät und beschreibt Vorschläge im Text. An der
+  Szene ändert sich nichts. Liefert Claude trotzdem eine Liste, wird sie
+  verworfen und das im Verlauf vermerkt.
+• Co-Regisseur (Vorgabe): Claude erstellt konkrete Änderungen. Du siehst
+  sie als Vorschlag, prüfst sie in der Vorschau und wählst „Übernehmen“
+  oder „Verwerfen“. Übernehmen ist ein Schritt für Strg+Z.
+• Regisseur: plant die ganze Produktion als Entwurf. Der Knopf ist schon
+  sichtbar, die Stufe folgt mit Etappe 9.2.
+
+Planen · Drehbuch
+Eine Anweisung im Textfeld ist bei allen fünf Funktionen freiwillig.
+• Ideen entwickeln: drei verschiedene Konzepte als Text. Ändert nie
+  etwas.
+• Storyboard erstellen: teilt die Szene in Abschnitte mit Zeit, Name,
+  Absicht, Text, Kameravorgabe und Übergang. Ein vorhandenes Drehbuch
+  wird ersetzt, der Vorschlag sagt das. Ebenen, die zeitlich ganz in
+  einem Abschnitt liegen, werden ihm zugeordnet. Die Dauer der Szene
+  bleibt. Nach dem Übernehmen öffnet sich der Reiter „Drehbuch“.
+• Textassistent: formuliert Name, Absicht und Text der Abschnitte.
+  Zeiten, Kamera und Übergang bleiben.
+• Kameraassistent: wählt je Abschnitt eine Kameravorgabe und setzt die
+  Kamerafahrt in diesen Abschnitten. Eine eigene Kamerafahrt in diesen
+  Abschnitten wird dabei ersetzt.
+• Übergangsassistent: wählt Übergang und Dauer und merkt sie im Drehbuch
+  vor. Auf die Ebenen wendet sie „Übergang anwenden“ im Reiter
+  „Drehbuch“ an.
+Text, Kamera und Übergänge brauchen ein Drehbuch: zuerst im Reiter
+„Drehbuch“ eines anlegen oder ein Storyboard erstellen.
+Keine der fünf Funktionen verändert eine Ebene.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Dann sind nur die Knöpfe im Bedienfeld gesperrt und die Kopfzeile zeigt
+„KI nicht verfügbar“. Der Reiter „Drehbuch“ mit Anlegen, Teilen,
+Zuordnen, Übergang und Kamera und alle anderen Werkzeuge des Editors
+arbeiten vollständig weiter.
+
+Sicherheit und Daten
+Claude liefert auch für das Drehbuch nur eine Liste in fester Form. Das
+Studio prüft sie auf dem Rechner (Zeiten lückenlos, bekannte Kamera- und
+Übergangsarten, Längen der Texte) und wendet sie auf eine Kopie an. Ein
+fehlerhafter Eintrag verwirft den ganzen Vorschlag. An die Claude API
+gehen wie bisher Anweisung, Verlauf und die Beschreibung der Szene, neu
+mit dem Drehbuch. Bilder, Musik und Schriften bleiben auf dem Rechner.
+
+Kosten
+Eine planende Anfrage kostet mit Claude Sonnet 5.5 etwa 1 bis 3 Rappen.
+Die Summe der Sitzung steht unten im Bedienfeld.
+
+Prüfen in fünf Minuten
+1. Bedienfeld aufklappen: „Bereit · Modell“.
+2. Beispielszene, ins Textfeld „Logoanimation in drei Teilen“ schreiben,
+   „Storyboard erstellen“. Vorschlag lesen, „Übernehmen“. In der
+   Zeitleiste stehen die Abschnitte, Strg+Z nimmt sie zurück.
+3. „Kameraassistent“, „Übernehmen“, abspielen.
+4. Stufe „Assistent“, „Übergangsassistent“: Claude antwortet nur mit
+   Text, die Szene bleibt gleich.
+5. Bedienfeld einklappen, Strg+F5: es bleibt eingeklappt.
+
+Grenzen in 9.1
+• „Szene erstellen“ über Abschnitte, Animations- und Audioassistent,
+  „Timeline optimieren“ und „Regie übernehmen“ folgen mit 9.2.
+  „Szene verbessern“, Qualitätsprüfung und Leistungsoptimierung mit 9.3.
+  Filme aus mehreren Szenen mit 9.4.
+• Ein Storyboard plant innerhalb der eingestellten Szenendauer (bis
+  60 Sekunden). Die Dauer vorher im Editor einstellen.
+• Sprechertexte stehen als Text im Drehbuch. Sprachausgabe gehört zu
+  Etappe 8.4.
+• Der Vergleich Sonnet 5.5 mit Opus 5.5 braucht echte Anfragen: in der
+  Datei .env die Zeile KODINI_KI_MODELL=claude-opus-5-5 setzen, dasselbe
+  Storyboard noch einmal erstellen und die Vorschläge vergleichen.
+
 KODINI ANIMATION STUDIO · ETAPPE 9.0 · DREHBUCH IM SZENENEDITOR
 
 Update unter Windows

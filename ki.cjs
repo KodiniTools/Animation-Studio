@@ -223,7 +223,35 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
     try {
       const gelesen = K82.leseAntwort(textAus(daten));
       aus.text = gelesen.antwort;
-      aus.aenderungen = gelesen.aenderungen;
+      // Stufe Assistent berät nur: Eine trotzdem gelieferte Liste wird nicht weitergegeben.
+      aus.aenderungen = a.stufe === 'assistent' ? [] : gelesen.aenderungen;
+    } catch (e) {
+      console.error('KI: Antwort nicht lesbar:', e.message);
+      throw new KiFehler(502, e instanceof K82.KiRegelFehler ? e.message : 'Die Antwort der KI ist nicht lesbar.');
+    }
+    return aus;
+  }
+
+  /**
+   * Etappe 9.1: Planende Aufgabe des KI-Regisseurs. Die Antwort ist eine Liste von Abschnitten für das Drehbuch.
+   * Bei der Aufgabe ideen und in der Stufe Assistent bleibt die Liste leer, auch wenn die KI eine liefert.
+   */
+  async function frageRegie(a, abbruch) {
+    const { daten, modell } = await sendeAnApi((m) => ({
+      model: m,
+      max_tokens: GRENZEN.szeneTokens,
+      system: [{ type: 'text', text: K82.systemRegie(), cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: K82.nachrichtRegie(a) }] }],
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: K82.SCHEMA_REGIE } },
+    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
+    const u = daten.usage || {};
+    const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
+    const aus = { text: '', abschnitte: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
+    if (aus.stopp === 'refusal' || aus.stopp === 'max_tokens') return aus;
+    try {
+      const gelesen = K82.leseRegie(textAus(daten));
+      aus.text = gelesen.antwort;
+      aus.abschnitte = a.stufe === 'assistent' || a.aufgabe === 'ideen' ? [] : gelesen.abschnitte;
     } catch (e) {
       console.error('KI: Antwort nicht lesbar:', e.message);
       throw new KiFehler(502, e instanceof K82.KiRegelFehler ? e.message : 'Die Antwort der KI ist nicht lesbar.');
@@ -314,12 +342,14 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
         if (req.method !== 'GET' && !lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
         return sende(await verlauf(req, id));
       }
-      if (route === '/ki/szene') {
+      if (route === '/ki/szene' || route === '/ki/regie') {
+        const regie = route === '/ki/regie';
         if (req.method !== 'POST') return sende({ error: 'Methode nicht erlaubt.' }, 405);
         if (!lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
         let anfrage;
         try {
-          anfrage = K82.pruefeAnfrage(await leseJson(req, GRENZEN.szeneInhalt));
+          const rumpf = await leseJson(req, GRENZEN.szeneInhalt);
+          anfrage = regie ? K82.pruefeRegieAnfrage(rumpf) : K82.pruefeAnfrage(rumpf);
         } catch (e) {
           if (e instanceof K82.KiRegelFehler) throw new KiFehler(400, e.message);
           throw e;
@@ -327,7 +357,7 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
         // Bricht der Browser ab, endet auch die Anfrage an die Claude API.
         const abbruch = new AbortController();
         res.on('close', () => { if (!res.writableEnded) abbruch.abort(); });
-        return sende(await frageSzene(anfrage, abbruch.signal));
+        return sende(await (regie ? frageRegie(anfrage, abbruch.signal) : frageSzene(anfrage, abbruch.signal)));
       }
       if (route !== '/ki/text') return sende({ error: 'Unbekannte KI-Funktion.' }, 404);
       if (req.method !== 'POST') return sende({ error: 'Methode nicht erlaubt.' }, 405);
