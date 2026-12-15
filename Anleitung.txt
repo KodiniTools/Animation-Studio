@@ -1,3 +1,71 @@
+KODINI ANIMATION STUDIO · ETAPPE 6.2 · SICHERUNG, VERSIONEN, WIEDERHERSTELLUNG
+
+Update unter Windows
+1. Im Szeneneditor „Meine Szenen“ öffnen und wichtige Szenen zusätzlich als
+   .kodini exportieren. Nach dem Update kann Etappe 6.1 den Browserspeicher
+   nicht mehr öffnen. Der Rückweg zu 6.1 geht nur über .kodini-Dateien.
+2. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+3. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien versionen62.js und sicherung62.cjs unbedingt mitkopieren.
+4. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 6.2“.
+   Beim ersten Öffnen übernimmt jede Szene ihren gespeicherten Stand als
+   erste Version.
+
+Automatische Sicherung
+Der Szeneneditor sichert ungesicherte Änderungen 30 Sekunden nach der
+letzten Änderung, bei Dauerarbeit spätestens alle 2 Minuten, und beim
+Verlassen des Tabs. Oben neben dem Szenennamen steht „Automatisch gesichert
+14:32“. „Szene sichern“ bleibt der bewusste Schritt: Der Punkt • zeigt,
+dass die gespeicherte Fassung noch älter ist. Während Vorschau und
+MP4-Export pausiert die automatische Sicherung.
+
+Nach einem Absturz
+Beim nächsten Start erscheint „Ungesicherte Änderungen gefunden“:
+• Wiederherstellen: Der gerettete Stand wird geladen. Mit „Szene sichern“
+  übernehmen.
+• Verwerfen: Der gerettete Stand wird endgültig gelöscht.
+• Gespeicherte Fassung öffnen: Der gerettete Stand bleibt 7 Tage unter
+  „Versionen“ als „Nach Absturz gerettet“.
+Das gilt auch für Szenen, die noch nie gespeichert wurden.
+
+Versionen
+„Versionen“ oben im Kopf zeigt die Versionen der aktiven Szene, in „Meine
+Szenen“ hat jede Karte ebenfalls „Versionen“. Jedes „Szene sichern“ legt
+eine Version an, dazu alle 10 Minuten aktiver Arbeit ein automatischer
+Zwischenstand.
+• Wiederherstellen: Lädt die Version. Der bisherige Stand wird vorher als
+  „Vor Wiederherstellung“ abgelegt und lässt sich ebenso zurückholen.
+• Als neue Szene: Legt die Version als eigene Szene an.
+• Anheften: Gibt der Version einen Namen und schützt sie vor dem Aufräumen.
+• .kodini: Exportiert genau diese Version.
+• Löschen: Entfernt die Version endgültig.
+Aufgeräumt wird automatisch: Angeheftete bleiben immer, die letzten 30
+gesicherten bleiben, automatische Zwischenstände 24 Stunden vollständig und
+danach einer je Tag für 14 Tage. Gleiche Bilder und Schriften liegen nur
+einmal im Speicher. Oben im Dialog steht, wie viel Browserspeicher belegt
+ist und ob der Browser die Daten dauerhaft schützt.
+
+Sicherungsdateien ausserhalb des Browsers
+Bei „Szene sichern“ legt das Studio höchstens alle 15 Minuten je Szene eine
+.kodini-Datei unter StudioDaten\Sicherungen\Szenen ab. Sie bleiben auch,
+wenn der Browserverlauf gelöscht wird. Je Szene bleiben die letzten 10
+Dateien und eine je Woche für 8 Wochen.
+• „Meine Szenen“ › „Alles jetzt sichern“ sichert sofort alle Szenen.
+• „Meine Szenen“ › „Sicherungsdateien“ listet alle Dateien. „Als neue Szene
+  importieren“ öffnet eine davon. Die Dateien lassen sich auch über
+  „Projekt importieren“ laden.
+• Anderer Ordner, z. B. OneDrive: In .env die Zeile
+  SICHERUNG_ORDNER=D:\OneDrive\KodiniSicherung
+  eintragen. Gilt ohne Neustart.
+
+Versionen im Schnitt
+Im Studio unter dem Schnitt „Versionen …“. Das Studio legt beim Speichern
+höchstens alle 5 Minuten den vorherigen Stand ab und behält die letzten 30
+je Video. „Wiederherstellen“ setzt Schnitt und Tonspuren zurück, Strg+Z
+nimmt es zurück. Ablage: StudioDaten\Schnitt\Versionen.
+
 KODINI ANIMATION STUDIO · ETAPPE 6.1 · ANIMATIONSEFFEKTE UND VORLAGEN
 
 Update unter Windows
