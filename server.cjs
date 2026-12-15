@@ -17,6 +17,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.headers.host!==host || (req.headers.origin&&req.headers.origin!==url))return fail(403);
  try{
  if(req.url.startsWith("/export54/"))return await require("./export54.cjs")(req,res,folder,url);
+ if(await require("./sicherung62.cjs")(req,res,url))return;
  if(await require("./ki.cjs")(req,res,url))return;
  if(await require("./live.cjs")(req,res))return;
  if(await require("./animation.cjs")(req,res,list,url))return;
@@ -37,6 +38,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(req.method!=='GET')return fail(405);
  if(req.url==='/szene'){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'szene.html')))}
+ if(req.url==='/versionen62.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'versionen62.js')))}
  if(req.url==='/effekte6.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'effekte6.js')))}
  if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'studio.html')))}
  if(req.url==='/videos'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(list()))}

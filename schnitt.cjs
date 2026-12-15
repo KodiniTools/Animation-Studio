@@ -2,13 +2,33 @@
 const fs=require('node:fs'),path=require('node:path'),{randomUUID,createHash}=require('node:crypto');
 const run=require('node:util').promisify(require('node:child_process').execFile);
 const {pipeline}=require('node:stream/promises');
-const dir=path.join(__dirname,'StudioDaten','Schnitt'),out=path.resolve(__dirname,'../Exports');
+const V=require('./versionen62.js');
+const dir=path.join(process.env.KODINI_DATEN||path.join(__dirname,'StudioDaten'),'Schnitt'),out=path.resolve(__dirname,'../Exports');
 fs.mkdirSync(dir,{recursive:true});
 const local=f=>path.join(dir,f);
 const valid=f=>typeof f==='string'&&/^[a-f0-9-]{36}\.wav$/.test(f);
 const ff=args=>run('ffmpeg',['-nostdin','-v','error','-n',...args],{windowsHide:true});
 const safe=['-protocol_whitelist','file','-format_whitelist','mov,matroska,webm'];
 let busy=false;
+// Etappe 6.2 · Schnittversionen: vor dem Überschreiben wandert der alte Stand
+// nach StudioDaten/Schnitt/Versionen/<Projekt-Hash>/<Zeit>.json.
+const versionDir=key=>path.join(dir,'Versionen',key);
+function versions(key){
+ let names=[];try{names=fs.readdirSync(versionDir(key))}catch(e){if(e.code!=='ENOENT')throw e}
+ return names.map(name=>({name,t:V.zeitAusName(name)})).filter(x=>x.t!=null&&x.name.endsWith('.json')).sort((a,b)=>b.t-a.t);
+}
+function keepVersion(save,key,now=Date.now()){
+ if(!fs.existsSync(save))return false;
+ const old=versions(key),body=fs.readFileSync(save,'utf8');
+ if(old.length&&now-old[0].t<V.REGELN.schnittAbstand)return false;
+ if(old.length&&fs.readFileSync(path.join(versionDir(key),old[0].name),'utf8')===body)return false;
+ let t=now;while(old.some(x=>x.t===t))t++;
+ fs.mkdirSync(versionDir(key),{recursive:true});
+ const file=path.join(versionDir(key),V.zeitName(t,'.json'));
+ fs.writeFileSync(file+'.tmp',body);fs.renameSync(file+'.tmp',file);
+ for(const x of old.slice(V.REGELN.schnittBehalten-1))fs.rmSync(path.join(versionDir(key),x.name),{force:true});
+ return true;
+}
 function source(id,list){
  if(id==='gold'||id==='orbit'){
  const file=path.join(__dirname,'Beispiele',id+'.mp4');
@@ -65,7 +85,7 @@ async function render(src,m){
 }
 module.exports=async(req,res,list,url)=>{
  const route=req.url;
- if(!['/ton','/laden','/sichern','/ausgabe'].includes(route)&&!route.startsWith('/ton/'))return false;
+ if(!['/ton','/laden','/sichern','/ausgabe','/versionen','/version'].includes(route)&&!route.startsWith('/ton/'))return false;
  const reply=(data,code=200)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(data));return true};
  try{
  if(req.method==='GET'&&valid(route.slice(5))&&route.startsWith('/ton/')){
@@ -81,13 +101,16 @@ module.exports=async(req,res,list,url)=>{
  return reply({file})}catch(e){fs.rmSync(local(file),{force:true});throw e}finally{fs.rmSync(tmp,{force:true})}
  }
  let body='';req.setEncoding('utf8');for await(const chunk of req){body+=chunk;if(body.length>32000)return reply({},413)}
- const {id,m}=JSON.parse(body),save=local(createHash('sha256').update(id).digest('hex')+'.json');
+ const {id,m,t}=JSON.parse(body),key=createHash('sha256').update(id).digest('hex'),save=local(key+'.json');
  if(route==='/laden')return reply(fs.existsSync(save)?JSON.parse(fs.readFileSync(save)):null);
+ if(route==='/versionen')return reply(versions(key).map(x=>{const v=JSON.parse(fs.readFileSync(path.join(versionDir(key),x.name),'utf8'));return {t:x.t,a:v.a,b:v.b,spuren:Array.isArray(v.tracks)?v.tracks.length:0}}));
+ if(route==='/version'){const x=versions(key).find(x=>x.t===t);if(!x)return reply({},404);const v=JSON.parse(fs.readFileSync(path.join(versionDir(key),x.name),'utf8'));validate(v);return reply(v)}
  validate(m);
- if(route==='/sichern'){fs.writeFileSync(save+'.tmp',JSON.stringify(m));fs.renameSync(save+'.tmp',save);return reply(true)}
+ if(route==='/sichern'){keepVersion(save,key);fs.writeFileSync(save+'.tmp',JSON.stringify(m));fs.renameSync(save+'.tmp',save);return reply(true)}
  if(route!=='/ausgabe')return reply({},404);
  if(busy)return reply({},409);
  busy=true;
  try{return reply(await render(source(id,list),m))}finally{busy=false}
  }catch(e){console.error(e.message);if(!res.headersSent)return reply({},400);return true}
 };
+Object.assign(module.exports,{keepVersion,versions});
