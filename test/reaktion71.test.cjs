@@ -364,6 +364,6 @@ test('Einbindung: Server liefert die Module, Seite lädt sie', () => {
   assert.ok(server.includes("'/reaktion71.js'") && server.includes("'/arten71.js'"));
   const seite = fs.readFileSync(path.join(wurzel, 'visualizer.html'), 'utf8');
   for (const s of ['<script src="/audio7.js"></script>', '<script src="/reaktion71.js"></script>', '<script src="/arten71.js"></script>', 'id=rules', 'id=bgPick', 'id=titel']) assert.ok(seite.includes(s), s + ' fehlt');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.3.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '9.0.0');
   for (const d of ['reaktion71.js', 'arten71.js']) assert.ok(fs.readFileSync(path.join(wurzel, d), 'utf8').includes("typeof module === 'object'"), d + ' ist nicht in Node ladbar');
 });

@@ -1,3 +1,88 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.0 · DREHBUCH IM SZENENEDITOR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.0“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neue
+Datei regie90.js ausliefert. Fehlt sie, meldet der Szeneneditor
+„regie90.js fehlt“.
+Szenen, Musik, Sicherungen und KI-Verläufe aus 8.3 werden unverändert
+übernommen. Szenen ohne Drehbuch verhalten sich genau wie bisher.
+Rückweg zu 8.3: Szenen ohne Drehbuch bleiben voll verwendbar. Eine Szene
+mit Drehbuch öffnet 8.3 ebenfalls, kennt die Abschnitte aber nicht und
+zeigt sie nicht an. Änderst du dort die Szenendauer, passt das Drehbuch
+nicht mehr und wird beim nächsten Öffnen in 9.0 entfernt.
+
+Neu in 9.0
+Das Drehbuch teilt eine Szene in Abschnitte. Jeder Abschnitt hat eine
+Zeit, einen Namen, eine Absicht, einen Bildschirmtext, eine Kamera und
+einen Übergang zum nächsten Abschnitt. Es ist die Grundlage für den
+KI-Regisseur der nächsten Etappen und ist selbst eine lokale Funktion:
+Es arbeitet ohne Internet, ohne API-Schlüssel und ohne Guthaben.
+
+Wo
+• In der Zeitleiste steht oben die Zeile „Drehbuch“.
+• Rechts gibt es neben „KI-Assistent“ den Reiter „Drehbuch“.
+
+Anlegen und teilen
+1. Reiter „Drehbuch“, „Drehbuch anlegen“. Es entsteht ein Abschnitt über
+   die ganze Szene.
+2. Zeitmarke an die gewünschte Stelle setzen, „Teilen“ wählen.
+3. Grenzen in der Zeile „Drehbuch“ mit der Maus ziehen. Mit Musik und
+   eingeschaltetem „Einrasten“ rasten sie auf die Marker. Alt zieht frei.
+Höchstens 20 Abschnitte. Sie liegen immer lückenlos hintereinander.
+
+Abschnitt bearbeiten
+• Klick auf einen Abschnitt in der Liste oder in der Zeitleiste wählt
+  ihn und setzt die Zeitmarke an seinen Beginn.
+• „▶ Abschnitt“ spielt nur diesen Abschnitt.
+• „Verbinden“ legt ihn mit dem folgenden zusammen.
+• „◀ Früher“ und „Später ▶“ tauschen ihn mit dem Nachbarn. Seine
+  zugeordneten Ebenen wandern zeitlich mit.
+• „Löschen“ gibt seine Zeit dem Vorgänger. Die Ebenen bleiben erhalten.
+• Name, Absicht und Bildschirmtext sind Notizen für dich und später für
+  den KI-Regisseur. Sie erzeugen noch keine Ebenen.
+
+Ebenen zuordnen
+• Unter „Ebenen dieses Abschnitts“ einen Haken setzen.
+• „Ebenen zuordnen“ ordnet alle freien Ebenen zu, die zeitlich ganz in
+  einem Abschnitt liegen.
+• Ebenen über mehrere Abschnitte (Hintergrund, Logo) bleiben frei. Sie
+  werden beim Tauschen und bei Übergängen nicht angefasst.
+
+Übergang und Kamera
+• „Übergang anwenden“ setzt an der Grenze zum nächsten Abschnitt den
+  Austritt der gehenden und den Eintritt der kommenden Ebenen:
+  Überblenden, Schieben, Wischen, Kreis, Uhr, Jalousie oder harter
+  Schnitt. Beide Seiten überlappen um die eingestellte Dauer.
+• „Kamera anwenden“ setzt zwei Kamerapunkte am Anfang und am Ende des
+  Abschnitts: Ruhig, Heranfahren, Wegfahren oder Schwenk in vier
+  Richtungen. Kamerapunkte ausserhalb des Abschnitts bleiben.
+• Beides sind gewöhnliche Werte der Ebenen und der Kamera. Du kannst sie
+  danach wie gewohnt in „Animation“ und „Szene“ verfeinern.
+
+Gut zu wissen
+• Jede Aktion ist ein Rückgängig-Schritt (Strg+Z).
+• Ändert sich die Szenendauer, behalten die Abschnitte ihren Anteil.
+• Das Drehbuch wird mit der Szene gespeichert und steckt in Versionen,
+  im Autosave und in .kodini-Dateien.
+• Ist das Drehbuch in einer importierten Datei beschädigt, wird die
+  Szene trotzdem geladen. Nur das Drehbuch entfällt, mit Hinweis.
+• „Drehbuch entfernen“ löscht nur die Abschnitte. Alle Ebenen bleiben.
+• „Neue Szene“ beginnt ohne Drehbuch.
+
+Grenzen
+• Eine Szene bleibt höchstens 60 Sekunden lang.
+• Es gibt eine Kamera je Szene. Kameravorgaben benachbarter Abschnitte
+  wechseln an der Grenze hart.
+• Der KI-Assistent aus 8.2 und 8.3 arbeitet wie bisher. Er kennt das
+  Drehbuch noch nicht. Das folgt in 9.1 (Claude plant) und 9.2 (Claude
+  setzt um).
+
 KODINI ANIMATION STUDIO · ETAPPE 8.3 · SZENE AUS TEXT ERSTELLEN
 
 Update unter Windows

@@ -69,7 +69,12 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #kfPanel{max-height:calc(100vh - 330px);overflow:auto;min-height:180px}
 #kfPanel .row button{flex:1}#kfPanel .pair{gap:8px}
 #kfPanel small{line-height:1.4}
-#keyTab,#fxTab,#objectTab,#sceneTab{padding:6px 3px;flex:1;font-size:12.5px}#kiTab{padding:5px 3px;flex:1 0 100%;font-size:12.5px}
+#keyTab,#fxTab,#objectTab,#sceneTab{padding:6px 3px;flex:1;font-size:12.5px}#kiTab,#regieTab{padding:5px 3px;flex:1 0 40%;font-size:12.5px}.umbruch90{flex:0 0 100%;height:0}
+.lane.regie90{cursor:pointer;background:var(--sub)}.lane.regie90.leer{display:flex;align-items:center;padding-left:8px;font-size:12px;color:var(--muted)}
+.teil90{position:absolute;top:0;height:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:4px;background:#2c3f63;color:#dfe9f5;font-size:11.5px;line-height:23px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.teil90:nth-child(even){background:#3a3566}.teil90.gewaehlt{outline:2px solid var(--gold);outline-offset:-1px;color:#fff;font-weight:600;z-index:1}
+.naht90{position:absolute;top:0;height:100%;width:9px;margin-left:-4px;cursor:ew-resize;z-index:2}.naht90::after{content:'';position:absolute;left:3px;top:2px;bottom:2px;width:3px;border-radius:2px;background:#eec27a}
+#regListe90{display:grid;gap:4px;max-height:150px;overflow:auto}#regListe90 button{text-align:left;padding:5px 8px;font-size:12.5px;display:flex;gap:8px}#regListe90 button small{margin-left:auto;white-space:nowrap}#regListe90 button.activeBtn{border-color:var(--gold)}
+#regie90 textarea{width:100%;resize:vertical;min-height:44px}#regie90 .row button{flex:1;padding:6px 3px;font-size:12px;white-space:nowrap}#regie90 .pair{align-items:end}#regDa90>*,#regie90 .pair>*{min-width:0}#regie90 .row{min-width:0}#regie90 .row button{min-width:0;overflow:hidden;text-overflow:ellipsis}#regie90 input,#regie90 select,#regie90 textarea,#regie90 .pair button{width:100%;box-sizing:border-box;min-width:0}#objectTab{flex:1.6}#regEbenen90{display:grid;gap:2px;max-height:130px;overflow:auto;font-size:12.5px}#regEbenen90 label{display:flex;flex-direction:row;gap:7px;align-items:center;justify-content:flex-start;text-align:left;letter-spacing:0;text-transform:none}#regEbenen90 input{width:auto;flex:none;margin:0}#regEbenen90 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#regEbenen90 small{white-space:nowrap}
 #ki82{max-height:calc(100vh - 366px);overflow:auto;min-height:180px}#ki82 .row{flex-wrap:wrap}#ki82 .row button{flex:1}#ki82 .row button.schmal82{flex:0 0 auto}
 #kiVerlauf82{display:grid;gap:7px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);font-size:13px;line-height:1.45}
 #kiVerlauf82:empty::before{content:'Noch kein Gespräch. Schreibe eine Anweisung oder nutze einen der Knöpfe.';color:var(--muted)}
@@ -180,7 +185,7 @@ header #save,header #mp54{white-space:nowrap}
 <div id=kiBand82 role=status hidden>Vorschau des KI-Vorschlags · Bearbeiten ist gesperrt · Rechts im Reiter „KI-Assistent“ übernehmen oder verwerfen</div><div id=work class=workspace><div id=art><canvas width=1920 height=1080 id=cv></canvas><div id=outline hidden><i style="left:0;top:0"></i><i style="left:100%;top:0"></i><i style="left:0;top:100%"></i><i style="left:100%;top:100%"></i><i class=turn title="Drehen"></i></div></div></div>
 <div id=pathHint hidden></div><div id=transport class=row><button id=stop52 class=tiny title="Stopp und bearbeiten">■</button><button class=tiny id=loop52 title="Wiederholen">↻</button><input aria-label="Zeitposition" type=range id=scrub min=0 max=8 step=.01 value=0><small id=clock52></small><small>Dauer (s)</small><input type=number aria-label="Szenendauer in Sekunden" min=1 max=60 id=duration52 value=8></div><footer><span id=status class=grow role=status></span><span>16 : 9 &nbsp; · &nbsp; Full HD</span></footer></section>
 <section><div class=bar id=trackTools><button id=timelineTab class=activeBtn>Zeitleiste</button><button id=layersTab>Ebenen</button><span class=grow></span><button id=taktVorB81 class=tiny title="Zum vorigen Marker" aria-label="Zum vorigen Marker">◀♪</button><button id=taktNachB81 class=tiny title="Zum nächsten Marker" aria-label="Zum nächsten Marker">♪▶</button><button id=rast81 title="Beim Ziehen an Markern einrasten (Alt zieht frei)" aria-pressed=false>Einrasten</button><button id=add53>◆ Keyframe setzen</button></div><div id=timeline></div><div id=layers hidden></div></section></div>
-<div class=stack><section><div class=bar><button id=objectTab class=activeBtn>Eigenschaften</button><button id=fxTab>Animation</button><button id=keyTab>Keyframes</button><button id=sceneTab>Szene</button><button id=kiTab title="Anweisungen an Claude, Vorschläge prüfen und übernehmen">KI-Assistent</button></div><div class="pad stack" id=kfPanel hidden>
+<div class=stack><section><div class=bar><button id=objectTab class=activeBtn>Eigenschaften</button><button id=fxTab>Animation</button><button id=keyTab>Keyframes</button><button id=sceneTab>Szene</button><i class=umbruch90></i><button id=regieTab title="Die Szene in Abschnitte teilen: Zeit, Text, Kamera und Übergang. Arbeitet ohne Internet">Drehbuch</button><button id=kiTab title="Anweisungen an Claude, Vorschläge prüfen und übernehmen">KI-Assistent</button></div><div class="pad stack" id=kfPanel hidden>
 <em class=name id=keyName></em>
 <div id=keyFields class=stack>
 <div class=pair><label>Spur von (s)<input id=begin53 type=number min=0 step=.01></label><label>Bis (s)<input id=end53 type=number min=0 step=.01></label></div>
@@ -222,6 +227,22 @@ header #save,header #mp54{white-space:nowrap}
 <div class=pair><button id=tplApply6 class=primary>Auf Ebene anwenden</button><button id=tplSave6>Ebene als Vorlage</button><button id=tplOut6>Exportieren</button><button id=tplIn6>Importieren</button></div>
 <button id=tplDel6>Eigene Vorlage löschen</button>
 <input hidden type=file id=tplFile6 accept=".json,application/json">
+</div><div class="pad stack" id=regie90 hidden>
+<div id=regLeer90 class=stack><small>Das Drehbuch teilt die Szene in Abschnitte. Jeder Abschnitt hat eine Zeit, eine Absicht, einen Text, eine Kamera und einen Übergang zum nächsten. Es arbeitet ohne Internet und ohne KI.</small><button id=regNeu90 class=primary>Drehbuch anlegen</button></div>
+<div id=regDa90 class=stack hidden>
+<div id=regListe90 role=listbox aria-label="Abschnitte"></div>
+<div class=row><button id=regTeilen90 title="Teilt den Abschnitt an der Zeitmarke">Teilen</button><button id=regVerbinden90 title="Verbindet den Abschnitt mit dem folgenden">Verbinden</button><button id=regSpielen90 title="Spielt nur diesen Abschnitt">▶ Abschnitt</button></div>
+<div class=row><button id=regVor90 title="Abschnitt samt seinen Ebenen nach vorn schieben">◀ Früher</button><button id=regNach90 title="Abschnitt samt seinen Ebenen nach hinten schieben">Später ▶</button><button id=regWeg90 title="Löscht den Abschnitt. Seine Ebenen bleiben erhalten">Löschen</button></div>
+<label>Name<input id=regName90 maxlength=60></label>
+<label>Absicht<input id=regAbsicht90 maxlength=200 placeholder="Was soll dieser Abschnitt zeigen?"></label>
+<label>Bildschirmtext<textarea id=regText90 maxlength=500 rows=2 placeholder="Text, der in diesem Abschnitt erscheinen soll"></textarea></label>
+<div class=pair><label>Kamera<select id=regKamera90></select></label><label><button id=regKameraTun90 title="Setzt zwei Kamerapunkte am Anfang und Ende des Abschnitts">Kamera anwenden</button></label></div>
+<div class=pair><label>Übergang zum nächsten<select id=regUe90></select></label><label>Dauer (s)<input id=regBlende90 type=number min=.1 max=3 step=.1></label></div>
+<button id=regUeTun90 title="Setzt Austritt und Eintritt der zugeordneten Ebenen an der Grenze">Übergang anwenden</button>
+<small id=regEbenenTitel90>Ebenen dieses Abschnitts</small>
+<div id=regEbenen90></div>
+<div class=row><button id=regAuto90 title="Ordnet freie Ebenen zu, die zeitlich ganz in einem Abschnitt liegen">Ebenen zuordnen</button><button id=regAus90 title="Entfernt das Drehbuch. Alle Ebenen bleiben erhalten">Drehbuch entfernen</button></div>
+</div>
 </div><div class="pad stack" id=ki82 hidden>
 <div class=row><small id=kiStatus82 role=status class=grow>Verbindung wird geprüft …</small><button id=kiTest82 class=schmal82 title="Sendet eine sehr kurze Testanfrage an die Claude API">Verbindung testen</button></div>
 <div id=kiVerlauf82 aria-live=polite aria-label="Gesprächsverlauf"></div>
@@ -241,6 +262,7 @@ header #save,header #mp54{white-space:nowrap}
 <input id=tonDatei80 type=file accept=".mp3,.wav,.flac,.ogg,.m4a,.aac" hidden><input id=files type=file multiple accept=".png,.jpg,.jpeg,.webp,.svg" hidden><input id=fontFile type=file accept=".ttf,.woff,.woff2,.otf" hidden>
 <script src=/effekte6.js></script>
 <script src=/ton80.js></script>
+<script src=/regie90.js></script>
 <script src=/ki82.js></script>
 <script src=/versionen62.js></script>
 <script>
@@ -248,6 +270,8 @@ const E=window.Effekte6,V62=window.Versionen62;
 if(!V62){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'versionen62.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('versionen62.js fehlt')}
 const T80=window.Ton80;
 if(!T80){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'ton80.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('ton80.js fehlt')}
+const R90=window.Regie90;
+if(!R90&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'regie90.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('regie90.js fehlt')}
 const K82=window.KI82;
 if(!K82&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'ki82.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('ki82.js fehlt')}
 if(!E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'effekte6.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('effekte6.js fehlt')}
@@ -299,6 +323,8 @@ const defaults52={delay:0,entry:'none',exit:'none',tin:1,tout:1,ease:'soft',axis
 const fx=o=>({...defaults52,...o.fx}),length52=()=>S.seconds||8;
 const rad=Math.PI/180;
 let clock=null,activeTab=false,pathMode=null,loop52=false,scene6=false;
+// Etappe 9.0 · Drehbuch: offener Reiter, gewählter Abschnitt, Ende von „Abschnitt abspielen“
+let regie90=false,regSel90=null,bis90=null;
 let ki82=false,vor82=null,kiVor82=null,kiLauf82=null,kiMarke82=0,kiSid82=null,kiListe82=[],kiStand82=null,kiUhr82=0;const kiSumme82={n:0,ein:0,aus:0,usd:0,offen:false};
 const fmt53=n=>+n.toFixed(3),start53=o=>Math.min(length52()-.01,Math.max(0,fx(o).delay)),end53=o=>Math.min(length52(),Math.max(start53(o)+.01,o.end53??length52()));
 const keys53=o=>o.keys||[],position53=(o,k)=>start53(o)+(end53(o)-start53(o))*k.u;
@@ -565,14 +591,14 @@ function sync53(){
  const t=now53();
  $('timeline').style.setProperty('--pos',100*t/length52()+'%');
  $('timeline').querySelectorAll('.dia').forEach(el=>el.classList.toggle('here',Math.abs(+el.dataset.time-t)<.00051));
- control53();control6()
+ control53();control6();if(regie90&&!raf)zeig90()
 }
 function to53(t){
  pathMode=null;$('pathHint').hidden=true;pause52();time52(clamp(t,0,length52()));pause52();
  note('Zeitansicht · ■ für Grundpositionen')
 }
 function keyTab53(o,t){
- editing53=true;pathMode=null;$('pathHint').hidden=true;aus82();
+ editing53=true;pathMode=null;$('pathHint').hidden=true;aus82();aus90();
  if(o)S.id=o.id;
  $('props').hidden=$('effects').hidden=true;$('kfPanel').hidden=false;
  scene6=false;$('scene6').hidden=true;$('sceneTab').classList.remove('activeBtn');
@@ -623,6 +649,7 @@ function timeline53(){
  for(let j=0;j<=8;j++)ruler.append(element53('span','',+((length52()*j/8).toFixed(2))+'s'));
  head.append(element53('small','','Zeit (s)'),ruler);root.append(head);
  ruler.onpointerdown=e=>begin53(e,null,ruler);
+ root.append(zeileBau90());
  const camRow=element53('div','track53'+(scene6?' active':'')),camLabel=element53('button','trackLabel','◎  Kamera'),camLane=element53('div','lane');
  camLabel.onclick=()=>tab6();camLabel.title='Kamera · Reiter Szene';
  for(const k of camKeys6()){const dot=element53('i','dia cam');dot.dataset.part='cam';dot.dataset.time=k.t;dot.cam6=k;dot.title='Kamerapunkt · '+fmt53(k.t)+' s';dot.style.left=100*k.t/length52()+'%';camLane.append(dot)}
@@ -823,7 +850,7 @@ function particles6(c,o,lt){
  c.restore()
 }
 function pause52(){
- ton80.pause();cancelAnimationFrame(raf);raf=null;$('play').innerHTML=icon('play')+(clock==null?' Vorschau':' Weiter')
+ bis90=null;ton80.pause();cancelAnimationFrame(raf);raf=null;$('play').innerHTML=icon('play')+(clock==null?' Vorschau':' Weiter')
 }
 function time52(t){
  clock=t;draw(false,t);$('scrub').max=length52();$('scrub').value=t||0;
@@ -838,7 +865,8 @@ function play52(){
  let begin=performance.now()-1000*(clock!=null&&clock<length52()?clock:0);
  $('play').textContent='Ⅱ Pause';note('Vorschau · Stopp zum Bearbeiten');
  function tick(now){
- let t=(now-begin)/1000;if(t>=length52()){if(loop52){begin+=1000*length52()*Math.floor(t/length52());t=(now-begin)/1000;tonAn80(t)}else{time52(length52());pause52();$('play').textContent='↻ Abspielen';return}}
+ let t=(now-begin)/1000;if(bis90!=null&&t>=bis90){const e=bis90;time52(e);pause52();note('Abschnitt abgespielt');return}
+ if(t>=length52()){if(loop52){begin+=1000*length52()*Math.floor(t/length52());t=(now-begin)/1000;tonAn80(t)}else{time52(length52());pause52();$('play').textContent='↻ Abspielen';return}}
  // Etappe 8.0 · Das Bild folgt der Uhr des Tons: kleine Abweichungen werden weich ausgeglichen, grosse durch Springen im Stück.
  const diff=abstand80(t);
  if(diff!=null){if(Math.abs(diff)>.25)ton80.currentTime=T80.stelle(S.audio,t);else{begin+=100*diff;t-=.1*diff}laut80(t)}
@@ -852,9 +880,10 @@ $('loop52').onclick=()=>$('loop52').classList.toggle('activeBtn',loop52=!loop52)
 $('scrub').oninput=e=>{pathMode=null;$('pathHint').hidden=true;time52(+e.target.value);pause52();note('PNG exportiert das angezeigte Bild')};
 $('duration52').onchange=e=>{remember();const old=length52();S.seconds=clamp(Math.round(+e.target.value),1,60);e.target.value=S.seconds;
  for(const o of S.items){if(fx(o).delay>=S.seconds)limits53(o,fx(o).delay*S.seconds/old,(o.end53??old)*S.seconds/old);else if(o.end53>=S.seconds)o.end53=null}
+ R90.dauer(S,old,S.seconds);
  const ck=S.camera?.keys;if(ck?.length&&ck.at(-1).t>S.seconds){for(const k of ck)k.t=fmt53(k.t*S.seconds/old);S.camera.keys=ck.filter((k,i)=>!i||k.t>ck[i-1].t)}refresh()};
 function tab52(flag){
- aus82();editing53=false;$('kfPanel').hidden=true;$('keyTab').classList.remove('activeBtn');
+ aus82();aus90();editing53=false;$('kfPanel').hidden=true;$('keyTab').classList.remove('activeBtn');
  scene6=false;$('scene6').hidden=true;$('sceneTab').classList.remove('activeBtn');
  activeTab=flag;$('props').hidden=flag;$('effects').hidden=!flag;
  $('objectTab').classList.toggle('activeBtn',!flag);$('fxTab').classList.toggle('activeBtn',flag);
@@ -980,7 +1009,7 @@ function bg(){
  $('bgpic').hidden=b.mode!=='pic';$('bgpic').value=b.pic
 }
 for(const id of ['mode','one','two','bgpic'])bind($(id),v=>{if(id==='bgpic')S.bg.pic=+v;else S.bg[id]=v;bg()});
-function refresh(){const t=clock,k82=ki82;stop();props();control80();if(scene6)tab6(t);else tab52(activeTab);if(k82)tabKi82();layers();bg();historyButtons();note(selected()?'Ecken ziehen zum Skalieren · Goldener Griff zum Drehen':'Bild oder Text auswählen')}
+function refresh(){const t=clock,k82=ki82,r90=regie90;stop();props();control80();if(scene6)tab6(t);else tab52(activeTab);if(k82)tabKi82();if(r90)tabRegie90();layers();bg();historyButtons();note(selected()?'Ecken ziehen zum Skalieren · Goldener Griff zum Drehen':'Bild oder Text auswählen')}
 function demo(){
  remember();S.items=[];S.bg={mode:'grad',one:'#164d6a',two:'#020918',pic:0};
  item({i:1,x:960,y:540,w:1920,opacity:80});const o=photo(0,960,375,610);
@@ -1170,7 +1199,7 @@ async function save55(copy=false,legacy=false){
 }
 function leave55(){return !dirty||confirm('Ungesicherte Änderungen verwerfen? Mit Abbrechen kannst du zuerst speichern.')}
 function reset55(){
- kiNeu82();stop();activeTab=false;editing53=false;past.length=future.length=0;
+ kiNeu82();regSel90=null;stop();activeTab=false;editing53=false;past.length=future.length=0;
  faces55.forEach(f=>document.fonts.delete(f));faces55.length=customFonts.length=0;fonts.length=5;
  hash62.clear();assets.length=4;while($('library').children.length>4)$('library').lastElementChild.remove();
  $('bgpic').length=4;$('count').textContent='Bilder · 4';
@@ -1183,9 +1212,9 @@ async function open55(item,data,boot=false){
  if(item&&!boot)await transact55(c=>{check55(c,item);c.last=item.id;return true});
  reset55();pics.forEach(attach55);
  faces.forEach((face,i)=>{document.fonts.add(face);faces55.push(face);fonts.push(data.fonts[i][0]);customFonts.push(data.fonts[i])});
- S=data.scene;seq=data.seq;
+ S=data.scene;seq=data.seq;const ohne90=R90.bereinige(S);regSel90=null;
  if(!S.seconds){S.seconds=3.5;S.items.forEach((o,i)=>o.fx={legacy:true,entry:'fade',delay:Math.min(i,8)*.17,tin:1.15})}
- current55=item;dirty=false;title55();refresh();note('Szene geladen');if(manager55.open)manager55.close();
+ current55=item;dirty=false;title55();refresh();note(ohne90?'Szene geladen · Das Drehbuch war beschädigt und wurde nicht übernommen':'Szene geladen');if(manager55.open)manager55.close();
  await opened62(item,data).catch(e=>console.error('Versionen',e))
 }
 async function restore(){
@@ -1254,6 +1283,7 @@ function inspect56(d){
  valid56(Array.isArray(d.images)&&Array.isArray(d.fonts)&&Array.isArray(s?.items)&&Number.isSafeInteger(d.seq)&&d.seq>=0);
  valid56(s.seconds>=1&&s.seconds<=60&&num(s.seconds)&&num(s.id));
  valid56(s.camera==null||E.pruefeKamera(s.camera,s.seconds));
+ valid56(R90.pruefe(s.regie,s.seconds)&&s.items.every(o=>o&&typeof o==='object')&&R90.pruefeZuordnung(s),'Das Drehbuch der Szene ist ungültig.');
  valid56(T80.pruefe(s.audio));
  const b=s.bg,colour=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
  valid56(['alpha','grad','flat','pic'].includes(b?.mode)&&colour(b.one)&&colour(b.two)&&idx(b.pic,d.images.length+4));
@@ -1313,6 +1343,7 @@ async function unpack56(file){
  let d;
  try{d=JSON.parse(decoder.decode(body),(k,v)=>{valid56(!['__proto__','constructor','prototype'].includes(k));return v})}catch{throw Error('Projektdatei nicht lesbar.')}
  valid56(d?.version===1&&typeof d.name==='string'&&d.name.trim()&&d.name.length<=80);
+ const ohne90=R90.bereinige(d.scene);
  inspect56(d);
  valid56(typeof d.preview==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(d.preview));
  await decode55(d.preview,'Vorschau');
@@ -1340,7 +1371,7 @@ async function unpack56(file){
  c.items.unshift({name,id,rev:crypto.randomUUID(),updated:Date.now(),preview:d.preview,duration:d.scene.seconds,layers:d.scene.items.length});
  return name
  });
- $('find55').value='';await cards55();$('notice55').textContent='Importiert · '+name+' · Zum Bearbeiten die erste Karte öffnen.'
+ $('find55').value='';await cards55();$('notice55').textContent='Importiert · '+name+(ohne90?' · Das Drehbuch war beschädigt und wurde nicht übernommen':'')+' · Zum Bearbeiten die erste Karte öffnen.'
 }
 $('in56').onclick=()=>$('file56').click();
 $('file56').onchange=run55(async()=>{
@@ -1358,7 +1389,7 @@ function camPut6(t){
  S.camera.keys.push(k);S.camera.keys.sort((a,b)=>a.t-b.t);return k
 }
 function tab6(t){
- aus82();editing53=false;scene6=true;pathMode=null;$('pathHint').hidden=true;
+ aus82();aus90();editing53=false;scene6=true;pathMode=null;$('pathHint').hidden=true;
  for(const id of ['props','effects','kfPanel'])$(id).hidden=true;$('scene6').hidden=false;
  for(const id of ['objectTab','fxTab','keyTab'])$(id).classList.remove('activeBtn');$('sceneTab').classList.add('activeBtn');
  templates6();control80();layers();to53(t??clock??0)
@@ -1876,6 +1907,104 @@ go54.onclick=async()=>{
  running54=false;exit54.disabled=fps54.disabled=go54.disabled=false;exit54.textContent='Schliessen';time52(clock)
  }
 };
+
+/* ── Etappe 9.0 · Drehbuch: Abschnitte der Szene. Lokale Funktion ohne Internet und ohne KI ───── */
+function aus90(){regie90=false;$('regie90').hidden=true;$('regieTab').classList.remove('activeBtn')}
+function tabRegie90(){
+ tab52(false);$('props').hidden=true;$('objectTab').classList.remove('activeBtn');
+ regie90=true;$('regie90').hidden=false;$('regieTab').classList.add('activeBtn');zeig90()
+}
+/** Gewählter Abschnitt. Ohne gültige Wahl der Abschnitt an der Zeitmarke. */
+function wahl90(){
+ const l=S.regie?.abschnitte;if(!l)return null;
+ return l.find(a=>a.id===regSel90)||R90.bei(S.regie,now53())
+}
+/** Führt eine Änderung am Drehbuch als einen Rückgängig-Schritt aus. Geprüft wird vorher an einer Kopie. */
+function tu90(fn,text){
+ if(vor82)return false;
+ try{fn(structuredClone(S))}catch(e){note(e.message);return false}
+ remember();const r=fn(S);refresh();note(typeof text==='function'?text(r):text);return true
+}
+function zeit90(a){return fmt53(a.start).toFixed(2)+' – '+fmt53(a.ende).toFixed(2)+' s'}
+function zeig90(){
+ if(!regie90)return;
+ const l=S.regie?.abschnitte;$('regLeer90').hidden=!!l;$('regDa90').hidden=!l;if(!l)return;
+ const a=wahl90(),i=l.indexOf(a),letzter=i===l.length-1;regSel90=a.id;
+ const liste=$('regListe90');liste.replaceChildren();
+ l.forEach((x,j)=>{
+  const b=element53('button',x===a?'activeBtn':'');b.setAttribute('role','option');b.setAttribute('aria-selected',x===a);
+  b.append(element53('span','',(j+1)+' · '+x.name),element53('small','',zeit90(x)));
+  b.onclick=()=>{regSel90=x.id;to53(x.start);timeline53();zeig90()};liste.append(b)
+ });
+ const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+ set('regName90',a.name);set('regAbsicht90',a.absicht);set('regText90',a.text);set('regKamera90',a.kamera);set('regUe90',a.uebergang);set('regBlende90',a.blende);
+ const t=now53(),drin=t-a.start>=R90.GRENZEN.kurz-.0005&&a.ende-t>=R90.GRENZEN.kurz-.0005;
+ $('regTeilen90').disabled=!drin||l.length>=R90.GRENZEN.abschnitte;$('regTeilen90').textContent=drin?'Teilen · '+fmt53(t).toFixed(2)+' s':'Teilen';
+ $('regVerbinden90').disabled=letzter;$('regVor90').disabled=i===0;$('regNach90').disabled=letzter;
+ for(const id of ['regUe90','regBlende90','regUeTun90'])$(id).disabled=letzter;
+ $('regBlende90').disabled=letzter||a.uebergang==='none';
+ $('regUeTun90').textContent=letzter?'Letzter Abschnitt: kein Übergang':'Übergang anwenden';
+ const box=$('regEbenen90');box.replaceChildren();
+ $('regEbenenTitel90').textContent=S.items.length?'Ebenen dieses Abschnitts ('+R90.ebenen(S,a.id).length+' von '+S.items.length+')':'Die Szene hat noch keine Ebenen';
+ for(const o of S.items.slice().reverse()){
+  const zeile=document.createElement('label'),haken=document.createElement('input'),anderer=o.abschnitt!=null&&o.abschnitt!==a.id?l.find(x=>x.id===o.abschnitt):null;
+  haken.type='checkbox';haken.checked=o.abschnitt===a.id;
+  haken.onchange=()=>tu90(s=>R90.zuordnen(s,o.id,haken.checked?a.id:null),haken.checked?'Ebene dem Abschnitt zugeordnet':'Zuordnung gelöst');
+  zeile.append(haken,element53('span','',name6(o)));
+  if(anderer)zeile.append(element53('small','',anderer.name));
+  box.append(zeile)
+ }
+}
+/** Zeile „Drehbuch“ der Zeitleiste: Abschnitte als Blöcke, Grenzen zum Ziehen. */
+function zeileBau90(){
+ const l=S.regie?.abschnitte,row=element53('div','track53'+(regie90?' active':'')),label=element53('button','trackLabel','▤  Drehbuch'),lane=element53('div','lane regie90'+(l?'':' leer'));
+ label.onclick=()=>{stop();tabRegie90()};label.title='Drehbuch · Abschnitte der Szene';row.id='zeile90';
+ if(!l){lane.textContent='Kein Drehbuch · Klicken zum Anlegen';lane.onclick=()=>{stop();tabRegie90()};row.append(label,lane);return row}
+ const D=length52(),a0=regie90?wahl90():null;
+ l.forEach((a,j)=>{
+  const b=element53('div','teil90'+(a===a0?' gewaehlt':''),a.name);b.dataset.id=a.id;
+  b.style.left=100*a.start/D+'%';b.style.width=100*(a.ende-a.start)/D+'%';b.title=a.name+' · '+zeit90(a)+(a.absicht?' · '+a.absicht:'');
+  b.onclick=()=>{regSel90=a.id;stop();tabRegie90();to53(a.start);timeline53()};lane.append(b)
+ });
+ l.slice(0,-1).forEach(a=>{
+  const n=element53('i','naht90');n.style.left=100*a.ende/D+'%';n.title='Grenze verschieben · '+fmt53(a.ende)+' s';n.dataset.id=a.id;
+  n.onpointerdown=e=>naht90(e,a.id,lane);lane.append(n)
+ });
+ row.append(label,lane);return row
+}
+/** Zieht die Grenze hinter einem Abschnitt. Rastet wie die übrige Zeitleiste an den Markern ein. */
+function naht90(e,id,lane){
+ if(e.button!==0||trackDrag||vor82)return;
+ e.preventDefault();e.stopPropagation();document.activeElement?.blur();
+ const rect=lane.getBoundingClientRect(),D=length52();let moved=false;trackDrag=e.pointerId;
+ const sec=x=>clamp(Math.round(100*D*(x-rect.left)/rect.width)/100,0,D);
+ const move=ev=>{
+  if(ev.pointerId!==trackDrag)return;
+  if(!moved&&Math.abs(ev.clientX-e.clientX)<3)return;
+  if(!moved){remember();moved=true}
+  const t=R90.grenze(S,id,rast81(sec(ev.clientX),rect.width,ev));
+  // Die Zeile wird beim Ziehen neu aufgebaut: mit der neuen Zeile weiterrechnen.
+  timeline53();zeig90();note('Grenze bei '+fmt53(t).toFixed(2)+' s')
+ };
+ const up=ev=>{if(ev.pointerId!==trackDrag)return;trackDrag=null;window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(moved)refresh()};
+ window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)
+}
+for(const [k,v] of Object.entries(R90.KAMERA))$('regKamera90').append(new Option(v,k));
+for(const [k,v] of Object.entries(R90.UEBERGAENGE))$('regUe90').append(new Option(v,k));
+$('regieTab').onclick=()=>{stop();tabRegie90()};
+$('regNeu90').onclick=()=>tu90(s=>R90.anlegen(s),'Drehbuch angelegt · Zeitmarke setzen und „teilen“ wählen');
+$('regTeilen90').onclick=()=>{const t=now53();tu90(s=>R90.teilen(s,t),a=>{regSel90=a.id;zeig90();timeline53();return 'Abschnitt geteilt bei '+fmt53(a.start).toFixed(2)+' s'})};
+$('regVerbinden90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.verbinden(s,a.id),'Abschnitte verbunden')};
+$('regVor90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.tauschen(s,a.id,-1),'Abschnitt nach vorn geschoben · seine Ebenen sind mitgewandert')};
+$('regNach90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.tauschen(s,a.id,1),'Abschnitt nach hinten geschoben · seine Ebenen sind mitgewandert')};
+$('regWeg90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.loeschen(s,a.id),r=>{regSel90=r?.id??null;zeig90();timeline53();return r?'Abschnitt gelöscht · seine Ebenen sind geblieben':'Drehbuch entfernt · alle Ebenen sind geblieben'})};
+$('regSpielen90').onclick=()=>{const a=wahl90();if(!a)return;pause52();time52(a.start);const e=a.ende;play52();bis90=e;note('Abschnitt „'+a.name+'“ wird abgespielt')};
+for(const [id,feld] of [['regName90','name'],['regAbsicht90','absicht'],['regText90','text'],['regKamera90','kamera'],['regUe90','uebergang'],['regBlende90','blende']])
+ $(id).onchange=e=>{const a=wahl90();if(!a)return;const w=e.target.value;if(!tu90(s=>R90.setzen(s,a.id,feld,w),'Abschnitt geändert'))zeig90()};
+$('regKameraTun90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.kameraAnwenden(s,a.id),'Kamera „'+R90.KAMERA[a.kamera]+'“ für den Abschnitt gesetzt')};
+$('regUeTun90').onclick=()=>{const a=wahl90();if(a)tu90(s=>R90.uebergangAnwenden(s,a.id),r=>'Übergang „'+R90.UEBERGAENGE[r.art]+'“ gesetzt · '+r.geht+' gehende, '+r.kommt+' kommende Ebenen')};
+$('regAuto90').onclick=()=>{let n=0;try{n=R90.zuordnenNachZeit(structuredClone(S))}catch(e){return note(e.message)}if(!n)return note('Keine freie Ebene liegt ganz in einem Abschnitt');tu90(s=>R90.zuordnenNachZeit(s),n+(n===1?' Ebene':' Ebenen')+' zugeordnet')};
+$('regAus90').onclick=()=>{if(!confirm('Drehbuch entfernen? Alle Ebenen bleiben erhalten.'))return;regSel90=null;tu90(s=>R90.entfernen(s),'Drehbuch entfernt · alle Ebenen sind geblieben')};
 
 /* ── Etappe 8.2 · KI-Assistent: Reiter, Vorschlag, Vorschau ───────────────────── */
 const kiKopf82={'Content-Type':'application/json','X-Studio':'6'},kiUuid82=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

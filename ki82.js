@@ -12,9 +12,9 @@
  * Dauer, Hintergrund und Kamera setzen. Damit entsteht eine ganze Szene aus einem Text.
  */
 (function (wurzel, fabrik) {
-  if (typeof module === 'object' && module.exports) module.exports = fabrik(require('./effekte6.js'));
-  else wurzel.KI82 = fabrik(wurzel.Effekte6);
-})(typeof self !== 'undefined' ? self : this, function (E) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrik(require('./effekte6.js'), require('./regie90.js'));
+  else wurzel.KI82 = fabrik(wurzel.Effekte6, wurzel.Regie90);
+})(typeof self !== 'undefined' ? self : this, function (E, R) {
   'use strict';
 
   const GRENZEN = Object.freeze({
@@ -431,6 +431,8 @@
             }
             teile.push(v === alt ? 'Dauer ' + v + ' s' : 'Dauer ' + zeig(alt) + ' → ' + v + ' s');
             neu.seconds = dauer = v;
+            // Etappe 9.0: Das Drehbuch behält seine Aufteilung.
+            if (neu.regie && v !== alt) R.dauer(neu, alt, v);
           } else if (n === 'hintergrund') {
             const m = Object.hasOwn(HINTERGRUND, wert.trim()) ? HINTERGRUND[wert.trim()] : null;
             if (!m) fehler('Szene: „hintergrund“ kennt nur ' + Object.keys(HINTERGRUND).join(', ') + '.');
