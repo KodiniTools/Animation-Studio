@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 6.0** (Repo-Setup, ausgelagerte Beispielvideos, KI-Grundgerüst).
+Stand: **Etappe 6.1** (Animationseffekte und Vorlagen: Kamera, Partikel, Licht, Buchstabeneffekte, Übergänge, Animationsvorlagen).
 
 ## Voraussetzungen
 
@@ -29,6 +29,7 @@ C:\AnimationStudio\
 │  ├─ ki.cjs            KI-Grundgerüst (Claude API)
 │  ├─ studio.html       Oberfläche Videobearbeitung
 │  ├─ szene.html        Oberfläche Szeneneditor
+│  ├─ effekte6.js       Rechenmodul für Effekte und Vorlagen (6.1)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -81,7 +82,7 @@ Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-S
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs` und die ausgelagerten Beispielvideos.
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung).
 
 ## Arbeiten mit Git
 

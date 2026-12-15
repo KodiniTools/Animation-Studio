@@ -1,3 +1,76 @@
+KODINI ANIMATION STUDIO · ETAPPE 6.1 · ANIMATIONSEFFEKTE UND VORLAGEN
+
+Update unter Windows
+1. Aktuelle Szene mit „Szene sichern“ sichern. Eigene Animationsvorlagen
+   gibt es erst ab 6.1, dafür ist nichts zu sichern.
+2. Konsole per Strg+C beenden. Den bisherigen Ordner KodiniStudio sichern.
+3. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neue Datei
+   effekte6.js unbedingt mitkopieren. Ohne sie startet der Szeneneditor nicht.
+4. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 6.1“.
+
+Kamerafahrt in fünf Schritten
+1. Im Szeneneditor rechts den Reiter „Szene“ öffnen. Die Zeitansicht startet.
+2. Bei 0 Sekunden „◆ Setzen“ drücken. Zoom 100 %.
+3. Mit dem Zeitregler auf 4 Sekunden gehen. Zoom 150 und X 200 eintragen.
+   Der zweite Kamerapunkt entsteht automatisch.
+4. Optional „Wackeln“ 5 px für eine Handkamera.
+5. Abspielen und „Szene sichern“.
+Die Kamera hat eine eigene Spur oben in der Zeitleiste. Rauten lassen sich
+ziehen. Je Ebene steuert „Tiefe“ im Reiter „Animation“ die Wirkung:
+100 % folgt der Kamera, 0 % bleibt fest im Bild (z. B. Logo oder Bauchbinde),
+über 100 % bewegt sich stärker (Vordergrund, Parallaxe). Der Hintergrund
+bleibt fest. In der Bearbeitungsansicht (■) wirkt die Kamera nicht.
+
+Partikel
+„Partikel hinzufügen“ links legt eine Partikelebene an. Rechts unter
+„Eigenschaften“ die Vorlage wählen: Funken, Schnee, Konfetti, Glitzer,
+Blasen oder Glut. Anzahl bis 600, Farben, Größe, Tempo, Richtung, Streuung
+und die Fläche einstellen, aus der die Partikel kommen. „Variante“ ergibt
+eine andere, aber wiederholbare Verteilung. Gleiche Zeit zeigt immer
+dasselbe Bild, auch im MP4.
+
+Licht
+Im Reiter „Animation“ unter „Licht“:
+• Glühen (px) mit Glühfarbe. Glühpuls lässt es im Rhythmus (Hz) atmen.
+• „Reflex alle (s)“ lässt einen hellen Streifen über die Ebene laufen.
+  Breite, Winkel und Farbe sind einstellbar. 0 schaltet aus.
+Beides folgt der Form von Text und von PNG mit Transparenz.
+
+Buchstabeneffekte (nur Text)
+Im Reiter „Animation“ unter „Buchstaben“: Schreibmaschine, Einblenden,
+Aufsteigen, Fallen, Zoomen, Drehen oder Welle. Reihenfolge vorwärts,
+rückwärts, von der Mitte oder zufällig. „Versatz“ ist der Abstand zwischen
+zwei Buchstaben, „Dauer“ die Zeit je Buchstabe. Die Welle läuft dauerhaft
+im Rhythmus (Hz), die Höhe steht unter „Wellenhöhe“.
+
+Übergänge und Bilderfolge
+Eintritt und Austritt kennen neu: Wischen in vier Richtungen, Kreis, Uhr
+und Jalousie. Für mehrere Bilder nacheinander im Reiter „Szene“
+„Bilderfolge erstellen …“ wählen, Bilder in der gewünschten Reihenfolge
+anklicken, Standzeit, Übergang und Übergangsdauer festlegen und „Ebenen
+anlegen“ drücken. Die Szene wird bei Bedarf verlängert (höchstens 60 s).
+Strg+Z nimmt die ganze Bilderfolge zurück.
+
+Animationsvorlagen
+Im Reiter „Szene“ unter „Animationsvorlagen“:
+• Ebene auswählen, Vorlage wählen, „Auf Ebene anwenden“. Die Startzeit der
+  Ebene bleibt, Effekte und Keyframes werden ersetzt. Strg+Z hebt es auf.
+• „Ebene als Vorlage“ speichert die Animation der ausgewählten Ebene
+  (Effekte, Licht, Buchstaben, Keyframes, Spurlänge) unter einem Namen.
+• „Exportieren“ und „Importieren“ tauschen eigene Vorlagen als .json-Datei
+  aus, z. B. für einen zweiten PC. Ungültige Einträge werden übersprungen.
+Eigene Vorlagen liegen im Browserprofil (bis 100 Stück). Websitedaten nicht
+löschen oder vorher exportieren.
+
+Hinweise
+• Alte Szenen und .kodini-Dateien öffnen unverändert. Szenen mit neuen
+  Effekten lassen sich in 6.0 nicht mehr importieren.
+• Bei X- oder Y-Kippen (WebGL) entfällt das Glühen. Masken, Buchstaben
+  und Reflex wirken weiter.
+• Viele Partikel, starkes Glühen und Reflexe auf grossen Ebenen kosten
+  Rechenzeit. Ruckelt die Vorschau, wird das MP4 trotzdem sauber.
+
 KODINI ANIMATION STUDIO · ETAPPE 6.0 · REPO UND KI-GRUNDGERÜST
 
 Update unter Windows
