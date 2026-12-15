@@ -35,6 +35,7 @@ Ausschnitt und Einstellungen
   Ausblenden (s)        0 bis 5, bis Szenenende
   Stumm                 Musik bleibt in der Szene, ist aber nicht zu hören
   Entfernen             nimmt die Musik aus der Szene
+• Das ✕ rechts in der Zeile „Musik“ entfernt die Musik ebenfalls.
 • Die Wellenform zeigt Lautstärke und Blenden mit. Stumm erscheint grau.
 • Alle Schritte lassen sich rückgängig machen und wiederholen.
 • Ist das Stück kürzer als die Szene, bleibt der Rest still. Der Reiter

@@ -264,6 +264,7 @@ test('Einbindung 8.0: Szeneneditor, Server und Version', () => {
   assert.match(szene, /T80\.exportAngaben\(S\.audio,d\)/, 'der Export bekommt die Tonangaben');
   assert.match(szene, /id=tonDatei80[^>]*accept="\.mp3,\.wav,\.flac,\.ogg,\.m4a,\.aac"/);
   for (const id of ['ton_start', 'ton_gain', 'ton_ein', 'ton_aus', 'ton_stumm', 'tonWeg80', 'tonLaden80', 'tonStatus80']) assert.ok(szene.includes('id=' + id), id);
+  assert.match(szene, /weg\.id='tonWegZeile80'[^\n]*weg\.onclick=weg80/, 'Entfernen direkt an der Zeile Musik');
   assert.ok(!/OfflineAudioContext|decodeAudioData/.test(szene), 'gemischt und gemessen wird im Server, nicht in der Oberfläche');
   assert.ok(!/createObjectStore\('(ton|musik|audio)/i.test(szene), 'keine Musik im Browserspeicher');
   assert.match(szene, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
