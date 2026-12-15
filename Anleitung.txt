@@ -1,3 +1,157 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.4 · FILME AUS MEHREREN SZENEN, NEUES PROJEKT ERSTELLEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.4“.
+Wichtig: Das Studio muss neu gestartet werden. Der Server liefert die
+neue Datei film94.js aus, kennt die Routen für Filme und die Aufgabe
+„Neues Projekt erstellen“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.3 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.3: ohne Einschränkung möglich. Die Filmdateien unter
+StudioDaten\Filme bleiben liegen und werden von 9.3 nicht beachtet.
+
+Neu in 9.4
+Ein Film reiht mehrere Szenen und Videos mit Übergängen aneinander.
+Jede Szene bleibt eine gewöhnliche Szene von höchstens 60 Sekunden,
+der Film darf bis 30 Minuten lang sein. Das Zusammenstellen und das
+Erstellen des Films arbeiten vollständig lokal, ohne Internet, ohne
+Schlüssel und ohne Guthaben. Mit KI plant „Neues Projekt erstellen“
+einen ganzen Film aus einer Beschreibung.
+
+Film zusammenstellen (lokal, ohne KI)
+Im Szeneneditor oben, neben „Meine Szenen“, öffnet der Knopf „Film“ den
+Dialog.
+• „Neuer Film“ fragt nach dem Namen. Oben wählst du zwischen deinen
+  Filmen, „Umbenennen“ und „Löschen“ stehen daneben. Löschen entfernt
+  nur den Film, nie eine Szene und nie ein Video.
+• „Szene hinzufügen“ nimmt eine Szene aus „Meine Szenen“. „Video
+  hinzufügen“ nimmt ein MP4 aus dem Ordner Videos, zum Beispiel einen
+  fertigen Schnitt oder einen Clip aus dem Visualizer.
+• Jeder Teil zeigt Name, Dauer, Beginn im Film und Zustand. Mit den
+  Pfeilen ordnest du, mit ✕ entfernst du den Teil aus dem Film.
+• Übergang zum nächsten Teil: Harter Schnitt, Überblenden, Über
+  Schwarz, Wischen oder Schieben, Dauer 0,2 bis 2 s. Ein Übergang ist
+  höchstens halb so lang wie der kürzere der beiden Teile. Er überlappt
+  beide Teile, der Film wird um diese Zeit kürzer.
+• Höchstens 24 Teile je Film.
+Jede Änderung wird sofort gespeichert. Ein Film ist eine kleine Datei
+unter StudioDaten\Filme. Sie enthält nur Verweise und Einstellungen.
+
+Film erstellen
+• Bildrate wählen (24, 25, 30 oder 60), dann „Film erstellen“.
+• Szenen ohne aktuelles MP4 exportiert das Studio der Reihe nach selbst,
+  genau wie „MP4 exportieren“. Dazu öffnet es jede dieser Szenen kurz
+  im Editor und kehrt danach zur vorher offenen gesicherten Szene
+  zurück. War vorher keine gesicherte Szene offen, bleibt die zuletzt
+  exportierte Szene offen. Hat die offene Szene ungesicherte
+  Änderungen, bittet das Studio zuerst um „Szene sichern“.
+• Danach verbindet der Server alle Teile mit FFmpeg zu einem MP4 im
+  Ordner Videos: Kodini-Film-….mp4. Der Balken zeigt den Fortschritt.
+• Musik der Szenen bleibt erhalten. Bei einem Übergang blendet auch
+  der Ton über. Teile ohne Ton bleiben still.
+• Bildgrösse des Films ist die des ersten Teils. Andere Teile werden
+  eingepasst, ohne zu verzerren, mit schwarzem Rand.
+• „Abbrechen“ beendet den Vorgang. Bereits exportierte Szenen bleiben
+  erhalten, es bleibt keine halbe Datei zurück.
+• Unter der Liste steht der fertige Film mit „MP4 herunterladen“ und
+  „Im Videoschnitt öffnen“. Im Schnitt lässt er sich wie jedes Video
+  kürzen, vertonen und exportieren. Der zweite Knopf erscheint, wenn
+  der Szeneneditor aus dem Studio heraus geöffnet wurde.
+
+Zustände
+• „MP4 bereit“: Die Szene wurde exportiert und seither nicht geändert.
+• „wird exportiert“ oder „Szene geändert · wird neu exportiert“: Beim
+  nächsten Erstellen exportiert das Studio diese Szene.
+• „MP4 bereit · Szene gelöscht“: Die Szene gibt es nicht mehr, ihr
+  Video ist noch da und wird verwendet.
+• „fehlt“: Weder Szene noch Video sind vorhanden. Den Teil entfernen.
+• Beim fertigen Film steht „aktuell“ oder „seither geändert“. Dann
+  neu erstellen. Wurde nur die Reihenfolge oder ein Übergang geändert,
+  geht das ohne neuen Export der Szenen.
+
+Neues Projekt erstellen (Claude, braucht KI)
+Im Bedienfeld „KI-Regisseur“, Gruppe „Film · mehrere Szenen“. Ins
+Textfeld schreiben, was der Film zeigen soll, dann „Neues Projekt
+erstellen“. Claude plant Titel, höchstens sechs Szenen von je 3 bis 60
+Sekunden, Absicht, Text und Übergang jeder Szene.
+• Stufe Assistent: Claude beschreibt nur, wie es den Film aufbauen
+  würde. Es wird nichts angelegt.
+• Stufe Co-Regisseur: Ein Dialog zeigt den Plan. „Film und Szenen
+  anlegen“ legt den Film und je Szene eine leere Szene mit Dauer und
+  Drehbuch in „Meine Szenen“ an, benannt „Titel · 1 Name“. „Verwerfen“
+  legt nichts an.
+• Stufe Regisseur: Zusätzlich „Anlegen und ausarbeiten“. Claude
+  gestaltet jede Szene wie bei „Regie übernehmen“: Drehbuch mit
+  höchstens vier Abschnitten, Ebenen je Abschnitt, Kamera und
+  Übergänge, Zeiten abstimmen. Der Dialog nennt vorher die Zahl der
+  Anfragen und eine Kostenschätzung.
+Die offene Szene bleibt in jedem Fall unverändert. Danach zeigt der
+Knopf „Film öffnen“ den neuen Film. Erstellt wird er erst mit „Film
+erstellen“. Die Szenen lassen sich vorher wie jede Szene bearbeiten,
+prüfen und verbessern.
+
+Halt und Abbruch
+• Scheitert ein Schritt endgültig, etwa weil das Guthaben aufgebraucht
+  ist, hält das Studio an. Das Erreichte wird als Film „Titel
+  (unvollständig)“ angelegt: fertige Szenen ausgearbeitet, die
+  angefangene mit ihrem Stand, die übrigen leer mit Dauer und Drehbuch.
+• „Abbrechen“ während der Arbeit legt nichts an.
+
+Kosten
+Zusammenstellen und Erstellen kosten nichts. „Neues Projekt erstellen“
+ist eine Anfrage für den Plan. „Anlegen und ausarbeiten“ braucht je
+Szene mindestens 3 und höchstens 6 Anfragen, dazu insgesamt höchstens
+6 Wiederholungen. Bei sechs Szenen sind das höchstens 42 Anfragen. Die
+Kostenangabe im Dialog ist eine Schätzung und nicht gemessen. Die
+Tokens stehen danach im Verlauf.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Nur „Neues Projekt erstellen“ und die übrigen KI-Knöpfe sind gesperrt.
+Der Dialog „Film“ arbeitet vollständig lokal.
+
+Sicherheit und Daten
+Claude liefert den Plan in fester Form. Server und Oberfläche prüfen
+ihn mit denselben Regeln, ein Plan ausserhalb der Grenzen wird ganz
+abgelehnt. Für den Plan geht nur die Beschreibung und die Liste der
+Bildnamen an Claude, kein Inhalt der offenen Szene. Filmdateien
+dürfen nur Dateinamen aus dem Ordner Videos nennen, keine Pfade.
+
+Grenzen
+• Eine einzelne Szene bleibt bei höchstens 60 Sekunden. Länger wird
+  ein Film durch mehrere Szenen.
+• Szenen werden in 1920 × 1080 exportiert, wie bei „MP4 exportieren“.
+• Jeder Export einer Szene erzeugt ein neues MP4. Ältere Exporte im
+  Ordner Videos löscht das Studio nicht. Bei Platzmangel von Hand
+  aufräumen, der Film nennt die verwendeten Dateien.
+• Für Übergänge ist FFmpeg ab Version 4.3 nötig. Mit einer älteren
+  Version gelingt nur der harte Schnitt.
+• Während das Studio Szenen exportiert, wechselt die offene Szene
+  sichtbar. Solange nicht im Editor arbeiten.
+• Die Güte der Pläne von Claude und die tatsächlichen Kosten sind nur
+  mit eigenem Schlüssel prüfbar.
+
+Fünf-Minuten-Probe
+1. Internet trennen oder .env umbenennen, Studio starten. Zwei kurze
+   Szenen anlegen und sichern.
+2. „Film“, „Neuer Film“, beide Szenen hinzufügen. Beim ersten Teil
+   „Wischen“ mit 0,8 s wählen. Die Filmlänge sinkt um 0,8 s.
+3. „Film erstellen“. Zwei Szenen werden exportiert, dann verbindet der
+   Server die Teile. Am Ende steht „aktuell“.
+4. „Im Videoschnitt öffnen“ lädt den Film in den Schnitt. Dort
+   abspielen: Der Übergang ist zu sehen.
+5. Eine der Szenen ändern und sichern. Im Dialog steht „Szene geändert
+   · wird neu exportiert“ und beim Film „seither geändert“.
+6. Mit Schlüssel: Stufe Co-Regisseur, Text „Kurzer Werbefilm für eine
+   Velowerkstatt, drei Szenen“, „Neues Projekt erstellen“, „Film und
+   Szenen anlegen“. In „Meine Szenen“ liegen drei neue Szenen, „Film
+   öffnen“ zeigt den Film.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 9.3 · KI-REGISSEUR: QUALITÄTSPRÜFUNG, LEISTUNGSOPTIMIERUNG, SZENE VERBESSERN
 
 Update unter Windows

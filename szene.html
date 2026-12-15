@@ -96,7 +96,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 @media(max-height:850px){#art{width:min(100%,calc((100vh - 435px)*16/9))}#kfPanel{max-height:calc(100vh - 308px)}.track53{height:30px}}
 @media(max-width:1050px){#art{width:100%}#kfPanel{max-height:none}}
 </style>
-<header><button id=return hidden>← Studio</button><img id=brand width=40 height=40 alt=""><span>Kodini <em>Animation Studio</em></span><span class=grow></span><small id=project55>Ungespeichert</small><small id=auto62 role=status></small><button id=manage55>Meine Szenen</button><button id=versions62btn title="Frühere Stände der aktiven Szene">Versionen</button><button id=theme title="Hell oder dunkel" data-i=sun></button><button id=clear data-i=plus>Neue Szene</button><button id=store title="Speichert die aktive Szene im Browser">Szene sichern</button><button id=save data-i=down>PNG exportieren</button><button id=mp54 class=primary disabled>MP4 exportieren</button></header><style>
+<header><button id=return hidden>← Studio</button><img id=brand width=40 height=40 alt=""><span>Kodini <em>Animation Studio</em></span><span class=grow></span><small id=project55>Ungespeichert</small><small id=auto62 role=status></small><button id=manage55>Meine Szenen</button><button id=film94btn title="Mehrere Szenen mit Übergängen zu einem Film verbinden. Arbeitet ohne Internet und ohne KI">Film</button><button id=versions62btn title="Frühere Stände der aktiven Szene">Versionen</button><button id=theme title="Hell oder dunkel" data-i=sun></button><button id=clear data-i=plus>Neue Szene</button><button id=store title="Speichert die aktive Szene im Browser">Szene sichern</button><button id=save data-i=down>PNG exportieren</button><button id=mp54 class=primary disabled>MP4 exportieren</button></header><style>
 #projects55{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(920px,94vw);max-height:88vh;font:14px Supreme,sans-serif}
 #projects55::backdrop{background:#020915bf}
 #projects55 .row{flex-wrap:wrap}
@@ -130,6 +130,15 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 @media(max-width:700px){.list62 article{grid-template-columns:1fr}}
 #movie54{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(430px,90vw);padding:22px;font:14px Supreme,sans-serif}
 #movie54::backdrop{background:#020915b8}
+#film94,#filmFrage94{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(860px,94vw);max-height:90vh;font:14px Supreme,sans-serif}
+#filmFrage94{width:min(620px,94vw);padding:22px}#film94::backdrop,#filmFrage94::backdrop{background:#020915b8}
+#film94 .row{flex-wrap:wrap}#film94 progress{width:100%;accent-color:#44cec4;height:10px}#film94 a{color:var(--gold)}#film94 select{min-width:0;max-width:100%}#film94 #filmFps94{width:auto;flex:none}
+#filmTeile94{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+#filmTeile94 li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+#filmTeile94 img,#filmTeile94 .ohne94{width:96px;height:54px;border-radius:6px;object-fit:cover;background:#0006;display:grid;place-items:center;font-size:12px;color:var(--mut,#9fb3c8)}
+#filmTeile94 b{overflow-wrap:anywhere}#filmTeile94 small{display:block}#filmTeile94 .row{flex-wrap:nowrap;gap:4px}#filmTeile94 .row button{padding:5px 9px}
+#filmTeile94 .ueber94{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:6px}#filmTeile94 .ueber94 input{width:76px}#filmTeile94 .ueber94 select{width:auto}
+#filmTeile94 .fehlt94,#filmMsg94{color:var(--gold)}#filmFragePlan94{margin:0 0 10px;padding-left:20px;line-height:1.5;max-height:42vh;overflow:auto}#filmFrage94 .row{flex-wrap:wrap}#filmFrage94 .row button{flex:1}
 #movie54 progress{width:100%;accent-color:#44cec4;height:10px}
 #msg54{overflow-wrap:anywhere;line-height:1.5}
 #movie54 a{color:var(--gold)}
@@ -160,6 +169,31 @@ header #save,header #mp54{white-space:nowrap}
 <div class=row><button id=exit54>Schliessen</button><button class=primary id=go54>Export starten</button></div>
 </dialog>
 
+<dialog id=film94 aria-labelledby=filmTitel94>
+<div class=row><em class=grow id=filmTitel94>Film · mehrere Szenen verbinden</em><button id=filmZu94>Schliessen</button></div>
+<p><small>Ein Film reiht Szenen aus „Meine Szenen“ und Videos aneinander. Jede Szene bleibt höchstens 60 s lang, der Film darf bis 30 Minuten dauern. Gespeichert als Datei in StudioDaten/Filme · ohne Internet und ohne KI.</small></p>
+<div class=row><select id=filmWahl94 aria-label="Film wählen" class=grow></select><button id=filmNeu94 class=primary>Neuer Film</button><button id=filmName94>Umbenennen</button><button id=filmWeg94>Löschen</button></div>
+<p id=filmLeer94 hidden>Noch kein Film. Mit „Neuer Film“ beginnen oder im Bedienfeld „KI-Regisseur“ mit „Neues Projekt erstellen“ einen Film planen lassen.</p>
+<div id=filmDa94 hidden>
+<ol id=filmTeile94 aria-label="Teile des Films"></ol>
+<p id=filmKeine94 hidden><small>Der Film hat noch keine Teile.</small></p>
+<div class=row><select id=filmSzene94 aria-label="Szene aus „Meine Szenen“" class=grow></select><button id=filmPlus94>Szene hinzufügen</button></div>
+<div class=row style="margin-top:8px"><select id=filmVideo94 aria-label="Video aus dem Ordner Videos" class=grow></select><button id=filmVideoPlus94 title="Zum Beispiel ein Export aus dem Audio Visualizer oder ein eigener Clip">Video hinzufügen</button></div>
+<p id=filmInfo94 role=status style="margin:12px 0 6px"></p>
+<div id=filmFertig94 hidden><p style="margin:0 0 8px"><small id=filmStand94></small></p><div class=row><a id=filmLink94 download>MP4 herunterladen</a><button id=filmOeffnen94 title="Öffnet den fertigen Film im Videoschnitt des Studios: kürzen, Musik und Sprache, Endexport">Im Videoschnitt öffnen</button></div></div>
+</div>
+<progress id=filmBar94 value=0 max=1 hidden></progress>
+<p id=filmMsg94 role=status></p>
+<div class=row><select id=filmFps94 aria-label="Bildrate des Films"><option>24</option><option>25</option><option selected>30</option><option>60</option></select><span>fps</span><span class=grow></span><button id=filmStopp94 hidden>Abbrechen</button><button id=filmBau94 class=primary disabled>Film erstellen</button></div>
+</dialog>
+<dialog id=filmFrage94 aria-labelledby=filmFrageTitel94>
+<p><em id=filmFrageTitel94>Neues Projekt</em></p>
+<p id=filmFrageInfo94></p>
+<ol id=filmFragePlan94></ol>
+<p id=filmFrageKosten94></p>
+<p><small>Die offene Szene bleibt unverändert. Angelegt wird erst nach deiner Wahl. Das Ausarbeiten lässt sich jederzeit abbrechen, dann wird nichts angelegt.</small></p>
+<div class=row><button id=filmFrageAus94 class=primary>Anlegen und ausarbeiten</button><button id=filmFrageAn94>Nur anlegen</button><button id=filmFrageLassen94>Verwerfen</button></div>
+</dialog>
 <dialog id=regFrage92 aria-labelledby=regFrageTitel92 style="background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(520px,92vw);padding:22px;font:14px Supreme,sans-serif">
 <p><em id=regFrageTitel92>Regie übernehmen</em></p>
 <p id=regZiel92></p>
@@ -215,6 +249,9 @@ header #save,header #mp54{white-space:nowrap}
 <div class=cat>Regie · ganzer Entwurf</div>
 <button id=regRegie92 class=primary>Regie übernehmen</button>
 <button id=regEntwurf92 hidden title="Öffnet den zuletzt erstellten Entwurf. Die offene Szene vorher sichern">Entwurf öffnen</button>
+<div class=cat>Film · mehrere Szenen</div>
+<button id=regProjekt94>Neues Projekt erstellen</button>
+<button id=regFilm94 hidden title="Öffnet den zuletzt geplanten Film: Szenen ordnen, Übergänge wählen, Film erstellen">Film öffnen</button>
 <div class=cat>Prüfen · Verbessern</div>
 <div class=plan91><button id=pruefQ93 title="Prüft die Szene nach festen Regeln auf diesem Rechner, ohne KI: Text ausserhalb des Bildes, zu kleine Schrift, zu kurze Lesezeit, Ebenen ohne Wirkung, leere Abschnitte, harte Sprünge">Qualitätsprüfung</button><button id=pruefL93 title="Misst auf diesem Rechner, ohne KI: Teilchen, sehr grosse Bilder, gleichzeitige Masken und Lichteffekte, geschätzte Exportzeit">Leistungsoptimierung</button><button id=regBesser93>Szene verbessern</button></div>
 <small id=kenn93 role=status hidden></small>
@@ -287,6 +324,7 @@ header #save,header #mp54{white-space:nowrap}
 <input id=tonDatei80 type=file accept=".mp3,.wav,.flac,.ogg,.m4a,.aac" hidden><input id=files type=file multiple accept=".png,.jpg,.jpeg,.webp,.svg" hidden><input id=fontFile type=file accept=".ttf,.woff,.woff2,.otf" hidden>
 <script src=/effekte6.js></script>
 <script src=/ton80.js></script>
+<script src=/film94.js></script>
 <script src=/regie90.js></script>
 <script src=/ki82.js></script>
 <script src=/pruef93.js></script>
@@ -300,6 +338,8 @@ const R90=window.Regie90;
 if(!R90&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'regie90.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('regie90.js fehlt')}
 const K82=window.KI82;
 const P93=window.Pruef93;
+const F94=window.Film94;
+if(!F94&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'film94.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('film94.js fehlt')}
 if(!P93&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'pruef93.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('pruef93.js fehlt')}
 if(!K82&&E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'ki82.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('ki82.js fehlt')}
 if(!E){document.body.prepend(Object.assign(document.createElement('p'),{textContent:'effekte6.js fehlt. Alle Dateien aus dem ZIP kopieren, Studio neu starten und Strg+F5 drücken.',style:'color:#ff897d;padding:12px'}));throw Error('effekte6.js fehlt')}
@@ -353,7 +393,7 @@ const rad=Math.PI/180;
 let clock=null,activeTab=false,pathMode=null,loop52=false,scene6=false;
 // Etappe 9.0 · Drehbuch: offener Reiter, gewählter Abschnitt, Ende von „Abschnitt abspielen“
 let regie90=false,regSel90=null,bis90=null;
-let liste93=[],kenn93='';let ki82=false,vor82=null,kiVor82=null,kiLauf82=null,kiMarke82=0,kiSid82=null,kiListe82=[],kiStand82=null,kiUhr82=0;const kiSumme82={n:0,ein:0,aus:0,usd:0,offen:false};
+let liste93=[],kenn93='',projekt94=null;let ki82=false,vor82=null,kiVor82=null,kiLauf82=null,kiMarke82=0,kiSid82=null,kiListe82=[],kiStand82=null,kiUhr82=0;const kiSumme82={n:0,ein:0,aus:0,usd:0,offen:false};
 const fmt53=n=>+n.toFixed(3),start53=o=>Math.min(length52()-.01,Math.max(0,fx(o).delay)),end53=o=>Math.min(length52(),Math.max(start53(o)+.01,o.end53??length52()));
 const keys53=o=>o.keys||[],position53=(o,k)=>start53(o)+(end53(o)-start53(o))*k.u;
 const now53=()=>clock??0;
@@ -2070,6 +2110,7 @@ function control82(){
  $('regRegie92').disabled=zu||stufe91!=='regisseur';$('regRegie92').title=stufe91==='regisseur'?'Claude plant das Drehbuch (falls keines da ist), setzt jeden Abschnitt um und stimmt die Zeiten ab. Das Ergebnis entsteht als eigene Szene':'Dafür oben die Stufe „Regisseur“ wählen';
  $('pruefQ93').disabled=$('pruefL93').disabled=lauf||!!vor82;$('regBesser93').disabled=zu||!S.items.length;$('regBesser93').title=stufe91==='assistent'?'Claude beurteilt die Szene und nennt höchstens zehn Hinweise. An der Szene ändert sich nichts':'Claude beurteilt die Szene und macht höchstens zehn Vorschläge. Jeder lässt sich einzeln ansehen und übernehmen';zeig93();
  $('regEntwurf92').hidden=!entwurf92;$('regEntwurf92').disabled=lauf||!!vor82;
+ $('regProjekt94').disabled=zu;$('regProjekt94').title=stufe91==='assistent'?'Claude beschreibt einen Film aus mehreren Szenen. Es wird nichts angelegt':stufe91==='co'?'Claude plant einen Film aus mehreren Szenen. Nach deiner Zustimmung legt das Studio Film und Szenen an':'Claude plant einen Film aus mehreren Szenen und arbeitet auf Wunsch jede Szene aus. Vorher siehst du Plan, Zahl der Anfragen und Kostenschätzung';$('regFilm94').hidden=!projekt94;$('regFilm94').disabled=lauf||!!vor82;
  $('kiAnim82').title=o?'Effekte, Keyframes oder eine Vorlage für die gewählte Ebene':wahl?'Effekte, Keyframes oder Vorlagen für die Ebenen des Abschnitts «'+wahl.name+'»':'Effekte, Keyframes oder eine Vorlage. Ohne Auswahl für die ganze Szene, mit gewählter Ebene oder gewähltem Abschnitt (Reiter „Drehbuch“) nur dafür';
  $('kiEbene82').disabled=zu||!o;$('kiEbene82').title=o?'Die Anweisung gilt nur für die gewählte Ebene':'Zuerst eine Ebene auswählen';
  $('kiTest82').disabled=lauf||!kiStand82?.bereit;$('kiLeeren82').disabled=lauf||!kiListe82.length;
@@ -2321,23 +2362,23 @@ async function sichere92(szene,wseq,name){
  await transact55((c,table,tx)=>{c.items=c.items.filter(x=>x.id!==item.id);c.items.unshift(item);table.put(data,item.id);saved62(tx,item,zerlegt,medien);return true});
  return item
 }
-async function regie92(){
- if(kiLauf82||vor82||!kiStand82?.bereit||stufe91!=='regisseur')return;
- const auftrag=$('kiText82').value.trim(),name=('Entwurf · '+(current55?.name||'Neue Szene')).slice(0,80);
- if(!S.regie&&!auftrag){note('Zuerst beschreiben, was der Entwurf zeigen soll');$('kiText82').focus();return}
- let plan;try{plan=K82.regiePlan(S,kiStand82.modell)}catch(e){note(e.message);return}
- if(!await frage92(plan,name)||kiLauf82||vor82)return;
- const marke=kiMarke82,lauf=kiLauf82=new AbortController(),G=K82.REGIE_GRENZEN;
- // W ist die Arbeitskopie. Die offene Szene S wird in diesem Ablauf nie geschrieben.
- let W=structuredClone(S),wseq=seq,anfragen=0,wieder=0,nr=0,gesamt=plan.schritte.length,fertig=0,gespeichert=null;
- W.id=0;
+/**
+ * Kern von „Regie übernehmen“: arbeitet einen Entwurf auf der Arbeitskopie o.W aus. Die offene Szene S wird nie geschrieben.
+ * o: { W, wseq, auftrag, lauf, hoechstens, gesamt, z:{anfragen,wieder}, fertig, kopf(nr,gesamt), vor, schluss, abschnitte?, wiederholungen? }
+ * o.W, o.wseq, o.fertig und o.z tragen jederzeit den erreichten Stand, auch wenn der Ablauf mit einem Fehler endet.
+ * Seit 9.4 auch für die Szenen eines geplanten Films.
+ */
+async function ablauf92(o){
+ const G=K82.REGIE_GRENZEN,auftrag=o.auftrag,lauf=o.lauf,z=o.z,max=o.abschnitte??G.abschnitte,wiederMax=o.wiederholungen??G.wiederholungen;
+ let nr=0,gesamt=o.gesamt;
  const halt=text=>Object.assign(Error(text),{halt:true});
- const info=()=>({...info82(),gewaehlt:0}),opt=()=>({...opt82(null),seq:wseq});
+ const info=()=>({...info82(),gewaehlt:0}),opt=()=>({...opt82(null),seq:o.wseq});
  const gueltig=(sz,q)=>{try{inspect56({scene:sz,seq:q,fonts:customFonts,images:assets.slice(4)})}catch(e){throw new K82.KiRegelFehler(e.message)}};
- const schritt=titel=>{nr++;warte82(true,'Regie · Schritt '+nr+' von '+gesamt+' · '+titel+' ·');control82()};
+ const schritt=titel=>{nr++;warte82(true,o.kopf(nr,gesamt)+titel+' ·');control82()};
+ const notiz=text=>eintrag82('notiz',o.vor+'Schritt '+nr+': '+text);
  async function sende(url,body,feld){
-  if(anfragen>=plan.hoechstens)throw halt('Die Obergrenze von '+plan.hoechstens+' Anfragen ist erreicht.');
-  anfragen++;
+  if(z.anfragen>=o.hoechstens)throw halt('Die Obergrenze von '+o.hoechstens+' Anfragen ist erreicht.');
+  z.anfragen++;
   let r;
   try{r=await fetch(url,{method:'POST',headers:kiKopf82,body:JSON.stringify(body),signal:lauf.signal})}
   catch(e){if(e.name==='AbortError')throw e;throw halt('Studio-Server nicht erreichbar. Läuft Start.cmd noch?')}
@@ -2357,55 +2398,67 @@ async function regie92(){
    let grund;
    try{return wende(await frag(anweisung))}
    catch(e){if(!(e instanceof K82.KiRegelFehler))throw e;grund=e.message}
-   if(versuch||wieder>=G.wiederholungen)throw halt(titel+' ist '+(versuch?'auch im zweiten Versuch ':'')+'gescheitert: '+grund);
-   wieder++;eintrag82('notiz',titel+': vom Studio abgelehnt ('+grund+'). Der Schritt wird einmal wiederholt.');
+   if(versuch||z.wieder>=wiederMax)throw halt(titel+' ist '+(versuch?'auch im zweiten Versuch ':'')+'gescheitert: '+grund);
+   z.wieder++;eintrag82('notiz',o.vor+titel+': vom Studio abgelehnt ('+grund+'). Der Schritt wird einmal wiederholt.');
    anweisung=K82.regieNochmal(auftrag,grund)
   }
  }
- let fehler='',abbruch=false;
+ if(!o.W.regie){
+  schritt('Drehbuch planen');
+  const r=await mit('Drehbuch planen',a=>sende('/ki/regie',{aufgabe:'storyboard',stufe:'regisseur',anweisung:(a+'\n\nPlane höchstens '+max+' Abschnitte.').trim().slice(0,K82.GRENZEN.anweisung),szene:K82.beschreibe(o.W,info()),verlauf:[]},'abschnitte'),d=>{
+   if(d.abschnitte.length>max)throw new K82.KiRegelFehler('Das Drehbuch hat '+d.abschnitte.length+' Abschnitte, erlaubt sind höchstens '+max+'.');
+   const x=K82.wendeRegieAn(o.W,'storyboard',d.abschnitte,{seq:o.wseq});gueltig(x.szene,o.wseq);return x
+  });
+  o.W=r.szene;notiz(r.zeilen[0]+' · '+o.W.regie.abschnitte.map(a=>'«'+a.name+'»').join(', '));
+  gesamt=o.W.regie.abschnitte.length+4
+ }
+ for(const a of o.W.regie.abschnitte.map(x=>x.id)){
+  const ab=o.W.regie.abschnitte.find(x=>x.id===a),titel='Abschnitt «'+ab.name+'» umsetzen';
+  schritt(titel);
+  const r=await mit(titel,anw=>sende('/ki/szene',{art:'abschnitt',stufe:'regisseur',abschnitt:a,anweisung:anw,szene:K82.beschreibe(o.W,info()),verlauf:[]},'aenderungen'),d=>{
+   if(!d.aenderungen.length)return null;
+   const x=K82.wendeAn(o.W,d.aenderungen,{...opt(),nurAbschnitt:a});gueltig(x.szene,x.seq);return x
+  });
+  if(r){o.W=r.szene;o.wseq=r.seq}
+  o.fertig++;notiz(titel+' · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'keine Ebenen nötig'))
+ }
+ schritt('Kamera und Übergänge setzen');
+ try{const r=K82.regieLokal(o.W);gueltig(r.szene,o.wseq);o.W=r.szene;notiz(r.zeilen.join(' · ')+' (ohne KI)')}
+ catch(e){if(!(e instanceof K82.KiRegelFehler))throw e;notiz('Kamera und Übergänge nicht gesetzt ('+e.message+'). Im Reiter „Drehbuch“ von Hand anwenden.')}
+ if(o.W.items.length){
+  schritt('Zeiten abstimmen');
+  const r=await mit('Zeiten abstimmen',anw=>sende('/ki/szene',{art:'abstimmen',stufe:'regisseur',anweisung:anw,szene:K82.beschreibe(o.W,info()),verlauf:[]},'aenderungen'),d=>{
+   if(!d.aenderungen.length)return null;
+   const x=K82.wendeAn(o.W,d.aenderungen,{...opt(),nurZeit:true});gueltig(x.szene,x.seq);return x
+  });
+  if(r){o.W=r.szene;o.wseq=r.seq}
+  notiz('Zeiten abstimmen · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'nichts zu ändern'))
+ }else nr++;
+ schritt(o.schluss);
+ gueltig(o.W,o.wseq)
+}
+async function regie92(){
+ if(kiLauf82||vor82||!kiStand82?.bereit||stufe91!=='regisseur')return;
+ const auftrag=$('kiText82').value.trim(),name=('Entwurf · '+(current55?.name||'Neue Szene')).slice(0,80);
+ if(!S.regie&&!auftrag){note('Zuerst beschreiben, was der Entwurf zeigen soll');$('kiText82').focus();return}
+ let plan;try{plan=K82.regiePlan(S,kiStand82.modell)}catch(e){note(e.message);return}
+ if(!await frage92(plan,name)||kiLauf82||vor82)return;
+ const marke=kiMarke82,lauf=kiLauf82=new AbortController();
+ // o.W ist die Arbeitskopie. Die offene Szene S wird in diesem Ablauf nie geschrieben.
+ const o={W:structuredClone(S),wseq:seq,auftrag,lauf,hoechstens:plan.hoechstens,gesamt:plan.schritte.length,z:{anfragen:0,wieder:0},fertig:0,kopf:(nr,gesamt)=>'Regie · Schritt '+nr+' von '+gesamt+' · ',vor:'',schluss:'Entwurf prüfen und speichern'};
+ o.W.id=0;
+ let fehler='',abbruch=false,gespeichert=null;
  try{
   eintrag82('du','Regie übernehmen'+(auftrag?' · '+auftrag:''));$('kiText82').value='';
   if(kiVor82){kiVor82=null;eintrag82('notiz','Vorschlag verworfen')}
-  if(!W.regie){
-   schritt('Drehbuch planen');
-   const r=await mit('Drehbuch planen',a=>sende('/ki/regie',{aufgabe:'storyboard',stufe:'regisseur',anweisung:(a+'\n\nPlane höchstens '+G.abschnitte+' Abschnitte.').trim().slice(0,K82.GRENZEN.anweisung),szene:K82.beschreibe(W,info()),verlauf:[]},'abschnitte'),d=>{
-    if(d.abschnitte.length>G.abschnitte)throw new K82.KiRegelFehler('Das Drehbuch hat '+d.abschnitte.length+' Abschnitte, erlaubt sind höchstens '+G.abschnitte+'.');
-    const x=K82.wendeRegieAn(W,'storyboard',d.abschnitte,{seq:wseq});gueltig(x.szene,wseq);return x
-   });
-   W=r.szene;eintrag82('notiz','Schritt '+nr+': '+r.zeilen[0]+' · '+W.regie.abschnitte.map(a=>'«'+a.name+'»').join(', '));
-   gesamt=W.regie.abschnitte.length+4
-  }
-  for(const a of W.regie.abschnitte.map(x=>x.id)){
-   const ab=W.regie.abschnitte.find(x=>x.id===a),titel='Abschnitt «'+ab.name+'» umsetzen';
-   schritt(titel);
-   const r=await mit(titel,anw=>sende('/ki/szene',{art:'abschnitt',stufe:'regisseur',abschnitt:a,anweisung:anw,szene:K82.beschreibe(W,info()),verlauf:[]},'aenderungen'),d=>{
-    if(!d.aenderungen.length)return null;
-    const x=K82.wendeAn(W,d.aenderungen,{...opt(),nurAbschnitt:a});gueltig(x.szene,x.seq);return x
-   });
-   if(r){W=r.szene;wseq=r.seq}
-   fertig++;eintrag82('notiz','Schritt '+nr+': '+titel+' · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'keine Ebenen nötig'))
-  }
-  schritt('Kamera und Übergänge setzen');
-  try{const r=K82.regieLokal(W);gueltig(r.szene,wseq);W=r.szene;eintrag82('notiz','Schritt '+nr+': '+r.zeilen.join(' · ')+' (ohne KI)')}
-  catch(e){if(!(e instanceof K82.KiRegelFehler))throw e;eintrag82('notiz','Schritt '+nr+': Kamera und Übergänge nicht gesetzt ('+e.message+'). Im Reiter „Drehbuch“ von Hand anwenden.')}
-  if(W.items.length){
-   schritt('Zeiten abstimmen');
-   const r=await mit('Zeiten abstimmen',anw=>sende('/ki/szene',{art:'abstimmen',stufe:'regisseur',anweisung:anw,szene:K82.beschreibe(W,info()),verlauf:[]},'aenderungen'),d=>{
-    if(!d.aenderungen.length)return null;
-    const x=K82.wendeAn(W,d.aenderungen,{...opt(),nurZeit:true});gueltig(x.szene,x.seq);return x
-   });
-   if(r){W=r.szene;wseq=r.seq}
-   eintrag82('notiz','Schritt '+nr+': Zeiten abstimmen · '+(r?r.zeilen.length+(r.zeilen.length===1?' Änderung':' Änderungen'):'nichts zu ändern'))
-  }else nr++;
-  schritt('Entwurf prüfen und speichern');
-  gueltig(W,wseq);gespeichert=await sichere92(W,wseq,name)
+  await ablauf92(o);gespeichert=await sichere92(o.W,o.wseq,name)
  }catch(e){
   if(e.name==='AbortError')abbruch=true;else fehler=e.message||String(e);
   // Nach einem Fehler bleibt das Erreichte als unvollständiger Entwurf erhalten. Ein Abbruch speichert nichts.
-  if(!abbruch&&fertig>0&&marke===kiMarke82){try{inspect56({scene:W,seq:wseq,fonts:customFonts,images:assets.slice(4)});gespeichert=await sichere92(W,wseq,(name+' (unvollständig)').slice(0,80))}catch(x){console.error('Entwurf',x)}}
+  if(!abbruch&&o.fertig>0&&marke===kiMarke82){try{inspect56({scene:o.W,seq:o.wseq,fonts:customFonts,images:assets.slice(4)});gespeichert=await sichere92(o.W,o.wseq,(name+' (unvollständig)').slice(0,80))}catch(x){console.error('Entwurf',x)}}
  }finally{if(kiLauf82===lauf)kiLauf82=null;warte82(false)}
  if(marke!==kiMarke82){control82();return}
- const zahl=anfragen+(anfragen===1?' Anfrage':' Anfragen');
+ const W=o.W,anfragen=o.z.anfragen,zahl=anfragen+(anfragen===1?' Anfrage':' Anfragen');
  if(abbruch)eintrag82('notiz','Auftrag abgebrochen nach '+zahl+'. Die offene Szene ist unverändert, es wurde kein Entwurf gespeichert.');
  else if(fehler)eintrag82('fehler','Auftrag angehalten: '+fehler+' Die offene Szene ist unverändert.'+(gespeichert?' Das bisher Erreichte liegt als «'+gespeichert.name+'» in „Meine Szenen“.':''));
  if(gespeichert){
@@ -2421,6 +2474,271 @@ $('regIdeen91').onclick=()=>frage82('ideen');$('regStory91').onclick=()=>frage82
 try{const m=JSON.parse(localStorage.getItem(merk91)||'null');if(m&&K82.STUFEN_AKTIV.includes(m.stufe))stufe91=m.stufe;auf91(!!m?.offen)}catch{auf91(false)}
 if(ki82)status82(); // Der Zustand der KI wird erst abgefragt, wenn das Bedienfeld offen ist.
 $('kiSenden82').onclick=()=>frage82('frei');$('kiAnalyse82').onclick=()=>frage82('analyse');$('kiEbene82').onclick=()=>frage82('ebene');$('kiAnim82').onclick=()=>frage82('animation');
+/* ── Etappe 9.4 · Film: mehrere Szenen zu einem MP4 verbinden. Lokale Funktion ohne Internet und ohne KI ──
+   Der Film ist eine Datei im Studio-Server (StudioDaten/Filme). Das Verbinden rechnet der Server mit FFmpeg.
+   Die Oberfläche stellt zusammen und exportiert Szenen, deren MP4 fehlt oder veraltet ist. */
+const dlg94=$('film94');
+let film94=null,filme94=[],katalog94=[],videos94=[],lauf94=null;
+async function api94(pfad,method='GET',body){
+ let r;
+ try{r=await fetch('/film94/'+pfad,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined})}
+ catch{throw Error('Studio-Server nicht erreichbar. Läuft Start.cmd noch?')}
+ if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Studio-Server neu starten (Etappe 9.4).');
+ const j=await r.json();if(!r.ok)throw Error(j.error||'Film: Anfrage fehlgeschlagen.');return j
+}
+const sag94=text=>{$('filmMsg94').textContent=text};
+/** Lädt Filme, „Meine Szenen“ und die Liste der Videos neu und zeigt den Film mit der Kennung id (sonst den zuletzt geänderten). */
+async function lade94(id=film94?.id){
+ filme94=await api94('liste');
+ katalog94=(await read55('catalog55').catch(()=>null))?.items||[];
+ videos94=await fetch('/videos').then(r=>r.json()).catch(()=>[]);
+ const ziel=filme94.find(f=>f.id===id)||filme94[0];
+ film94=ziel?await api94('film/'+ziel.id):null;
+ zeig94()
+}
+/** Führt eine Änderung am Film aus und speichert sie sofort als Datei. Geprüft wird vorher an einer Kopie. */
+async function tu94(fn){
+ if(lauf94||!film94)return;
+ try{const k=structuredClone(film94);await fn(k);film94=await api94('film/'+k.id,'PUT',k);sag94('')}
+ catch(e){sag94(e.message)}
+ zeig94()
+}
+function zeig94(){
+ const el=(tag,props,...kinder)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kinder);return n};
+ const zu=!!lauf94,w=$('filmWahl94');
+ w.replaceChildren(...filme94.map(f=>el('option',{value:f.id,textContent:f.name})));
+ if(film94){if(!filme94.some(f=>f.id===film94.id))w.prepend(el('option',{value:film94.id,textContent:film94.name}));w.value=film94.id;w.selectedOptions[0].textContent=film94.name}
+ else w.append(el('option',{textContent:'Noch kein Film'}));
+ w.disabled=zu||!film94;$('filmNeu94').disabled=zu;
+ for(const id of ['filmName94','filmWeg94','filmPlus94','filmVideoPlus94','filmSzene94','filmVideo94','filmFps94'])$(id).disabled=zu||!film94;
+ $('filmDa94').hidden=!film94;$('filmLeer94').hidden=!!film94;
+ $('filmStopp94').hidden=!zu;$('filmZu94').disabled=zu;$('filmBar94').hidden=!zu;
+ if(!film94){$('filmBau94').disabled=true;$('filmFertig94').hidden=true;return}
+ const fps=+$('filmFps94').value,l=film94.teile,stand=l.map(t=>F94.zustand(t,katalog94,videos94)),b=F94.blenden(film94),start=F94.zeiten(film94);
+ $('filmTeile94').replaceChildren(...l.map((t,i)=>{
+  const k=katalog94.find(x=>x.id===t.szene),letzter=i===l.length-1;
+  const text={bereit:t.szene&&k?'MP4 bereit':t.szene?'MP4 bereit · Szene gelöscht':'Video',export:t.video?'Szene geändert · wird neu exportiert':'wird beim Erstellen exportiert',fehlt:t.szene?'Szene und MP4 fehlen':'Video fehlt'}[stand[i]];
+  const bild=k?.preview?el('img',{src:k.preview,alt:'',width:96,height:54}):el('span',{className:'ohne94',textContent:t.szene?'Szene':'Video'});
+  const kopf=el('div',{},el('b',{textContent:(i+1)+' · '+t.name}),el('small',{className:stand[i]==='fehlt'?'fehlt94':'',textContent:' '+F94.dauerText(t.dauer)+' · ab '+F94.dauerText(start[i])+' · '+text}));
+  const knopf=(zeichen,titel,fn,aus)=>el('button',{textContent:zeichen,title:titel,ariaLabel:titel+': '+t.name,disabled:zu||aus,onclick:fn});
+  const rechts=el('div',{className:'row'},knopf('↑','Früher',()=>tu94(f=>F94.verschieben(f,t.id,-1)),i===0),knopf('↓','Später',()=>tu94(f=>F94.verschieben(f,t.id,1)),letzter),knopf('✕','Aus dem Film nehmen',()=>tu94(f=>F94.entfernen(f,t.id))));
+  const li=el('li',{},bild,kopf,rechts);
+  if(!letzter){
+   const art=el('select',{ariaLabel:'Übergang nach '+t.name,disabled:zu,onchange:e=>tu94(f=>F94.setzen(f,t.id,'uebergang',e.target.value))},...Object.entries(F94.UEBERGAENGE).map(([w,n])=>el('option',{value:w,textContent:n})));
+   art.value=t.uebergang;
+   const dauer=el('input',{type:'number',min:F94.GRENZEN.blendeMin,max:F94.GRENZEN.blendeMax,step:.1,value:t.blende,ariaLabel:'Dauer des Übergangs nach '+t.name+' in Sekunden',disabled:zu,hidden:t.uebergang==='none',onchange:e=>tu94(f=>F94.setzen(f,t.id,'blende',e.target.value))});
+   li.append(el('div',{className:'ueber94'},el('small',{textContent:'Übergang zum nächsten Teil'}),art,dauer,el('small',{textContent:t.uebergang==='none'?'':'s'+(b[i]<t.blende?' · wirksam '+b[i]+' s (höchstens die halbe Länge des kürzeren Teils)':'')})))
+  }
+  return li}));
+ $('filmKeine94').hidden=!!l.length;
+ const drin=new Set(l.map(t=>t.szene)),sz=$('filmSzene94'),vi=$('filmVideo94'),gewaehlt=[sz.value,vi.value];
+ sz.replaceChildren(...katalog94.map(k=>el('option',{value:k.id,textContent:k.name+' · '+k.duration+' s'+(drin.has(k.id)?' · schon im Film':'')})));
+ if(!katalog94.length)sz.append(el('option',{value:'',textContent:'Noch keine Szene gesichert'}));else if(katalog94.some(k=>k.id===gewaehlt[0]))sz.value=gewaehlt[0];
+ const frei=videos94.filter(v=>/\.mp4$/i.test(v));
+ vi.replaceChildren(...frei.map(v=>el('option',{value:v,textContent:v})));
+ if(!frei.length)vi.append(el('option',{value:'',textContent:'Kein MP4 im Ordner Videos'}));else if(frei.includes(gewaehlt[1]))vi.value=gewaehlt[1];
+ $('filmPlus94').disabled=zu||!katalog94.length;$('filmVideoPlus94').disabled=zu||!frei.length;
+ const offen=stand.filter(x=>x==='export').length,fehlt=stand.filter(x=>x==='fehlt').length,a=film94.ausgabe,aktuell=a&&videos94.includes(a.datei)&&a.abdruck===F94.abdruck(film94,fps)&&!offen;
+ $('filmInfo94').textContent=l.length?l.length+(l.length===1?' Teil':' Teile')+' · Film '+F94.dauerText(F94.dauer(film94))+(offen?' · '+offen+(offen===1?' Szene wird':' Szenen werden')+' beim Erstellen exportiert':'')+(fehlt?' · '+fehlt+(fehlt===1?' Teil fehlt':' Teile fehlen'):''):'';
+ $('filmBau94').disabled=zu||!l.length||fehlt>0;$('filmBau94').textContent=a&&videos94.includes(a.datei)?'Film neu erstellen':'Film erstellen';
+ const da=a&&videos94.includes(a.datei);
+ $('filmFertig94').hidden=!da;
+ if(da){$('filmStand94').textContent='Fertiger Film: '+a.datei+' · '+F94.dauerText(a.dauer)+(aktuell?' · aktuell':' · die Zusammenstellung hat sich seither geändert');$('filmLink94').href='/videos/'+encodeURIComponent(a.datei);$('filmLink94').download=a.datei;$('filmOeffnen94').hidden=parent===window;$('filmOeffnen94').disabled=zu}
+}
+/** Länge eines Videos im Ordner Videos in Sekunden. */
+function dauer94(datei){
+ return new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>v.duration>0&&Number.isFinite(v.duration)?ok(Math.round(v.duration*1000)/1000):no(Error('Das Video ist nicht lesbar.'));v.onerror=()=>no(Error('Das Video ist nicht lesbar.'));v.src='/videos/'+encodeURIComponent(datei)})
+}
+/** Exportiert die offene Szene als MP4 in den Ordner Videos, wie „MP4 exportieren“. Ergebnis: Dateiname. */
+async function rendere94(fps,fort){
+ const d=length52(),count=d*fps;let token,i80=null;
+ await document.fonts.ready;
+ if(S.audio){
+  for(let n=0;n<50&&!(i80=musik80());n++){if(lauf94.abbruch)throw Error('Abgebrochen.');await new Promise(r=>setTimeout(r,200))}
+  if(!i80)throw Error('Die Musik der Szene wird noch geprüft. Bitte gleich noch einmal starten.')
+ }
+ const ton=i80?.spitzen?T80.exportAngaben(S.audio,d):null;
+ try{
+  token=(await api54('start/'+fps+'/'+d,ton?JSON.stringify(ton):undefined)).token;
+  for(let i=0;i<count;i++){
+   if(lauf94.abbruch)throw Error('Abgebrochen.');
+   draw(true,i/fps);
+   if(S.bg.mode==='alpha'){ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#000';ctx.fillRect(0,0,1920,1080);ctx.restore()}
+   await api54('frame/'+token+'/'+i,ctx.getImageData(0,0,1920,1080).data);
+   fort(i+1,count)
+  }
+  const file=(await api54('finish/'+token)).file;token=null;return file
+ }catch(e){if(token)await api54('stop/'+token).catch(()=>{});throw e}
+ finally{draw(false,clock)}
+}
+/** Erstellt den Film: exportiert zuerst Szenen ohne aktuelles MP4, dann verbindet der Server alle Teile. */
+async function baue94(){
+ if(lauf94||!film94)return;
+ if(kiLauf82||vor82||running54){sag94('Bitte zuerst den laufenden Auftrag oder die Vorschau im Editor beenden.');return}
+ const fps=+$('filmFps94').value,bar=$('filmBar94');
+ try{await lade94()}catch(e){sag94(e.message);return}
+ if(!film94)return;
+ const stand=film94.teile.map(t=>F94.zustand(t,katalog94,videos94)),offen=film94.teile.filter((t,i)=>stand[i]==='export');
+ if(!film94.teile.length){sag94('Zuerst Szenen oder Videos hinzufügen.');return}
+ if(stand.includes('fehlt')){sag94('Mindestens ein Teil fehlt. Bitte entfernen oder die Szene neu hinzufügen.');return}
+ if(offen.length&&dirty){sag94('Die offene Szene hat ungesicherte Änderungen. Bitte zuerst „Szene sichern“, dann den Film erstellen.');return}
+ const zurueck=current55,id=film94.id;
+ lauf94={abbruch:false};bar.max=1;bar.value=0;zeig94();
+ try{
+  for(const [n,t] of offen.entries()){
+   const item=katalog94.find(x=>x.id===t.szene),kopf='Szene '+(n+1)+' von '+offen.length+' wird exportiert · «'+item.name+'»';
+   sag94(kopf+' …');
+   if(current55?.id!==item.id||current55.rev!==item.rev)await open55(item,await read55(item.id));
+   const datei=await rendere94(fps,(i,count)=>{bar.value=(n+i/count)/(offen.length+1);sag94(kopf+' · Bild '+i+' von '+count)});
+   const k=structuredClone(film94),x=k.teile.find(y=>y.id===t.id);
+   x.video=datei;x.stand=item.rev;x.dauer=length52();film94=await api94('film/'+id,'PUT',k);videos94.push(datei)
+  }
+  if(zurueck&&current55?.id!==zurueck.id){
+   const m=(await read55('catalog55'))?.items.find(x=>x.id===zurueck.id);
+   if(m)await open55(m,await read55(m.id))
+  }
+  if(lauf94.abbruch)throw Error('Abgebrochen.');
+  sag94('Der Server verbindet die Teile zu einem MP4 …');
+  await api94('bauen/'+id+'/'+fps,'POST');
+  for(let gestoppt=false;;){
+   await new Promise(r=>setTimeout(r,400));
+   if(lauf94.abbruch&&!gestoppt){gestoppt=true;await api94('stopp','POST')}
+   const s=await api94('stand');
+   bar.value=(offen.length+s.anteil)/(offen.length+1);
+   if(s.laeuft){sag94('Der Server verbindet die Teile zu einem MP4 · '+Math.floor(100*s.anteil)+' %');continue}
+   if(s.fehler)throw Error(s.fehler);
+   sag94('Gespeichert in Videos · '+s.datei);break
+  }
+ }catch(e){sag94(e.message==='Abgebrochen.'?'Abgebrochen. Bereits exportierte Szenen bleiben erhalten.':e.message)}
+ // Erst nach dem Nachladen freigeben, damit die Anzeige nie einen veralteten Stand als bedienbar zeigt.
+ finally{const text=$('filmMsg94').textContent;await lade94(id).catch(()=>{});lauf94=null;zeig94();sag94(text)}
+}
+/** Öffnet den Dialog „Film“, wahlweise mit einem bestimmten Film. */
+async function oeffne94(id){
+ if(kiLauf82||vor82)return;
+ pause52();sag94('');if(!dlg94.open)dlg94.showModal();
+ try{await lade94(id)}catch(e){film94=null;filme94=[];zeig94();sag94(e.message)}
+}
+$('film94btn').onclick=()=>oeffne94();
+$('filmZu94').onclick=()=>{if(!lauf94)dlg94.close()};
+dlg94.oncancel=e=>{if(lauf94)e.preventDefault()};
+$('filmStopp94').onclick=()=>{if(lauf94){lauf94.abbruch=true;sag94('Wird abgebrochen …')}};
+$('filmWahl94').onchange=async e=>{if(lauf94)return;try{await lade94(e.target.value);sag94('')}catch(x){sag94(x.message)}};
+$('filmNeu94').onclick=async()=>{
+ if(lauf94)return;
+ try{const name=name55('Name des Films','Mein Film');if(!name)return;const id=crypto.randomUUID();await api94('film/'+id,'PUT',F94.neu(id,name));await lade94(id);sag94('Film angelegt. Jetzt Szenen hinzufügen.')}
+ catch(e){sag94(e.message)}
+};
+$('filmName94').onclick=()=>{let name;try{name=name55('Name des Films',film94.name)}catch(e){sag94(e.message);return}if(name)tu94(f=>{f.name=name}).then(()=>lade94()).catch(e=>sag94(e.message))};
+$('filmWeg94').onclick=async()=>{
+ if(lauf94||!film94||!confirm('Film «'+film94.name+'» löschen? Szenen und Videos bleiben erhalten.'))return;
+ try{await api94('film/'+film94.id,'DELETE');film94=null;await lade94();sag94('Film gelöscht. Szenen und Videos sind noch da.')}catch(e){sag94(e.message)}
+};
+$('filmPlus94').onclick=()=>{const k=katalog94.find(x=>x.id===$('filmSzene94').value);if(k)tu94(f=>{F94.hinzu(f,{szene:k.id,name:k.name.slice(0,F94.GRENZEN.name),dauer:k.duration})})};
+$('filmVideoPlus94').onclick=()=>{const v=$('filmVideo94').value;if(v)tu94(async f=>{F94.hinzu(f,{video:v,name:v.replace(/\.mp4$/i,'').slice(0,F94.GRENZEN.name),dauer:await dauer94(v)})})};
+$('filmFps94').onchange=()=>zeig94();
+$('filmBau94').onclick=()=>baue94();
+$('filmOeffnen94').onclick=()=>{const a=film94?.ausgabe;if(!a||lauf94||parent===window)return;parent.postMessage({scene54:a.datei},location.origin);dlg94.close();$('return').click()};
+
+/* ── Etappe 9.4 · Neues Projekt erstellen: Claude plant einen Film aus mehreren Szenen ── */
+/** Zeigt den Plan von Claude. Ergebnis: 'aus' = anlegen und ausarbeiten, 'an' = nur anlegen, null = verwerfen. */
+function frage94(plan,stufe){
+ const d=$('filmFrage94'),usd=n=>n.toFixed(n<0.1?3:2),n=plan.szenen.length,probe=F94.neu('00000000-0000-4000-8000-000000000000','x');
+ plan.szenen.forEach(s=>F94.hinzu(probe,{video:'x.mp4',name:s.name,dauer:s.dauer,uebergang:s.uebergang,blende:s.blende}));
+ $('filmFrageTitel94').textContent='Neues Projekt · Film «'+plan.titel+'»';
+ $('filmFrageInfo94').textContent=n+' Szenen · Film etwa '+F94.dauerText(F94.dauer(probe))+'. Jede Szene entsteht als eigene Szene in „Meine Szenen“, der Film steht danach unter „Film“.';
+ $('filmFragePlan94').replaceChildren(...plan.szenen.map((s,i)=>{const li=document.createElement('li');li.append(Object.assign(document.createElement('b'),{textContent:s.name+' · '+s.dauer+' s'}),Object.assign(document.createElement('span'),{textContent:' · '+s.absicht+(s.text?' · Text: «'+s.text+'»':'')+(i<n-1?' · danach '+F94.UEBERGAENGE[s.uebergang]:'')}));return li}));
+ const aus=stufe==='regisseur',p=K82.filmPlan(n,kiStand82.modell);
+ $('filmFrageAus94').hidden=!aus;$('filmFrageAn94').className=aus?'':'primary';
+ $('filmFrageKosten94').textContent=aus?'„Anlegen und ausarbeiten“: Claude gestaltet jede Szene. Dafür mindestens '+p.anfragen+', höchstens '+p.hoechstens+' weitere Anfragen'+(p.kosten?', geschätzt etwa '+usd(p.kosten.von)+' bis '+usd(p.kosten.bis)+' US-Dollar mit '+kiStand82.modell+' (Schätzung, nicht gemessen)':'')+'. „Nur anlegen“ kostet nichts mehr: Die Szenen entstehen leer mit Dauer und Drehbuch.':'„Film und Szenen anlegen“ kostet nichts mehr: Die Szenen entstehen leer mit Dauer und Drehbuch. Ausarbeiten lässt sie sich in der Stufe „Regisseur“ oder je Szene mit „Regie übernehmen“.';
+ $('filmFrageAn94').textContent=aus?'Nur anlegen':'Film und Szenen anlegen';
+ return new Promise(ok=>{
+  const zu=w=>{d.onclose=null;if(d.open)d.close();ok(w)};
+  $('filmFrageAus94').onclick=()=>zu('aus');$('filmFrageAn94').onclick=()=>zu('an');$('filmFrageLassen94').onclick=()=>zu(null);d.onclose=()=>ok(null);
+  d.showModal()
+ })
+}
+/** Speichert die Szenen eines geplanten Films in „Meine Szenen“ und legt die Filmdatei an. Die offene Szene bleibt unberührt. */
+async function lege94(plan,szenen,zusatz=''){
+ const teile=[];
+ for(const [i,x] of szenen.entries()){
+  inspect56({scene:x.szene,seq:x.wseq,fonts:customFonts,images:assets.slice(4)});
+  teile.push(await sichere92(x.szene,x.wseq,(plan.titel+' · '+(i+1)+' '+plan.szenen[i].name).slice(0,80)))
+ }
+ const id=crypto.randomUUID(),f=F94.neu(id,(plan.titel+zusatz).slice(0,F94.GRENZEN.name));
+ teile.forEach((t,i)=>F94.hinzu(f,{szene:t.id,name:t.name,dauer:t.duration,uebergang:plan.szenen[i].uebergang,blende:plan.szenen[i].blende}));
+ return api94('film/'+id,'PUT',f)
+}
+async function neuesProjekt94(){
+ if(kiLauf82||vor82||!kiStand82?.bereit)return;
+ const auftrag=$('kiText82').value.trim(),stufe=stufe91;
+ if(!auftrag){note('Zuerst beschreiben, was der Film zeigen soll');$('kiText82').focus();return}
+ const marke=kiMarke82;let lauf=kiLauf82=new AbortController(),fehler='',d=null;
+ if(kiVor82){kiVor82=null;eintrag82('notiz','Vorschlag verworfen')}
+ eintrag82('du','Neues Projekt erstellen · '+auftrag+(stufe==='assistent'?' · nur beraten':''));$('kiText82').value='';warte82(true,'Claude plant den Film ·');control82();
+ try{
+  let r;
+  try{r=await fetch('/ki/film',{method:'POST',headers:kiKopf82,body:JSON.stringify({stufe,anweisung:auftrag,bilder:assets.map(a=>a.name)}),signal:lauf.signal})}
+  catch(e){if(e.name==='AbortError')fehler='Anfrage abgebrochen.';else throw Error('Studio-Server nicht erreichbar. Läuft Start.cmd noch?')}
+  if(r){
+   const j=await r.json().catch(()=>null);
+   if(r.status===404)throw Error('Studio-Server neu starten (Etappe 9.4).');
+   if(!r.ok)throw Error(j?.error||'KI-Anfrage fehlgeschlagen.');
+   if(!j||typeof j.text!=='string'||typeof j.titel!=='string'||!Array.isArray(j.szenen))throw Error('Unerwartete Antwort des Studio-Servers.');
+   d=j
+  }
+ }catch(e){fehler=e.message}
+ finally{if(kiLauf82===lauf)kiLauf82=null;warte82(false)}
+ if(marke!==kiMarke82){control82();return}
+ if(d)zaehle82(d.modell,d.tokens);
+ const ende=()=>{speichern82();control82()};
+ if(fehler){eintrag82(fehler==='Anfrage abgebrochen.'?'notiz':'fehler',fehler);return ende()}
+ if(d.stopp==='max_tokens'){eintrag82('fehler','Die Antwort wurde abgeschnitten und nicht verwendet. Bitte den Auftrag kürzen.',d.tokens);return ende()}
+ if(d.stopp==='refusal'){eintrag82('fehler','Claude hat diese Anfrage abgelehnt. Bitte anders formulieren.',d.tokens);return ende()}
+ // Auch die Oberfläche prüft den Plan mit denselben Regeln wie der Server, bevor etwas daraus entsteht.
+ let plan;
+ try{const p=K82.leseFilm(JSON.stringify({antwort:d.text,titel:d.titel,szenen:stufe==='assistent'?[]:d.szenen}));plan={titel:p.titel,szenen:p.szenen}}
+ catch(e){eintrag82('fehler','Plan abgelehnt, es wurde nichts angelegt: '+e.message,d.tokens);return ende()}
+ eintrag82('ki',d.text||(plan.szenen.length?'Hier ist mein Plan für den Film.':'Keine Antwort.'),d.tokens);
+ if(stufe==='assistent'){if(d.szenen.length)eintrag82('notiz','Stufe Assistent: Der mitgelieferte Plan wurde nicht verwendet, es wurde nichts angelegt');return ende()}
+ if(!plan.szenen.length)return ende();
+ let geruest;
+ try{geruest=plan.szenen.map(s=>({szene:K82.filmSzene(s),wseq:0}))}
+ catch(e){eintrag82('fehler','Plan abgelehnt, es wurde nichts angelegt: '+e.message);return ende()}
+ eintrag82('notiz','Plan «'+plan.titel+'»: '+plan.szenen.map((s,i)=>(i+1)+' «'+s.name+'» '+s.dauer+' s').join(', '));ende();
+ const wahl=await frage94(plan,stufe);
+ if(marke!==kiMarke82||kiLauf82||vor82){control82();return}
+ if(!wahl){eintrag82('notiz','Plan verworfen, es wurde nichts angelegt');return ende()}
+ let film=null,abbruch=false,anfragen=0;fehler='';
+ const fertig=geruest.map(x=>({...x}));
+ if(wahl==='aus'){
+  const G=K82.FILM_GRENZEN,P=K82.filmPlan(plan.szenen.length,kiStand82.modell),z={anfragen:0,wieder:0},n=plan.szenen.length;
+  lauf=kiLauf82=new AbortController();control82();
+  let i=0,o=null;
+  try{
+   for(;i<n;i++){
+    const W=K82.filmSzene(plan.szenen[i]);delete W.regie;
+    const nr=i+1;
+    o={W,wseq:0,auftrag:K82.filmAuftrag(auftrag,plan.titel,plan.szenen,i),lauf,hoechstens:P.hoechstens,gesamt:5,z,fertig:0,abschnitte:G.abschnitte,wiederholungen:G.wiederholungen,kopf:(s,g)=>'Film · Szene '+nr+' von '+n+' · Schritt '+s+' von '+g+' · ',vor:'Szene '+nr+' «'+plan.szenen[i].name+'» · ',schluss:'Szene prüfen'};
+    await ablauf92(o);fertig[i]={szene:o.W,wseq:o.wseq};o=null
+   }
+  }catch(e){
+   if(e.name==='AbortError')abbruch=true;else fehler=e.message||String(e);
+   // Nach einem Halt bleibt das Erreichte: fertige Szenen ausgearbeitet, die angefangene mit ihrem Stand, die übrigen als Gerüst.
+   if(!abbruch&&o&&o.fertig>0){try{inspect56({scene:o.W,seq:o.wseq,fonts:customFonts,images:assets.slice(4)});fertig[i]={szene:o.W,wseq:o.wseq}}catch(x){console.error('Film',x)}}
+  }finally{if(kiLauf82===lauf)kiLauf82=null;warte82(false)}
+  anfragen=z.anfragen;
+  if(marke!==kiMarke82){control82();return}
+ }
+ if(abbruch){eintrag82('notiz','Auftrag abgebrochen nach '+anfragen+(anfragen===1?' Anfrage':' Anfragen')+'. Es wurde nichts angelegt, die offene Szene ist unverändert.');return ende()}
+ try{film=await lege94(plan,fertig,fehler?' (unvollständig)':'')}
+ catch(e){eintrag82('fehler','Film und Szenen konnten nicht angelegt werden: '+e.message);return ende()}
+ projekt94=film.id;
+ if(fehler)eintrag82('fehler','Auftrag angehalten: '+fehler+' Die offene Szene ist unverändert. Das bisher Erreichte liegt als Film «'+film.name+'» vor, nicht ausgearbeitete Szenen sind leer mit Dauer und Drehbuch.');
+ else eintrag82('notiz','Film «'+film.name+'» angelegt: '+film.teile.length+' Szenen in „Meine Szenen“, zusammen '+F94.dauerText(F94.dauer(film))+(wahl==='aus'?' · '+anfragen+' Anfragen · von Claude ausgearbeitet':' · Szenen leer mit Dauer und Drehbuch')+'. Die offene Szene ist unverändert. Mit „Film öffnen“ prüfen, ordnen und erstellen.');
+ note('Film «'+film.name+'» liegt unter „Film“');ende()
+}
+$('regProjekt94').onclick=()=>neuesProjekt94();$('regFilm94').onclick=()=>oeffne94(projekt94);
 /** Fragt bei einer nicht leeren Szene, ob ergänzt oder ersetzt wird. Ergebnis: 'ergaenzen', 'ersetzen' oder null. */
 function frage83(){
  const d=$('kiFrage83');
