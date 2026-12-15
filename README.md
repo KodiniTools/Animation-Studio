@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 7.0** (Audio Visualizer, Audio-Grundlage: Musik importieren, Ausschnitt mit Blenden wählen, Beat-Erkennung, Spectrum Bars, MP4 1920 × 1080 mit Ton).
+Stand: **Etappe 7.1** (Audio Visualizer, Gestaltung: sieben Visualisierungen, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 1920 × 1080 mit Ton).
 
 ## Voraussetzungen
 
@@ -34,6 +34,8 @@ C:\AnimationStudio\
 │  ├─ sicherung62.cjs   Sicherungsdateien in StudioDaten (6.2)
 │  ├─ visualizer.html   Oberfläche Audio Visualizer (7.0)
 │  ├─ audio7.js         Rechenmodul für die Musikanalyse (7.0)
+│  ├─ reaktion71.js     Regeln Frequenzbereich → Eigenschaft (7.1)
+│  ├─ arten71.js        Zeichenfunktionen der Visualisierungen (7.1)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -80,15 +82,18 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
-## Audio Visualizer (7.0)
+## Audio Visualizer (7.0, 7.1)
 
 Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
 
 - **Analysespur:** `audio7.js` rechnet das Stück einmal durch, ein Datensatz je 1/60 s: sieben Bereichswerte (Subbass 20–60 Hz, Bass 60–250 Hz, Tiefmitten 250–500 Hz, Mitten 500–2000 Hz, Hochmitten 2–6 kHz, Höhen 6–16 kHz, Gesamtlautstärke), 64 Spektrumwerte und eine Anschlagskurve für Beats und Tempo. Die Werte sind auf das Stück normiert, die Glättung ist vorberechnet.
-- **Zeichnen:** `zeichne(c, t)` in `visualizer.html` hängt nur von Zeit und Einstellungen ab. Vorschau, Scrubben und Export liefern deshalb pixelgleiche Bilder.
+- **Zeichnen:** `zeichne(c, t)` in `visualizer.html` ruft `Arten71.bild(c, t, K)` aus `arten71.js`. Das Bild hängt nur von Zeit und Einstellungen ab. Vorschau, Scrubben und Export liefern deshalb pixelgleiche Bilder. Funken und Partikel haben keinen Zustand: Anzahl und Bahn folgen aus der Bildnummer und einem festen Zufall.
+- **Reaktionen (7.1):** `reaktion71.js` rechnet für acht Regeln (Kameravibration, Pulsieren, Hintergrundbewegung, Wellen und Formen, Lichtreflexe, Funken, Leuchten, Farbwechsel) je eine Hüllkurve über das ganze Stück, mit Quelle, Stärke, Schwelle und Abklingen. `visualizer.html` rechnet sie nach jeder Änderung neu (`huellenNeu`).
+- **Arten (7.1):** Spectrum Bars, Circular Spectrum, Audio Waveform, Vinyl Record, Particle Explosion, Fire & Sparks, Geometric Motion, alle in Canvas 2D. Mit allen Regeln aus und ohne Bilder, Text und Ebenen ist Spectrum Bars pixelgleich zu 7.0.
+- **Bilder (7.1):** Hintergrund, Logo und Cover liegen als Blob in der Browser-Datenbank `kodini-visualizer` (Speicher `bilder`), getrennt von den Szenen. Die übrigen Einstellungen stehen weiter unter `kodini-visualizer70` im localStorage, Felder aus 7.1 kommen hinzu.
 - **Export mit Ton:** `POST /export54/start/<fps>/<sekunden>` nimmt optional einen JSON-Rumpf `{ ton, startSample, ein, aus }`. Dann fügt FFmpeg den Ausschnitt samplegenau als AAC 192k hinzu, die Datei heisst `Kodini-Visualizer-….mp4`. Ohne Rumpf bleibt der Export stumm wie bisher (`Kodini-Szene-….mp4`).
 
-Grenzen in 7.0: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, eine Visualisierung (Spectrum Bars), kein eigener Projektspeicher.
+Grenzen in 7.1: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, sieben Visualisierungen ohne Grafikkarte, kein eigener Projektspeicher.
 
 ## Sicherung und Versionen (6.2)
 
@@ -114,7 +119,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung).
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet.
 
 ## Arbeiten mit Git
 

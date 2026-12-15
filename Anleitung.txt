@@ -1,3 +1,87 @@
+KODINI ANIMATION STUDIO · ETAPPE 7.1 · AUDIO VISUALIZER, GESTALTUNG
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien reaktion71.js und arten71.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.1“.
+Einstellungen aus 7.0 (Stück, Ausschnitt, Farben) werden übernommen.
+Szenen, Schnitte und Sicherungen bleiben unverändert. Der Rückweg zu 7.0
+ist ohne Weiteres möglich, 7.0 ignoriert die neuen Einstellungen.
+
+Neu in 7.1
+• Sieben Visualisierungen: Spectrum Bars, Circular Spectrum, Audio
+  Waveform, Vinyl Record, Particle Explosion, Fire & Sparks, Geometric
+  Motion. Auswahl unter „Visualisierung · Art“.
+• Drei Farbvorlagen: Gold, Neon, Eis. Wer Farbe 1 oder 2 ändert, arbeitet
+  mit „Eigene Farben“.
+• Hintergrundbild, Logo und Cover, Songtitel und Interpret.
+• Funken und Lichtreflexe als Ebenen über dem Bild, langsame Kamerafahrt.
+• Reaktionen: acht Regeln verbinden Frequenzbereiche und Beat mit
+  Eigenschaften des Bildes.
+Die Einstellungen sind in aufklappbare Gruppen gegliedert.
+
+Bilder
+Unter „Bilder“ je ein Hintergrund, ein Logo und ein Cover wählen. Erlaubt
+sind PNG, JPG und WebP bis 20 MB. Das Hintergrundbild füllt das Format
+ohne Verzerrung, Überstehendes wird abgeschnitten. „Abdunkeln“ legt 0 bis
+90 % Schwarz darüber, damit die Visualisierung lesbar bleibt. Logo und
+Cover haben Position (Mitte oder eine Ecke) und Grösse in Prozent der
+Bildhöhe. Logos mit Transparenz als PNG oder WebP laden. Circular Spectrum
+und Vinyl Record nehmen das Cover in ihre Mitte, ohne Cover das Logo. Die
+Bilder liegen im Browser und sind nach dem Neuladen wieder da.
+
+Text
+Songtitel und Interpret, Position unten links, unten Mitte oder oben
+Mitte, Grösse 60 bis 160 %, Farbe frei. „Einblenden ab Sekunde“ zeigt den
+Text erst ab dieser Stelle des Ausschnitts, er blendet gut eine halbe Sekunde
+lang ein. Zu lange Titel werden erst kleiner und dann mit „…“ gekürzt.
+
+Ebenen und Kamera
+„Funken über dem Bild“ lässt Funken von unten aufsteigen. „Lichtreflexe“
+setzt weiche Lichtflecken, die mit der Musik aufblitzen. Die Kamerafahrt
+zoomt über den ganzen Ausschnitt um 8 % hinein oder heraus. Text und
+Bilder in den Ecken bleiben dabei fest.
+
+Reaktionen
+Jede Zeile ist eine Regel. Das Häkchen schaltet sie ein oder aus, der
+kleine Balken rechts zeigt ihren Wert an der aktuellen Stelle. Aufgeklappt:
+• Quelle: Subbass, Bass, Tiefmitten, Mitten, Hochmitten, Höhen,
+  Gesamtlautstärke oder der erkannte Beat.
+• Stärke 0 bis 200 %. 0 % wirkt wie ausgeschaltet.
+• Schwelle 0 bis 90 %. Leisere Stellen lösen nichts aus.
+• Abklingen schnell, mittel oder langsam.
+Voreinstellung:
+  Kameravibration             Subbass
+  Logo und Cover pulsieren    Bass
+  Hintergrundbewegung         Tiefmitten
+  Wellen und Formen           Mitten
+  Lichtreflexe                Hochmitten (Ebene „Lichtreflexe“ einschalten)
+  Funken und Partikel         Höhen (Ebene „Funken“ einschalten)
+  Leuchtintensität            Gesamtlautstärke
+  Farbwechsel und Impuls      Erkannter Beat
+Beim Farbwechsel springt das Farbpaar bei jedem Beat zum nächsten der
+Vorlage. Mit eigenen Farben tauschen Farbe 1 und Farbe 2. Wer feste Farben
+will, schaltet diese Regel aus. „Voreinstellung“ stellt die Tabelle wieder
+her, „Alle aus“ schaltet alle Regeln ab. Mit allen Regeln aus und ohne
+Bilder, Text und Ebenen zeigt Spectrum Bars genau das Bild aus 7.0.
+
+Hinweise
+• Vorschau, Regler und MP4 zeigen zu jeder Zeit dasselbe Bild, auch mit
+  Funken, Kamera und Farbwechsel.
+• In Stille reagiert nichts. Die Schallplatte dreht weiter, das Feuer
+  glimmt, die Formen von Geometric Motion drehen langsam.
+• Vinyl Record dreht mit 33⅓ Umdrehungen pro Minute.
+• „Anzahl Balken“ gilt für Spectrum Bars und Circular Spectrum, die
+  Spiegelung nur für Spectrum Bars.
+• Der Export bleibt bei 1920 × 1080. Hochformat, Quadrat und 4K folgen in
+  7.3, weitere Visualisierungen mit Grafikkarte in 7.2, eigene Projekte
+  und Vorlagen in 7.4.
+• Ruckelt die Vorschau auf einem langsamen Rechner, Funken und
+  Lichtreflexe für die Arbeit ausschalten. Das MP4 ist davon unabhängig.
+
 KODINI ANIMATION STUDIO · ETAPPE 7.0 · AUDIO VISUALIZER, AUDIO-GRUNDLAGE
 
 Update unter Windows

@@ -429,6 +429,31 @@
     return aus;
   }
 
+  /**
+   * Ausschnitt des Tonsignals zur Zeit t für die Wellenform-Darstellung (Etappe 7.1).
+   * Der Ausschnitt beginnt am nächsten Nulldurchgang nach oben, damit die Linie ruhig steht.
+   * @param {Float32Array} samples Mono-Signal
+   * @param {number} t Sekunden ab Beginn des Stücks (Mitte des Ausschnitts)
+   * @param {number} punkte Anzahl der Werte
+   * @param {Float32Array} [aus] Zielfeld
+   * @param {number} [spanne] Länge des Ausschnitts in Sekunden
+   * @returns {Float32Array} `punkte` Werte −1…1, ausserhalb des Stücks 0
+   */
+  function welle(samples, sampleRate, t, punkte, aus, spanne = 0.03) {
+    const ziel = aus || new Float32Array(punkte), len = samples ? samples.length : 0;
+    if (!len) return ziel.fill(0);
+    const breite = spanne * sampleRate, such = Math.round(sampleRate * 0.012);
+    let start = Math.round((zahl(t) ? t : 0) * sampleRate - breite / 2);
+    for (let i = Math.max(1, start); i < start + such && i < len; i++) {
+      if (samples[i - 1] <= 0 && samples[i] > 0) { start = i; break; }
+    }
+    for (let p = 0; p < punkte; p++) {
+      const x = start + (punkte > 1 ? p / (punkte - 1) : 0) * breite, i = Math.floor(x), f = x - i;
+      ziel[p] = i >= 0 && i + 1 < len ? samples[i] * (1 - f) + samples[i + 1] * f : 0;
+    }
+    return ziel;
+  }
+
   /** Zeit als m:ss,d für Anzeigen. */
   function zeitText(t) {
     const z = Math.max(0, Math.round((zahl(t) ? t : 0) * 10)), m = Math.floor(z / 600), s = Math.floor((z % 600) / 10);
@@ -438,6 +463,6 @@
   return {
     RATE, FFT_N, SPEKTRUM_N, SAMPLE_RATE, DAUERN, DAUER_MAX, BLENDE_MAX, BEREICHE,
     fft, fenster, quantil, analyseStart, analyseSchritt, analyseEnde, analyse, tempo, beats, beatPuls,
-    baender, spektrum, blende, ausschnitt, huellkurve, zeitText,
+    baender, spektrum, blende, ausschnitt, huellkurve, welle, zeitText,
   };
 });
