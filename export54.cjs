@@ -21,6 +21,14 @@ function audio(p,seconds){
  if(p.aus)f+=',afade=t=out:st='+Math.max(0,seconds-p.aus).toFixed(6)+':d='+p.aus;
  return ['-protocol_whitelist','file','-format_whitelist','wav','-i',file,'-filter_complex',f+',apad[ton]','-map','0:v:0','-map','[ton]','-c:a','aac','-b:a','192k','-t',String(seconds),'-max_muxing_queue_size','4096'];
 }
+// Etappe 7.3 · Formate und 4K. Ohne Angabe bleibt es bei 1920 × 1080 (Szeneneditor, ältere Seiten).
+const GROESSEN=[[1920,1080],[1080,1920],[1080,1080],[3840,2160],[2160,3840],[2160,2160]];
+function groesse(p){
+ if(p===null||typeof p!=='object'||(p.breite===undefined&&p.hoehe===undefined))return GROESSEN[0];
+ const g=GROESSEN.find(g=>g[0]===p.breite&&g[1]===p.hoehe);
+ if(!g)throw Error('Bildgrösse ungültig.');
+ return g;
+}
 function timeout(j){clearTimeout(j.timer);j.timer=setTimeout(()=>cancel(j),120000)}
 module.exports=async(req,res,folder,url)=>{
  const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
@@ -32,16 +40,17 @@ module.exports=async(req,res,folder,url)=>{
  if(j)return send({error:'Es läuft bereits ein Szenenexport.'},409);
  const fps=Number(id),seconds=Number(index);
  if(![24,25,30,60].includes(fps)||!Number.isInteger(seconds)||seconds<1||seconds>60)throw Error('Dauer oder Bildrate ungültig.');
- let ton=null;
+ let ton=null,mass=GROESSEN[0];
  if(Number(req.headers['content-length'])>0){
  let body='';req.setEncoding('utf8');
  for await(const chunk of req){body+=chunk;if(body.length>400)throw Error('Tonangaben ungültig.')}
  let p;try{p=JSON.parse(body)}catch{throw Error('Tonangaben ungültig.')}
+ mass=groesse(p);
  ton=audio(p,seconds);
  }
  const token=randomUUID(),tmp=path.join(folder,token+'.part');
- const child=spawn('ffmpeg',['-nostdin','-v','error','-n','-f','rawvideo','-pixel_format','rgba','-video_size','1920x1080','-framerate',String(fps),'-i','pipe:0',...(ton||['-an']),'-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart','-f','mp4',tmp],{windowsHide:true,stdio:['pipe','ignore','pipe']});
- active=j={token,tmp,child,n:0,total:seconds*fps,log:'',ton:!!ton};
+ const child=spawn('ffmpeg',['-nostdin','-v','error','-n','-f','rawvideo','-pixel_format','rgba','-video_size',mass[0]+'x'+mass[1],'-framerate',String(fps),'-i','pipe:0',...(ton||['-an']),'-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart','-f','mp4',tmp],{windowsHide:true,stdio:['pipe','ignore','pipe']});
+ active=j={token,tmp,child,n:0,total:seconds*fps,log:'',ton:!!ton,size:mass[0]*mass[1]*4};
  timeout(j);
  child.stderr.on('data',b=>j.log=(j.log+b).slice(-500));
  child.stdin.on('error',()=>{});
@@ -51,14 +60,14 @@ module.exports=async(req,res,folder,url)=>{
  resolve(code)
  }));
  await new Promise((ok,bad)=>{child.once('spawn',ok);child.once('error',()=>bad(Error(j.log)))});
- return send({token})
+ return send({token,breite:mass[0],hoehe:mass[1]})
  }
  if(!j||j.token!==id)return send({error:'Export beendet. FFmpeg und freien Speicher prüfen.'},404);
  if(action==='stop'){cancel(j);return send({})}
  if(j.busy)return send({error:'Bild wird verarbeitet.'},409);
  j.busy=true;timeout(j);
  if(action==='frame'){
- const size=1920*1080*4;
+ const size=j.size;
  if(+index!==j.n||j.n>=j.total||+req.headers['content-length']!==size)throw Error('Bildfolge unvollständig.');
  const buf=Buffer.allocUnsafe(size);let pos=0;
  for await(const chunk of req){chunk.copy(buf,pos);pos+=chunk.length}
@@ -74,3 +83,5 @@ module.exports=async(req,res,folder,url)=>{
  }catch(e){cancel(j);if(j?.finishing)fs.rm(j.tmp,{force:true},()=>{});send({error:j?.log||e.message},500)}
 };
 module.exports.audio=audio;
+module.exports.groesse=groesse;
+module.exports.GROESSEN=GROESSEN;

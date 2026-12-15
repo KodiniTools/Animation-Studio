@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 7.2** (Audio Visualizer mit Grafikkarte: sieben klassische Visualisierungen und sieben WebGL2-Arten, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 1920 × 1080 mit Ton).
+Stand: **Etappe 7.3** (Audio Visualizer mit Formaten und 4K: sieben klassische Visualisierungen und sieben WebGL2-Arten, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 mit Ton in Querformat, Hochformat oder Quadrat, Full HD oder 4K).
 
 ## Voraussetzungen
 
@@ -84,7 +84,7 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
-## Audio Visualizer (7.0 bis 7.2)
+## Audio Visualizer (7.0 bis 7.3)
 
 Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
 
@@ -99,7 +99,9 @@ Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffn
 - **Fehlerfälle (7.2):** Ohne WebGL2 ist die Gruppe gesperrt, ein Shader mit Übersetzungsfehler sperrt nur seine Art. Nach `webglcontextlost` baut `Gpu72.flaeche` die Fläche beim nächsten Zeichnen neu auf, höchstens einmal je Sekunde und nie während eines Exports. Der Export bricht dann mit Meldung ab. Eine nicht rechenbare GPU-Art zeigt in der Vorschau Spectrum Bars.
 - **Herkunft der Shader:** `shader72.js` portiert Vorlagen aus `KodiniTools/Visualizer` (`src/lib/visualizers/gl/presets`, MIT). Der Lizenzhinweis steht im Kopf der Datei.
 
-Grenzen in 7.2: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, kein eigener Projektspeicher. Die GPU-Arten brauchen WebGL2 (aktuelles Chrome oder Edge mit Hardwarebeschleunigung).
+- **Formate und 4K (7.3):** `Arten71.FORMATE` kennt Querformat 1920 × 1080, Hochformat 1080 × 1920 und Quadrat 1080 × 1080. Die kurze Seite misst immer 1080, deshalb gelten die festen Masse der Arten in jedem Format. `bild()` liest das Format aus `K.S.format` und den Massstab aus `K.q` (2 = 4K) und zeichnet dann mit `setTransform(2, …)`; Schatten werden mitskaliert, weil der Browser sie in Pixeln der Fläche rechnet. Die Vorschau läuft immer mit `K.q = 1`, nur der Export stellt die Zeichenfläche auf die doppelte Grösse und danach zurück. Die Shader messen an der kurzen Bildseite (`kurz()`). `POST /export54/start` nimmt im JSON-Rumpf zusätzlich `breite` und `hoehe` (sechs erlaubte Grössen, `export54.GROESSEN`) und meldet die Grösse zurück. Ohne Angabe bleibt es bei 1920 × 1080.
+
+Grenzen in 7.3: Dauer in ganzen Sekunden von 1 bis 60, kein eigener Projektspeicher, 4K nur im Export. Die GPU-Arten brauchen WebGL2 (aktuelles Chrome oder Edge mit Hardwarebeschleunigung).
 
 ## Sicherung und Versionen (6.2)
 
@@ -125,7 +127,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung).
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an.
 
 ## Arbeiten mit Git
 

@@ -1,3 +1,66 @@
+KODINI ANIMATION STUDIO · ETAPPE 7.3 · AUDIO VISUALIZER, FORMATE UND 4K
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.3“.
+Wichtig: Das Studio muss neu gestartet werden, weil auch der Export auf
+dem Server geändert ist. Läuft noch der alte Server, meldet der Export
+bei Hochformat, Quadrat oder 4K „Studio-Server neu starten (Etappe 7.3)“.
+Einstellungen und Bilder aus 7.2 werden übernommen, das Format steht dann
+auf Querformat in Full HD. Der Rückweg zu 7.2 ist ohne Weiteres möglich.
+
+Neu in 7.3
+Unter „Einstellungen · Format“ gibt es zwei Felder:
+• Format: Querformat 16:9, Hochformat 9:16 oder Quadrat 1:1.
+• Auflösung im MP4: Full HD oder 4K.
+Daraus ergeben sich sechs Grössen:
+                 Full HD         4K
+  Querformat     1920 × 1080     3840 × 2160
+  Hochformat     1080 × 1920     2160 × 3840
+  Quadrat        1080 × 1080     2160 × 2160
+Die Zeile unter den Feldern und der Exportdialog nennen die Pixelzahl.
+
+Format
+Die Vorschau zeigt sofort das gewählte Format. Alle 14 Arten, Bilder,
+Text, Funken, Lichtreflexe und Kamera richten sich danach:
+• Arten mit einer Mitte (Circular Spectrum, Vinyl Record, Particle
+  Explosion, Geometric Motion, Neon Tunnel, Galaxy, Electric Energy)
+  bleiben gleich gross und stehen in der Bildmitte.
+• Spectrum Bars, Audio Waveform und Fire & Sparks nutzen die Bildbreite.
+• Audio Landscape, Neon Waves und 3D Equalizer füllen das ganze Bild.
+• Logo und Cover messen ihre Grösse jetzt an der kurzen Bildseite. Im
+  Querformat ändert sich dadurch nichts, in den anderen Formaten bleiben
+  sie gleich gross.
+• Das Hintergrundbild füllt jedes Format ohne Verzerrung. Für Hochformat
+  lohnt sich ein hochformatiges Bild, sonst wird links und rechts viel
+  abgeschnitten.
+Im Querformat in Full HD entsteht genau dasselbe Bild wie in 7.2.
+
+4K
+Die Vorschau bleibt in Full HD, damit sie flüssig läuft. Erst der Export
+rechnet jedes Bild mit doppelter Kantenlänge neu. Linien, Text und Shader
+werden dabei wirklich feiner gezeichnet und nicht nur vergrössert. Logo,
+Cover und Hintergrund sollten für 4K entsprechend gross sein.
+• Ein 4K-Export braucht etwa viermal so lange wie Full HD und deutlich
+  mehr Arbeitsspeicher im Browser. Andere Tabs vorher schliessen.
+• Für den ersten Versuch 10 Sekunden mit 30 Bildern pro Sekunde wählen.
+• Die Datei ist H.264 mit AAC wie bisher. 4K mit 60 Bildern pro Sekunde
+  spielt nicht jedes ältere Gerät flüssig ab.
+• Nach dem Export und nach einem Abbruch steht die Vorschau wieder in
+  Full HD.
+
+Hinweise
+• Vorschau, Regler und MP4 zeigen in jedem Format zu jeder Zeit dasselbe
+  Bild. In 4K ist es dasselbe Bild in doppelter Auflösung.
+• Das Studio übernimmt das fertige MP4 wie bisher in die Videoliste.
+  Der Schnitt des Studios ist mit Hochformat, Quadrat und 4K noch nicht
+  geprüft. Diese Dateien am besten direkt aus dem Ordner Videos verwenden.
+• Der Szeneneditor exportiert unverändert 1920 × 1080.
+• Eigene Projekte, Vorlagen und Loops folgen in 7.4.
+
 KODINI ANIMATION STUDIO · ETAPPE 7.2 · AUDIO VISUALIZER, GRAFIKKARTE
 
 Update unter Windows
