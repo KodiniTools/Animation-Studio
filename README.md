@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 8.1** (Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik, Takterkennung, Marker und Einrasten am Rhythmus. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
+Stand: **Etappe 8.2** (KI-Assistent im Szeneneditor: Reiter „KI-Assistent“ mit Gespräch, Vorschlag, Vorschau, Übernehmen und Verwerfen. Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik, Takterkennung, Marker und Einrasten am Rhythmus. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
 
 ## Voraussetzungen
 
@@ -82,7 +82,29 @@ fetch('/ki/text', {
 
 Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort bis 4 096 Tokens, eine Anfrage gleichzeitig, Wartezeit 60 Sekunden. Jede Anfrage verbraucht Guthaben im Claude-Konto.
 
-Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
+`/ki/text` wird seit 8.2 vom Knopf „Verbindung testen“ benutzt und bleibt unverändert.
+
+## KI-Assistent im Szeneneditor (8.2)
+
+Claude schreibt nie direkt in die Szene. Es bekommt eine knappe Beschreibung der Szene und liefert über die strukturierte Ausgabe der API eine Änderungsliste. Das Studio prüft jeden Eintrag mit den vorhandenen Regeln, wendet die Liste auf eine Kopie an, zeigt sie als Vorschau und übernimmt sie erst auf „Übernehmen“ als einen Rückgängig-Schritt.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `ki82.js` | Gemeinsame Regeln ohne Browser: Szene beschreiben (`beschreibe`), Vorgabetext und Schema (`systemText`, `SCHEMA`), Anfrage prüfen, Antwort lesen (`leseAntwort`), Änderungsliste prüfen und auf eine Kopie anwenden (`wendeAn`), Kostenschätzung. Läuft in Node und in der Seite (`window.KI82`). |
+| `ki.cjs` | Neue Routen `POST /ki/szene` und `/ki/verlauf/<Szenen-ID>`. Die Anmeldung an der API ist unverändert. |
+| `szene.html` | Reiter „KI-Assistent“, Vorschlag, Vorschau mit Bearbeitungssperre, Übernehmen und Verwerfen. |
+| `effekte6.js` | Gibt zusätzlich `feldGueltig` und `FX_FELDER` heraus, damit der Assistent dieselben Grenzen verwendet wie der Editor. |
+
+| Route | Inhalt | Antwort |
+| --- | --- | --- |
+| `POST /ki/szene` | `{ art, anweisung, szene, verlauf, ebene, bild? }` mit `art` = `frei`, `analyse`, `ebene` oder `animation` | `{ text, aenderungen, modell, stopp, tokens: { ein, aus } }` oder `{ error }` |
+| `GET /ki/verlauf/<ID>` | – | `{ eintraege }` |
+| `PUT /ki/verlauf/<ID>` | `{ eintraege }` | `{ gespeichert }` |
+| `DELETE /ki/verlauf/<ID>` | – | `{ eintraege: [] }` |
+
+Eine Änderung hat die Form `{ art, ebene, felder: [{ name, wert }], schluessel: [{ t, x, y, s, r, a, e }], vorlage }`. `art` ist `aendern` (Lage, Drehung, Deckkraft, Beginn, Ende, Text, Grösse, Farbe, Breite), `effekt` (Felder aus `effekte6.js`), `schluessel` (ersetzt die Keyframes, Zeiten in Sekunden) oder `vorlage`. Schlägt ein Eintrag fehl, gilt der ganze Vorschlag als abgelehnt.
+
+Grenzen für `/ki/szene`: Anweisung bis 4 000 Zeichen, die letzten 12 Einträge des Verlaufs, Antwort bis 8 000 Tokens, Wartezeit 2 Minuten, Anfrage bis 1 MB (mit Vorschaubild). Bei `stopp` = `max_tokens` oder `refusal` bleibt die Änderungsliste leer. Bricht die Oberfläche ab, endet auch die Anfrage an die API. Der Gesprächsverlauf liegt als `StudioDaten/KI/<Szenen-ID>.json`. Ganze Szenen aus Text (neue Ebenen, Hintergrund, Kamera) folgen in 8.3.
 
 ## Musik im Szeneneditor (8.0 und 8.1)
 
@@ -153,7 +175,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an. Seit 8.0 prüft `test/ton80.test.cjs` die Rechenregeln der Musikspur, die Tonangaben für den Export und das Servermodul `ton80.cjs` (Import mit FFmpeg, gleiche Datei bei gleichem Inhalt, Fehlerfälle ohne Teildateien, Auslieferung mit `Range`).
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an. Seit 8.0 prüft `test/ton80.test.cjs` die Rechenregeln der Musikspur, die Tonangaben für den Export und das Servermodul `ton80.cjs` (Import mit FFmpeg, gleiche Datei bei gleichem Inhalt, Fehlerfälle ohne Teildateien, Auslieferung mit `Range`). Seit 8.2 `test/ki82.test.cjs`: Regeln des KI-Assistenten (Szenenbeschreibung, Schema, Lesen und Anwenden der Änderungsliste mit allen Ablehnungsgründen), die Route `/ki/szene` mit nachgestellter API (Schema, Verlauf, Stoppgründe, Fehler, Abbruch) und der Verlauf als Datei.
 
 ## Arbeiten mit Git
 

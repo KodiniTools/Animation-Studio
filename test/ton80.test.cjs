@@ -377,10 +377,10 @@ test('Einbindung 8.0 und 8.1: Szeneneditor, Server und Version', () => {
   assert.match(szene, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(srv, /require\("\.\/ton80\.cjs"\)/);
   assert.match(srv, /'\/ton80\.js'/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.1/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.1.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.2/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.2.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.0/m);
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 400), /ETAPPE 8\.1/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.1/m);
   // 8.1: Marker und Einrasten
   for (const id of ['takt_marker', 'takt_rasten', 'taktVor81', 'taktNach81', 'taktEigen81', 'rast81', 'taktVorB81', 'taktNachB81', 'taktStatus81']) assert.ok(szene.includes('id=' + id), id);
   assert.ok((szene.match(/snap\(/g) || []).length >= 9, 'Einrasten für Zeitposition, Ebenen, Keyframes und Kamerapunkte');

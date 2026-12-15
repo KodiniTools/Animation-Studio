@@ -12,10 +12,18 @@
  *        Kopfzeilen: Content-Type: application/json, X-Studio: 6
  *        Inhalt:     { prompt, system?, maxTokens? }
  *
+ * Etappe 8.2 · KI-Assistent im Szeneneditor (Regeln in ki82.js)
+ *   POST /ki/szene   → { text, aenderungen, modell, stopp, tokens: { ein, aus } }
+ *        Inhalt:     { art, anweisung, szene, verlauf, ebene, bild? }
+ *        Die Antwort der KI ist eine geprüfte Änderungsliste, nie fertige Szenendaten.
+ *   GET | PUT | DELETE /ki/verlauf/<Szenen-ID>   Gesprächsverlauf als Datei unter StudioDaten/KI
+ *
  * Keine npm-Pakete. Benötigt Node.js ab Version 20 (eingebautes fetch).
  */
 const fs = require('node:fs');
 const path = require('node:path');
+
+const K82 = require('./ki82.js');
 
 const ENV_DATEI = path.join(__dirname, '.env');
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -28,7 +36,14 @@ const GRENZEN = Object.freeze({
   maxTokens: 4096,
   standardTokens: 1024,
   wartezeitMs: 60000,
+  // Etappe 8.2, nur für /ki/szene und /ki/verlauf
+  szeneInhalt: 1000000, // Bytes, mit Vorschaubild
+  szeneTokens: 8000,
+  szeneWartezeitMs: 120000,
+  verlaufEintraege: 200,
 });
+const verlaufOrdner = () => path.join(process.env.KODINI_DATEN || path.join(__dirname, 'StudioDaten'), 'KI');
+const SZENEN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * Liest KEY=WERT-Zeilen. Kommentare (#), Leerzeilen, „export “ und einfache
@@ -118,7 +133,12 @@ function meldungZu(status) {
 function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wartezeitMs = GRENZEN.wartezeitMs } = {}) {
   let aktiv = false;
 
-  async function frage({ prompt, system, maxTokens }) {
+  /**
+   * Sendet eine Anfrage an die Claude API. Es läuft immer nur eine.
+   * @param {(modell:string)=>object} rumpf Baut den Rumpf der Anfrage
+   * @param {{wartezeit?:number, abbruch?:AbortSignal, genau?:boolean}} [o] genau: Ablehnungsgrund der API in der Meldung nennen
+   */
+  async function sendeAnApi(rumpf, { wartezeit = wartezeitMs, abbruch = null, genau = false } = {}) {
     const { key, modell } = konfig();
     if (!key) throw new KiFehler(503, 'Kein API-Schlüssel hinterlegt. Datei .env anlegen.');
     if (aktiv) throw new KiFehler(409, 'Es läuft bereits eine KI-Anfrage.');
@@ -133,15 +153,11 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
             'anthropic-version': API_VERSION,
             Authorization: 'Bearer ' + key,
           },
-          body: JSON.stringify({
-            model: modell,
-            max_tokens: maxTokens,
-            ...(system ? { system } : {}),
-            messages: [{ role: 'user', content: prompt }],
-          }),
-          signal: AbortSignal.timeout(wartezeitMs),
+          body: JSON.stringify(rumpf(modell)),
+          signal: abbruch ? AbortSignal.any([AbortSignal.timeout(wartezeit), abbruch]) : AbortSignal.timeout(wartezeit),
         });
       } catch (e) {
+        if (abbruch?.aborted) throw new KiFehler(499, 'KI-Anfrage abgebrochen.');
         if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new KiFehler(504, 'Claude API antwortet nicht rechtzeitig.');
         console.error('KI: Verbindung fehlgeschlagen:', e?.cause?.code || e?.message);
         throw new KiFehler(502, 'Keine Verbindung zur Claude API. Internet prüfen.');
@@ -154,18 +170,116 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
       }
       if (!antwort.ok) {
         console.error('KI: Claude API', antwort.status, daten?.error?.type || '', daten?.error?.message || '');
-        throw new KiFehler(502, meldungZu(antwort.status));
+        const grund = genau && antwort.status === 400 && typeof daten?.error?.message === 'string' ? ' Grund: ' + daten.error.message.slice(0, 200) : '';
+        throw new KiFehler(502, meldungZu(antwort.status) + grund);
       }
       if (!daten || !Array.isArray(daten.content)) throw new KiFehler(502, 'Unerwartete Antwort der Claude API.');
-      return {
-        text: daten.content.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(''),
-        modell: typeof daten.model === 'string' ? daten.model : modell,
-        stopp: daten.stop_reason ?? null,
-        tokens: { ein: daten.usage?.input_tokens ?? null, aus: daten.usage?.output_tokens ?? null },
-      };
+      return { daten, modell };
     } finally {
       aktiv = false;
     }
+  }
+
+  const textAus = (daten) => daten.content.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('');
+
+  async function frage({ prompt, system, maxTokens }) {
+    const { daten, modell } = await sendeAnApi((m) => ({
+      model: m,
+      max_tokens: maxTokens,
+      ...(system ? { system } : {}),
+      messages: [{ role: 'user', content: prompt }],
+    }));
+    return {
+      text: textAus(daten),
+      modell: typeof daten.model === 'string' ? daten.model : modell,
+      stopp: daten.stop_reason ?? null,
+      tokens: { ein: daten.usage?.input_tokens ?? null, aus: daten.usage?.output_tokens ?? null },
+    };
+  }
+
+  /**
+   * Etappe 8.2: Anweisung zur Szene. Die Antwort ist eine Änderungsliste in fester Form.
+   * Bei abgeschnittener oder abgelehnter Antwort bleibt die Liste leer, `stopp` nennt den Grund.
+   */
+  async function frageSzene(a, abbruch) {
+    const inhalt = [];
+    if (a.bild) inhalt.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.bild } });
+    inhalt.push({ type: 'text', text: K82.nachricht({ ...a, bild: Boolean(a.bild) }) });
+    const { daten, modell } = await sendeAnApi((m) => ({
+      model: m,
+      max_tokens: GRENZEN.szeneTokens,
+      system: [{ type: 'text', text: K82.systemText(), cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: inhalt }],
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: K82.SCHEMA } },
+    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
+    const u = daten.usage || {};
+    const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
+    const aus = { text: '', aenderungen: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
+    if (aus.stopp === 'refusal' || aus.stopp === 'max_tokens') return aus;
+    try {
+      const gelesen = K82.leseAntwort(textAus(daten));
+      aus.text = gelesen.antwort;
+      aus.aenderungen = gelesen.aenderungen;
+    } catch (e) {
+      console.error('KI: Antwort nicht lesbar:', e.message);
+      throw new KiFehler(502, e instanceof K82.KiRegelFehler ? e.message : 'Die Antwort der KI ist nicht lesbar.');
+    }
+    return aus;
+  }
+
+  /** Liest den Rumpf einer Anfrage als JSON, mit Grössengrenze. */
+  async function leseJson(req, grenze) {
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new KiFehler(415, 'JSON erwartet.');
+    if (Number(req.headers['content-length']) > grenze) throw new KiFehler(413, 'Anfrage zu gross.');
+    const teile = [];
+    let bytes = 0;
+    for await (const teil of req) {
+      bytes += teil.length;
+      if (bytes <= grenze) teile.push(teil);
+      else teile.length = 0;
+    }
+    if (bytes > grenze) throw new KiFehler(413, 'Anfrage zu gross.');
+    try {
+      return JSON.parse(Buffer.concat(teile).toString('utf8'));
+    } catch {
+      throw new KiFehler(400, 'Anfrage ist kein gültiges JSON.');
+    }
+  }
+
+  /** Prüft die Einträge eines Gesprächsverlaufs und gibt eine bereinigte Kopie zurück. */
+  function pruefeVerlauf(d) {
+    if (!d || !Array.isArray(d.eintraege) || d.eintraege.length > GRENZEN.verlaufEintraege) throw new KiFehler(400, 'Verlauf ungültig.');
+    const zahl = (n) => (Number.isFinite(n) && n >= 0 ? n : null);
+    return d.eintraege.map((e) => {
+      if (!e || typeof e !== 'object' || !['du', 'ki', 'notiz', 'fehler'].includes(e.rolle) || typeof e.text !== 'string' || e.text.length > 10000) throw new KiFehler(400, 'Verlauf ungültig.');
+      return { rolle: e.rolle, text: e.text, zeit: zahl(e.zeit), ein: zahl(e.ein), aus: zahl(e.aus) };
+    });
+  }
+
+  async function verlauf(req, id) {
+    const datei = path.join(verlaufOrdner(), id + '.json');
+    if (req.method === 'GET') {
+      try {
+        return { eintraege: pruefeVerlauf(JSON.parse(fs.readFileSync(datei, 'utf8'))) };
+      } catch (e) {
+        if (e.code !== 'ENOENT') console.error('KI: Verlauf nicht lesbar:', e.message);
+        return { eintraege: [] };
+      }
+    }
+    if (req.method === 'DELETE') {
+      fs.rmSync(datei, { force: true });
+      return { eintraege: [] };
+    }
+    const eintraege = pruefeVerlauf(await leseJson(req, GRENZEN.szeneInhalt));
+    fs.mkdirSync(verlaufOrdner(), { recursive: true });
+    const tmp = datei + '.' + process.pid + '.part';
+    try {
+      fs.writeFileSync(tmp, JSON.stringify({ version: 1, eintraege }));
+      fs.renameSync(tmp, datei);
+    } finally {
+      fs.rmSync(tmp, { force: true });
+    }
+    return { gespeichert: eintraege.length };
   }
 
   /**
@@ -187,6 +301,29 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
         if (req.method !== 'GET') return sende({ error: 'Methode nicht erlaubt.' }, 405);
         const { key, modell } = konfig();
         return sende({ bereit: Boolean(key), modell, apiVersion: API_VERSION });
+      }
+      const lokal = req.headers.origin === url && req.headers['x-studio'] === '6';
+      if (route.startsWith('/ki/verlauf/')) {
+        const id = route.slice(12);
+        if (!SZENEN_ID.test(id)) return sende({ error: 'Szene unbekannt.' }, 400);
+        if (!['GET', 'PUT', 'DELETE'].includes(req.method)) return sende({ error: 'Methode nicht erlaubt.' }, 405);
+        if (req.method !== 'GET' && !lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
+        return sende(await verlauf(req, id));
+      }
+      if (route === '/ki/szene') {
+        if (req.method !== 'POST') return sende({ error: 'Methode nicht erlaubt.' }, 405);
+        if (!lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
+        let anfrage;
+        try {
+          anfrage = K82.pruefeAnfrage(await leseJson(req, GRENZEN.szeneInhalt));
+        } catch (e) {
+          if (e instanceof K82.KiRegelFehler) throw new KiFehler(400, e.message);
+          throw e;
+        }
+        // Bricht der Browser ab, endet auch die Anfrage an die Claude API.
+        const abbruch = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) abbruch.abort(); });
+        return sende(await frageSzene(anfrage, abbruch.signal));
       }
       if (route !== '/ki/text') return sende({ error: 'Unbekannte KI-Funktion.' }, 404);
       if (req.method !== 'POST') return sende({ error: 'Methode nicht erlaubt.' }, 405);

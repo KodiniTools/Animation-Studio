@@ -391,6 +391,6 @@
     gluehen, glanz, glanzStreifen,
     BUCHSTABEN, REIHENFOLGE, raenge, buchstaben,
     MASKEN, ist_maske, maske, FOLGE_UEBERGAENGE, bilderfolge, EINTRITTE,
-    FX6_STANDARD, pruefeFx6, pruefeSchluessel, pruefeVorlage, pruefeVorlagenDatei, vorlagenDatei, VORLAGEN,
+    FX6_STANDARD, FX_FELDER: Object.freeze({ zahlen: ZAHLEN, auswahl: AUSWAHL, farben: FARBEN }), feldGueltig, pruefeFx6, pruefeSchluessel, pruefeVorlage, pruefeVorlagenDatei, vorlagenDatei, VORLAGEN,
   };
 });
