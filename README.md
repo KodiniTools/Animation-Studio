@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 7.3** (Audio Visualizer mit Formaten und 4K: sieben klassische Visualisierungen und sieben WebGL2-Arten, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 mit Ton in Querformat, Hochformat oder Quadrat, Full HD oder 4K).
+Stand: **Etappe 8.0** (Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
 
 ## Voraussetzungen
 
@@ -84,6 +84,30 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
+## Musik im Szeneneditor (8.0)
+
+Grundsatz ab Etappe 8: Das Studio soll am Ende eine reine PC-Anwendung sein. Daten liegen deshalb als Dateien unter `StudioDaten`, gerechnet wird im Node-Teil. Die Oberfläche zeigt an, nimmt Eingaben entgegen und spielt zur Vorschau ab.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `ton80.js` | Gemeinsame Rechenregeln ohne Browser und ohne Dateizugriff: Prüfung der Musikangaben, Lautstärke über die Zeit, Tonangaben für den Export, Spitzenwerte und Ausschnitt der Wellenform. Läuft in Node und in der Seite (`window.Ton80`). |
+| `ton80.cjs` | Servermodul: nimmt die Musikdatei an, wandelt sie mit FFmpeg in WAV 48 kHz Stereo, legt sie mit einer Wellenform-Datei unter `StudioDaten/Ton` ab und liefert sie zur Wiedergabe aus. |
+| `export54.cjs` | Mischt die Musik der Szene ins MP4: Ausschnitt, Blenden, danach Lautstärke (`quelle: 'szene'`, `lautstaerke` 0 bis 1,5). |
+| `szene.html` | Zeile „Musik“ in der Zeitleiste, Felder im Reiter „Szene“, Vorschau über ein Audio-Element. |
+
+Die Szene speichert nur `S.audio = { ton, name, start, gain, ein, aus, stumm }`. `ton` ist der Dateiname unter `StudioDaten/Ton`, gebildet aus dem SHA-256 des hochgeladenen Inhalts: gleicher Inhalt ergibt dieselbe Datei. Szenen ohne Musik haben das Feld nicht und verhalten sich wie in 7.3. Die IndexedDB bleibt bei Version 2.
+
+| Route | Antwort |
+| --- | --- |
+| `POST /ton80/import` (Rumpf = Datei, Kopf `x-name` URI-kodiert) | `{ ton, name, dauer }`; 415 falscher Typ, 413 über 100 MB oder über 10 Minuten, 422 kein lesbarer Ton |
+| `GET /ton80/info/<ton>` | `{ ton, name, dauer, rate: 100, spitzen: [0…255] }` oder 404 `{ error: 'Musikdatei fehlt.' }` |
+| `GET /ton80/datei/<ton>` | WAV, unterstützt `Range` |
+| `POST /export54/start/<fps>/<sekunden>` mit `{ ton, startSample, ein, aus, lautstaerke, quelle: 'szene' }` | Export mit Musik; ohne Rumpf stumm wie bisher |
+
+Vorschau: Das Bild folgt der Uhr des Tons. Abweichungen bis 0,25 s werden je Bild zu einem Zehntel ausgeglichen, grössere durch Springen im Stück. Über 100 % Lautstärke verstärkt ein GainNode die Wiedergabe; die Mischung für das MP4 rechnet immer FFmpeg.
+
+Grenzen in 8.0: ein Stück je Szene, Dateien bis 10 Minuten und 100 MB, kein Aufräumen des Ordners `StudioDaten/Ton` (Entfernen löscht die Datei nicht), `.kodini`-Sicherungen enthalten den Verweis, nicht die Musikdatei.
+
 ## Audio Visualizer (7.0 bis 7.3)
 
 Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
@@ -127,7 +151,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an.
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an. Seit 8.0 prüft `test/ton80.test.cjs` die Rechenregeln der Musikspur, die Tonangaben für den Export und das Servermodul `ton80.cjs` (Import mit FFmpeg, gleiche Datei bei gleichem Inhalt, Fehlerfälle ohne Teildateien, Auslieferung mit `Range`).
 
 ## Arbeiten mit Git
 

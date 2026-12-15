@@ -201,7 +201,7 @@ test('Einbindung: Server liefert Seite und Modul, Studio hat den Einstieg', () =
   assert.match(seite, /src="?\/audio7\.js/);
   const studio = fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8');
   assert.match(studio, /id=visual70/);
-  assert.match(studio, /Lokal · Etappe 7\.3/);
+  assert.match(studio, /Lokal · Etappe 8\.0/);
 });
 
 test('Export mit Ton: Tonangaben werden geprüft, FFmpeg-Filter ist samplegenau', () => {

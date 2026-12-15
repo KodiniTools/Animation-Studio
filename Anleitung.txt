@@ -1,3 +1,97 @@
+KODINI ANIMATION STUDIO · ETAPPE 8.0 · MUSIK IM SZENENEDITOR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.0“.
+Wichtig: Das Studio muss neu gestartet werden, weil die Musik im Server
+verarbeitet wird. Läuft noch der alte Server, meldet der Szeneneditor beim
+Laden von Musik „Studio-Server neu starten (Etappe 8.0)“.
+Szenen, Versionen und .kodini-Sicherungen aus 7.3 öffnen sich unverändert.
+Der Rückweg zu 7.3 ist möglich: 7.3 öffnet Szenen aus 8.0 und lässt die
+Musikangaben unbeachtet.
+
+Neu in 8.0
+Im Szeneneditor liegt unter der Zeile „Kamera“ die Zeile „♪ Musik“. Damit
+entsteht das Video mit Musik in einem Arbeitsgang, ohne Umweg über den
+Schnitt.
+
+Musik laden
+• In die Zeile „Musik“ klicken oder eine Musikdatei auf das Fenster ziehen.
+  Es geht auch über Reiter „Szene“ · „Musik laden …“.
+• Erlaubt sind MP3, WAV, FLAC, AAC, M4A und OGG bis 10 Minuten und 100 MB.
+• Die Zeile zeigt den Dateinamen und die Wellenform des Ausschnitts, der in
+  der Szene zu hören ist. Eine Szene hat ein Musikstück.
+
+Ausschnitt und Einstellungen
+• Ziehen an der Wellenform verschiebt den Ausschnitt: nach links rückt das
+  Stück weiter, nach rechts zurück. Ein Klick ohne Ziehen setzt die Zeit.
+• Reiter „Szene“ · „Musik“:
+  Beginn im Stück (s)   Stelle im Stück, die bei Szenenzeit 0 erklingt
+  Lautstärke (%)        0 bis 150
+  Einblenden (s)        0 bis 5, ab Szenenbeginn
+  Ausblenden (s)        0 bis 5, bis Szenenende
+  Stumm                 Musik bleibt in der Szene, ist aber nicht zu hören
+  Entfernen             nimmt die Musik aus der Szene
+• Die Wellenform zeigt Lautstärke und Blenden mit. Stumm erscheint grau.
+• Alle Schritte lassen sich rückgängig machen und wiederholen.
+• Ist das Stück kürzer als die Szene, bleibt der Rest still. Der Reiter
+  „Szene“ nennt die Stelle, die graue Fläche in der Zeile zeigt sie.
+
+Vorschau
+„Vorschau“ spielt Bild und Musik zusammen. Pause, Weiter, der Zeitregler,
+Stopp und Wiederholen gelten für beides. Bei Pause und Stopp ist es sofort
+still. Das Bild richtet sich nach der Uhr des Tons.
+
+MP4 mit Musik
+„MP4 exportieren“ schreibt die Musik in das Video (H.264 und AAC). Der
+Dialog nennt vor dem Start, ob mit Musik exportiert wird. Lautstärke und
+Blenden sind im MP4 gleich gerechnet wie in der Vorschau. Ohne Musik oder
+mit „Stumm“ entsteht wie bisher ein MP4 ohne Ton.
+
+Wo die Musik liegt
+Das Studio wandelt die Datei in WAV (48 kHz Stereo) und legt sie im Ordner
+StudioDaten\Ton ab, daneben eine kleine Datei für die Wellenform. Die
+Szene merkt sich nur den Verweis und die Einstellungen. Im Browserspeicher
+liegt keine Musik. Dasselbe Stück liegt nur einmal auf der Platte, auch
+wenn mehrere Szenen es verwenden.
+• „Entfernen“ löscht die Datei nicht. Nicht mehr gebrauchte Stücke lassen
+  sich im Ordner StudioDaten\Ton von Hand löschen.
+• Eine .kodini-Sicherung enthält den Verweis und die Einstellungen, nicht
+  die Musikdatei. Für einen anderen PC den Ordner StudioDaten\Ton
+  mitkopieren oder die Musik dort neu zuweisen.
+
+Wenn die Musikdatei fehlt
+Die Zeile zeigt „Musikdatei fehlt“. Ein Klick darauf oder „Musik neu
+zuweisen …“ lädt die Datei erneut, Beginn, Lautstärke und Blenden bleiben
+erhalten. Bis dahin läuft die Vorschau ohne Ton, und der Exportdialog
+sagt, dass das MP4 ohne Ton bleibt.
+
+Meldungen
+• „Bitte MP3, WAV, FLAC, AAC, M4A oder OGG wählen.“ Dateityp passt nicht.
+• „Die Datei enthält keinen lesbaren Ton.“ Datei beschädigt oder ohne Ton.
+• „Das Stück ist länger als 10 Minuten.“ / „Die Datei ist grösser als
+  100 MB.“ Vorher kürzen.
+• „Studio-Server nicht erreichbar.“ Start.cmd läuft nicht.
+• „Der Ton lässt sich hier nicht abspielen.“ Der Browser verweigert die
+  Wiedergabe. Das Bild läuft weiter, der Export ist nicht betroffen.
+• „Tondatei fehlt. Bitte das Stück neu importieren.“ Die Datei wurde
+  während der Arbeit gelöscht. Musik neu zuweisen.
+
+Grenzen in 8.0
+Ein Musikstück je Szene, Szenendauer weiterhin 1 bis 60 Sekunden. Beats
+und Raster, weitere Tonspuren mit Soundeffekten, Lautstärkekurve und
+Absenken bei Sprache sowie musikabhängige Effekte folgen in 8.1 bis 8.3.
+
+Prüfen
+1. Szeneneditor öffnen, Musik laden: Name und Wellenform erscheinen.
+2. „Vorschau“: Bild und Ton laufen zusammen, Pause ist sofort still.
+3. Lautstärke 50, Einblenden 2: in Vorschau und Wellenform sichtbar.
+4. „MP4 exportieren“: Das Video in „Videos“ enthält die Musik.
+5. Szene sichern, Seite neu laden: Musik und Einstellungen sind da.
+
 KODINI ANIMATION STUDIO · ETAPPE 7.3 · AUDIO VISUALIZER, FORMATE UND 4K
 
 Update unter Windows
