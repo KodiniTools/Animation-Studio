@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 6.2** (Sicherung, Versionen, Wiederherstellung: automatische Sicherung im Szeneneditor, Wiederherstellung nach Absturz, Szenen- und Schnittversionen, Sicherungsdateien in StudioDaten).
+Stand: **Etappe 7.0** (Audio Visualizer, Audio-Grundlage: Musik importieren, Ausschnitt mit Blenden wählen, Beat-Erkennung, Spectrum Bars, MP4 1920 × 1080 mit Ton).
 
 ## Voraussetzungen
 
@@ -25,13 +25,15 @@ C:\AnimationStudio\
 │  ├─ schnitt.cjs       Schnitt, Tonspuren, MP4-Export
 │  ├─ animation.cjs     Rendern der Vorlagen mit Remotion
 │  ├─ live.cjs          Live-Vorschau der Vorlagen
-│  ├─ export54.cjs      MP4 aus dem Szeneneditor
+│  ├─ export54.cjs      MP4 aus Szeneneditor und Audio Visualizer
 │  ├─ ki.cjs            KI-Grundgerüst (Claude API)
 │  ├─ studio.html       Oberfläche Videobearbeitung
 │  ├─ szene.html        Oberfläche Szeneneditor
 │  ├─ effekte6.js       Rechenmodul für Effekte und Vorlagen (6.1)
 │  ├─ versionen62.js    Regeln für Versionen und Sicherungen (6.2)
 │  ├─ sicherung62.cjs   Sicherungsdateien in StudioDaten (6.2)
+│  ├─ visualizer.html   Oberfläche Audio Visualizer (7.0)
+│  ├─ audio7.js         Rechenmodul für die Musikanalyse (7.0)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -78,6 +80,16 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
+## Audio Visualizer (7.0)
+
+Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
+
+- **Analysespur:** `audio7.js` rechnet das Stück einmal durch, ein Datensatz je 1/60 s: sieben Bereichswerte (Subbass 20–60 Hz, Bass 60–250 Hz, Tiefmitten 250–500 Hz, Mitten 500–2000 Hz, Hochmitten 2–6 kHz, Höhen 6–16 kHz, Gesamtlautstärke), 64 Spektrumwerte und eine Anschlagskurve für Beats und Tempo. Die Werte sind auf das Stück normiert, die Glättung ist vorberechnet.
+- **Zeichnen:** `zeichne(c, t)` in `visualizer.html` hängt nur von Zeit und Einstellungen ab. Vorschau, Scrubben und Export liefern deshalb pixelgleiche Bilder.
+- **Export mit Ton:** `POST /export54/start/<fps>/<sekunden>` nimmt optional einen JSON-Rumpf `{ ton, startSample, ein, aus }`. Dann fügt FFmpeg den Ausschnitt samplegenau als AAC 192k hinzu, die Datei heisst `Kodini-Visualizer-….mp4`. Ohne Rumpf bleibt der Export stumm wie bisher (`Kodini-Szene-….mp4`).
+
+Grenzen in 7.0: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, eine Visualisierung (Spectrum Bars), kein eigener Projektspeicher.
+
 ## Sicherung und Versionen (6.2)
 
 | Was | Wo | Regel |
@@ -102,7 +114,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt.
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung).
 
 ## Arbeiten mit Git
 

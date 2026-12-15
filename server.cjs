@@ -38,6 +38,8 @@ const server=http.createServer(async(req,res)=>{
  }
  if(req.method!=='GET')return fail(405);
  if(req.url==='/szene'){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'szene.html')))}
+ if(req.url==='/visualizer'){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'visualizer.html')))}
+ if(req.url==='/audio7.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'audio7.js')))}
  if(req.url==='/versionen62.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'versionen62.js')))}
  if(req.url==='/effekte6.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'effekte6.js')))}
  if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'studio.html')))}

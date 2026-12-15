@@ -1,3 +1,65 @@
+KODINI ANIMATION STUDIO · ETAPPE 7.0 · AUDIO VISUALIZER, AUDIO-GRUNDLAGE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien visualizer.html und audio7.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.0“.
+Szenen, Schnitte und Sicherungen bleiben unverändert. Der Browserspeicher
+wird nicht umgestellt, der Rückweg zu 6.2 ist ohne Weiteres möglich.
+
+Erstes Musikvideo in sechs Schritten
+1. Im Studio links „Audio Visualizer“ drücken.
+2. „Musik importieren“ drücken oder eine Datei ins Fenster ziehen. Erlaubt
+   sind MP3, WAV, FLAC, AAC, M4A und OGG bis 10 Minuten und 100 MB.
+3. Das Studio analysiert das Stück einmal und schlägt die lautesten
+   30 Sekunden vor. Oben rechts im Bereich „Musik“ steht das Tempo in BPM.
+4. Ausschnitt wählen: Dauer 15, 20, 30 oder 60 s drücken oder 1 bis 60
+   Sekunden eintragen. Den goldenen Rahmen auf der Wellenform ziehen oder
+   an eine Stelle klicken. Auf der Wellenform verschieben die Pfeiltasten
+   um 0,1 s, mit Umschalt um 1 s.
+5. Mit der Leertaste abspielen. Der Regler unter der Vorschau springt an
+   jede Stelle des Ausschnitts.
+6. „MP4 exportieren“, Bildrate wählen, „Export starten“. Die Datei liegt
+   danach in Videos und erscheint im Studio in der Projektliste. Sie ist
+   1920 × 1080 gross und enthält die Musik.
+
+Ausschnitt und Beats
+Die Striche unter der Wellenform sind erkannte Beats. Mit „Beginn auf den
+nächsten Beat setzen“ rastet der Ausschnitt beim Loslassen auf einen Beat
+ein, wenn einer näher als eine Viertelsekunde liegt. „Empfindlichkeit“
+bestimmt, wie leise ein Anschlag sein darf, um als Beat zu zählen. Darunter
+steht, wie viele Beats im Ausschnitt liegen. Bei Stücken ohne klaren
+Rhythmus steht „Tempo nicht eindeutig“.
+
+Ein- und Ausblenden
+Beide Regler reichen von 0 bis 5 Sekunden. Auf der Wellenform zeigen
+dunkle Keile die Blenden. Mit „Bild zusammen mit dem Ton blenden“ wird
+auch das Bild aus Schwarz ein- und nach Schwarz ausgeblendet. Vorschau und
+MP4 blenden gleich.
+
+Spectrum Bars
+Zwei Farben für die Balken, zwei für den Hintergrund, 24 bis 64 Balken.
+„Reaktion“ verstärkt oder dämpft den Ausschlag. „Beats als Lichtimpuls
+zeigen“ lässt den Schein hinter den Balken bei jedem Beat aufleuchten.
+Unter „Frequenzbereiche jetzt“ stehen die sieben Werte, die das Studio aus
+der Musik liest: Subbass, Bass, Tiefmitten, Mitten, Hochmitten, Höhen und
+Gesamtlautstärke. Ab Etappe 7.1 steuern sie einzelne Eigenschaften.
+
+Hinweise
+• Die Seite merkt sich das letzte Stück, den Ausschnitt und die Farben im
+  Browser. Eigene Visualizer-Projekte und Versionen folgen in 7.4.
+• Vorschau und MP4 zeigen zu jeder Zeit dasselbe Bild. Die Analyse wird
+  einmal je Stück gerechnet, auch die Glättung der Balken.
+• Der Export braucht je Bild etwa so lange wie im Szeneneditor. Während
+  des Exports nichts anderes exportieren, ein zweiter Export wird abgelehnt.
+• Jede importierte Musik liegt als WAV in StudioDaten\Schnitt. Dieselbe
+  Datei zweimal zu importieren legt zwei WAV an.
+• Logo, Cover, Titel, weitere Visualisierungen, Hochformat, Quadrat und 4K
+  sind noch nicht enthalten (Etappen 7.1 bis 7.3).
+
 KODINI ANIMATION STUDIO · ETAPPE 6.2 · SICHERUNG, VERSIONEN, WIEDERHERSTELLUNG
 
 Update unter Windows

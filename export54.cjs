@@ -7,6 +7,20 @@ function cancel(j){
  if(active===j)active=null;
  j.child.stdin.destroy();j.child.kill('SIGKILL');
 }
+// Etappe 7.0 · Audio-Visualizer: optionaler Ton. Die WAV-Datei stammt aus dem
+// Tonimport (schnitt.cjs, 48 kHz Stereo) und liegt in StudioDaten/Schnitt.
+// Ohne Tonangaben bleibt der Export stumm wie bisher (Szeneneditor).
+const tonDir=()=>path.join(process.env.KODINI_DATEN||path.join(__dirname,'StudioDaten'),'Schnitt');
+function audio(p,seconds){
+ const num=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
+ if(p===null||typeof p!=='object'||typeof p.ton!=='string'||!/^[a-f0-9-]{36}\.wav$/.test(p.ton)||!Number.isInteger(p.startSample)||!num(p.startSample,601*48000)||!num(p.ein,5)||!num(p.aus,5)||p.ein+p.aus>seconds+.011)throw Error('Tonangaben ungültig.');
+ const file=path.join(tonDir(),p.ton);
+ if(!fs.existsSync(file))throw Error('Tondatei fehlt. Bitte das Stück neu importieren.');
+ let f='[1:a:0]atrim=start_sample='+p.startSample+':end_sample='+(p.startSample+seconds*48000)+',asetpts=N/SR/TB';
+ if(p.ein)f+=',afade=t=in:d='+p.ein;
+ if(p.aus)f+=',afade=t=out:st='+Math.max(0,seconds-p.aus).toFixed(6)+':d='+p.aus;
+ return ['-protocol_whitelist','file','-format_whitelist','wav','-i',file,'-filter_complex',f+',apad[ton]','-map','0:v:0','-map','[ton]','-c:a','aac','-b:a','192k','-t',String(seconds),'-max_muxing_queue_size','4096'];
+}
 function timeout(j){clearTimeout(j.timer);j.timer=setTimeout(()=>cancel(j),120000)}
 module.exports=async(req,res,folder,url)=>{
  const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
@@ -18,9 +32,16 @@ module.exports=async(req,res,folder,url)=>{
  if(j)return send({error:'Es läuft bereits ein Szenenexport.'},409);
  const fps=Number(id),seconds=Number(index);
  if(![24,25,30,60].includes(fps)||!Number.isInteger(seconds)||seconds<1||seconds>60)throw Error('Dauer oder Bildrate ungültig.');
+ let ton=null;
+ if(Number(req.headers['content-length'])>0){
+ let body='';req.setEncoding('utf8');
+ for await(const chunk of req){body+=chunk;if(body.length>400)throw Error('Tonangaben ungültig.')}
+ let p;try{p=JSON.parse(body)}catch{throw Error('Tonangaben ungültig.')}
+ ton=audio(p,seconds);
+ }
  const token=randomUUID(),tmp=path.join(folder,token+'.part');
- const child=spawn('ffmpeg',['-nostdin','-v','error','-n','-f','rawvideo','-pixel_format','rgba','-video_size','1920x1080','-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart','-f','mp4',tmp],{windowsHide:true,stdio:['pipe','ignore','pipe']});
- active=j={token,tmp,child,n:0,total:seconds*fps,log:''};
+ const child=spawn('ffmpeg',['-nostdin','-v','error','-n','-f','rawvideo','-pixel_format','rgba','-video_size','1920x1080','-framerate',String(fps),'-i','pipe:0',...(ton||['-an']),'-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart','-f','mp4',tmp],{windowsHide:true,stdio:['pipe','ignore','pipe']});
+ active=j={token,tmp,child,n:0,total:seconds*fps,log:'',ton:!!ton};
  timeout(j);
  child.stderr.on('data',b=>j.log=(j.log+b).slice(-500));
  child.stdin.on('error',()=>{});
@@ -48,7 +69,8 @@ module.exports=async(req,res,folder,url)=>{
  if(action!=='finish'||j.n!==j.total)throw Error('Bildfolge unvollständig.');
  j.finishing=true;j.child.stdin.end();
  if(await j.closed!==0||j.cancelled)throw Error('Export fehlgeschlagen.');
- const file='Kodini-Szene-'+Date.now()+'-'+id.slice(0,6)+'.mp4';
+ const file=(j.ton?'Kodini-Visualizer-':'Kodini-Szene-')+Date.now()+'-'+id.slice(0,6)+'.mp4';
  fs.renameSync(j.tmp,path.join(folder,file));clearTimeout(j.timer);active=null;send({file})
  }catch(e){cancel(j);if(j?.finishing)fs.rm(j.tmp,{force:true},()=>{});send({error:j?.log||e.message},500)}
 };
+module.exports.audio=audio;
