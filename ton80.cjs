@@ -8,7 +8,8 @@
  *
  *   POST /ton80/import            Rumpf = Musikdatei, Kopf x-name = Dateiname (URI-kodiert)
  *                                 → { ton, name, dauer }
- *   GET  /ton80/info/<ton>        → { ton, name, dauer, rate, spitzen }
+ *   GET  /ton80/info/<ton>        → { ton, name, dauer, rate, spitzen, takt }
+ *                                 takt (Etappe 8.1) = { bpm, periode, phase, schlaege: [[t, stärke], …] }
  *   GET  /ton80/datei/<ton>       WAV zur Wiedergabe, mit Range
  *
  * Gleicher Inhalt ergibt denselben Dateinamen: ein Stück liegt nur einmal auf der Platte.
@@ -20,6 +21,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const T = require('./ton80.js');
+const A = require('./audio7.js');
 
 const ordner = () => path.join(process.env.KODINI_DATEN || path.join(__dirname, 'StudioDaten'), 'Ton');
 const lokal = (name) => path.join(ordner(), name);
@@ -69,6 +71,62 @@ async function vermessen(datei) {
 }
 
 /**
+ * Etappe 8.1 · Takterkennung: liest die WAV-Datei als Mono, lässt audio7.js Anschläge und Tempo rechnen
+ * (dieselbe Analyse wie im Visualizer) und legt ein gleichmässiges Raster dazu. Gerechnet wird in Portionen,
+ * damit der Server währenddessen antwortet.
+ * @returns {Promise<{bpm:number, periode:number, phase:number, schlaege:Array<[number,number]>}>}
+ */
+async function taktMessen(datei) {
+  const fd = await fs.promises.open(datei, 'r');
+  let mono, rate = T.SAMPLE_RATE;
+  try {
+    const kopf = Buffer.alloc(4096);
+    const { bytesRead } = await fd.read(kopf, 0, 4096, 0);
+    if (bytesRead < 44 || kopf.toString('latin1', 0, 4) !== 'RIFF') throw Error('Keine WAV-Datei.');
+    let pos = 12, kanaele = 2, daten = -1, laenge = 0;
+    while (pos + 8 <= bytesRead) {
+      const id = kopf.toString('latin1', pos, pos + 4), n = kopf.readUInt32LE(pos + 4);
+      if (id === 'fmt ') { kanaele = kopf.readUInt16LE(pos + 10); rate = kopf.readUInt32LE(pos + 12); }
+      if (id === 'data') { daten = pos + 8; laenge = n; break; }
+      pos += 8 + n + (n & 1);
+    }
+    if (daten < 0 || !(kanaele >= 1 && kanaele <= 2)) throw Error('WAV ohne Daten.');
+    laenge = Math.min(laenge, (await fd.stat()).size - daten);
+    const rahmen = 2 * kanaele, stueck = Buffer.alloc(rahmen * 65536);
+    mono = new Float32Array(Math.floor(laenge / rahmen));
+    let gelesen = 0, i = 0;
+    while (gelesen < laenge) {
+      const r = await fd.read(stueck, 0, Math.min(stueck.length, laenge - gelesen), daten + gelesen);
+      if (!r.bytesRead) break;
+      const pcm = new Int16Array(stueck.buffer, stueck.byteOffset, (r.bytesRead - (r.bytesRead % rahmen)) / 2);
+      if (kanaele === 2) for (let j = 0; j + 1 < pcm.length && i < mono.length; j += 2) mono[i++] = (pcm[j] + pcm[j + 1]) / 65536;
+      else for (let j = 0; j < pcm.length && i < mono.length; j++) mono[i++] = pcm[j] / 32768;
+      gelesen += r.bytesRead;
+    }
+  } finally { await fd.close(); }
+  const z = A.analyseStart(mono, rate);
+  while (!A.analyseSchritt(z, 600)) await new Promise((weiter) => setImmediate(weiter));
+  const spur = A.analyseEnde(z);
+  const schlaege = A.beats(spur, 0.5).map((b) => [Math.round(b.t * 1000) / 1000, Math.round(b.s * 100) / 100]);
+  const r = T.raster(schlaege, spur.bpm);
+  return { bpm: r ? r.bpm : 0, periode: r ? Math.round(r.periode * 1e6) / 1e6 : 0, phase: r ? Math.round(r.phase * 1e4) / 1e4 : 0, schlaege };
+}
+
+/** Taktangaben eines Stücks; für Stücke aus 8.0 werden sie beim ersten Abruf gerechnet und zur Wellenform gelegt. */
+const laufend = new Map();
+async function mitTakt(d) {
+  if (d.takt && Array.isArray(d.takt.schlaege)) return d;
+  if (!laufend.has(d.ton)) laufend.set(d.ton, (async () => {
+    try {
+      const takt = await taktMessen(lokal(d.ton)), neu = { ...d, takt }, json = lokal(d.ton.replace(/\.wav$/, '.json'));
+      fs.writeFileSync(json + '.part', JSON.stringify(neu)); fs.renameSync(json + '.part', json);
+      return neu;
+    } finally { laufend.delete(d.ton); }
+  })());
+  return laufend.get(d.ton);
+}
+
+/**
  * Nimmt eine hochgeladene Datei an, wandelt sie in WAV 48 kHz Stereo und legt die Wellenform ab.
  * @param {import('node:stream').Readable} quelle
  * @param {string} name ursprünglicher Dateiname
@@ -100,7 +158,8 @@ async function importiere(quelle, name) {
     if (m.kanaele === 1) { fs.renameSync(roh, mono); await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', 'wav', '-i', mono, '-af', 'pan=stereo|c0=c0|c1=c0', '-c:a', 'pcm_s16le', '-f', 'wav', roh]); }
     if (m.dauer > T.GRENZEN.dauerMax + 0.5) throw Object.assign(Error('Das Stück ist länger als 10 Minuten.'), { status: 413 });
     if (!(m.dauer >= 0.1)) throw Object.assign(Error('Die Datei enthält keinen lesbaren Ton.'), { status: 422 });
-    fs.writeFileSync(lokal(ton.replace(/\.wav$/, '.json') + '.part'), JSON.stringify({ ton, name: anzeige, dauer: Math.round(m.dauer * 1000) / 1000, rate: T.SPITZEN_RATE, spitzen: m.spitzen }));
+    const takt = await taktMessen(roh);
+    fs.writeFileSync(lokal(ton.replace(/\.wav$/, '.json') + '.part'), JSON.stringify({ ton, name: anzeige, dauer: Math.round(m.dauer * 1000) / 1000, rate: T.SPITZEN_RATE, spitzen: m.spitzen, takt }));
     fs.renameSync(roh, lokal(ton));
     fs.renameSync(lokal(ton.replace(/\.wav$/, '.json') + '.part'), lokal(ton.replace(/\.wav$/, '.json')));
     return { ton, name: anzeige, dauer: Math.round(m.dauer * 1000) / 1000 };
@@ -136,7 +195,7 @@ module.exports = async (req, res, url) => {
     if (req.method !== 'GET') return antwort({ error: 'Nicht erlaubt.' }, 405);
     if (aktion === 'info') {
       const d = lies(id);
-      return d ? antwort(d) : antwort({ error: 'Musikdatei fehlt.' }, 404);
+      return d ? antwort(await mitTakt(d)) : antwort({ error: 'Musikdatei fehlt.' }, 404);
     }
     if (aktion === 'datei') {
       if (!T.dateiGueltig(id) || !fs.existsSync(lokal(id))) return antwort({ error: 'Musikdatei fehlt.' }, 404);
@@ -163,3 +222,5 @@ module.exports.ordner = ordner;
 module.exports.importiere = importiere;
 module.exports.vermessen = vermessen;
 module.exports.lies = lies;
+module.exports.taktMessen = taktMessen;
+module.exports.mitTakt = mitTakt;

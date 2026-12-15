@@ -14,6 +14,11 @@
  *   ein    Einblenden in Sekunden ab Szenenbeginn
  *   aus    Ausblenden in Sekunden bis Szenenende
  *   stumm  true schaltet die Musik in Vorschau und MP4 ab
+ * Seit Etappe 8.1 optional (fehlen sie, gelten die Vorgaben aus takt()):
+ *   marker 'aus' | 'schlag' (erkannte Schläge) | 'takt' (gleichmässiges Raster aus dem Tempo)
+ *   teil   Raster: 0.5 = halbe Schläge, 1 = jeder Schlag, 2 = jeder zweite, 4 = jeder vierte
+ *   rasten true: Ziehen in der Zeitleiste rastet an den Markern ein
+ *   eigene eigene Marker, Stellen im Stück in Sekunden, aufsteigend
  */
 (function (wurzel, fabrik) {
   const modul = fabrik();
@@ -25,7 +30,9 @@
   const SAMPLE_RATE = 48000;
   /** Spitzenwerte der Wellenform je Sekunde. */
   const SPITZEN_RATE = 100;
-  const GRENZEN = Object.freeze({ dauerMax: 600, bytesMax: 100 * 1024 * 1024, gainMax: 150, blendeMax: 5, nameMax: 120 });
+  const GRENZEN = Object.freeze({ dauerMax: 600, bytesMax: 100 * 1024 * 1024, gainMax: 150, blendeMax: 5, nameMax: 120, eigeneMax: 200 });
+  const MARKER = Object.freeze(['aus', 'schlag', 'takt']);
+  const TEILE = Object.freeze([0.5, 1, 2, 4]);
   const ENDUNGEN = Object.freeze(['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac']);
   const DATEI = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.wav$/;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -57,7 +64,12 @@
       && zahl(a.gain) && a.gain >= 0 && a.gain <= GRENZEN.gainMax
       && zahl(a.ein) && a.ein >= 0 && a.ein <= GRENZEN.blendeMax
       && zahl(a.aus) && a.aus >= 0 && a.aus <= GRENZEN.blendeMax
-      && typeof a.stumm === 'boolean';
+      && typeof a.stumm === 'boolean'
+      && (a.marker === undefined || MARKER.includes(a.marker))
+      && (a.teil === undefined || TEILE.includes(a.teil))
+      && (a.rasten === undefined || typeof a.rasten === 'boolean')
+      && (a.eigene === undefined || (Array.isArray(a.eigene) && a.eigene.length <= GRENZEN.eigeneMax
+        && a.eigene.every((t, i) => zahl(t) && t >= 0 && t <= GRENZEN.dauerMax && (!i || t > a.eigene[i - 1]))));
   }
 
   /**
@@ -135,8 +147,114 @@
     return aus;
   }
 
+  // ── Etappe 8.1 · Takt, Marker, Einrasten ─────────────────────────────────────────────
+
+  /** Markereinstellungen einer Szene mit Vorgaben: Takt-Raster, jeder Schlag, Einrasten aus. */
+  function takt(a) {
+    return {
+      marker: a && MARKER.includes(a.marker) ? a.marker : 'takt',
+      teil: a && TEILE.includes(a.teil) ? a.teil : 1,
+      rasten: !!(a && a.rasten),
+      eigene: a && Array.isArray(a.eigene) ? a.eigene : [],
+    };
+  }
+
+  /**
+   * Gleichmässiges Raster aus Tempo und erkannten Schlägen: Periode und Lage so, dass die Schläge
+   * möglichst genau auf dem Raster liegen. Das gerundete Tempo allein würde über Minuten weglaufen,
+   * deshalb wird die Periode an den Schlägen nachgeführt (Ausgleichsgerade über die Schlagnummern).
+   * @param {Array<[number,number]>} schlaege [Zeit in s, Stärke 0…1], aufsteigend
+   * @param {number} bpm Tempo aus der Analyse, 0 wenn unklar
+   * @returns {{periode:number, phase:number, bpm:number}|null}
+   */
+  function raster(schlaege, bpm) {
+    if (!(bpm >= 30 && bpm <= 300) || !Array.isArray(schlaege) || schlaege.length < 4) return null;
+    let periode = 60 / bpm, phase = 0;
+    const anfang = schlaege[0][0], schluss = schlaege[schlaege.length - 1][0];
+    // Lage aus den Schlägen der ersten Sekunden (gewichtetes Kreismittel).
+    {
+      let x = 0, y = 0;
+      for (const [t, s] of schlaege) { if (t > anfang + 20) break; const w = (2 * Math.PI * t) / periode; x += s * Math.cos(w); y += s * Math.sin(w); }
+      phase = ((Math.atan2(y, x) / (2 * Math.PI)) * periode + periode) % periode;
+    }
+    // Das Fenster wächst von 20 s an: so bleibt die Zuordnung Schlag → Schlagnummer auch dann richtig,
+    // wenn das Starttempo leicht daneben liegt.
+    for (let fenster = 20; ; fenster *= 2) {
+      for (let runde = 0; runde < 2; runde++) {
+        let n = 0, sk = 0, st = 0, skk = 0, skt = 0;
+        for (const [t, s] of schlaege) {
+          if (t > anfang + fenster) break;
+          const k = Math.round((t - phase) / periode), rest = t - phase - k * periode;
+          if (Math.abs(rest) > 0.2 * periode) continue;
+          n += s; sk += s * k; st += s * t; skk += s * k * k; skt += s * k * t;
+        }
+        const nenner = n * skk - sk * sk;
+        if (!(n > 0) || Math.abs(nenner) < 1e-9) break;
+        const steigung = (n * skt - sk * st) / nenner, a0 = (st - steigung * sk) / n;
+        if (!(steigung > 0.2 && steigung < 2) || Math.abs(steigung - periode) > 0.03 * periode) break;
+        periode = steigung; phase = ((a0 % periode) + periode) % periode;
+      }
+      if (anfang + fenster >= schluss) break;
+    }
+    return { periode, phase, bpm: Math.round(600 / periode) / 10 };
+  }
+
+  /**
+   * Marker der Szene in Szenenzeit, aufsteigend, ohne Doppelte.
+   * @param {object|null} a Musikangaben der Szene
+   * @param {{schlaege?:Array<[number,number]>, periode?:number, phase?:number}|null} t Taktangaben des Stücks (vom Server)
+   * @param {number} dauer Szenendauer in Sekunden
+   * @param {number} [stueck] Dauer des Stücks; dahinter gibt es keine Marker
+   * @returns {Array<{t:number, art:'takt'|'schlag'|'eigen', s:number}>}
+   */
+  function marken(a, t, dauer, stueck = Infinity) {
+    if (!a) return [];
+    const e = takt(a), aus = [], ende = Math.min(dauer, stueck - a.start);
+    const dazu = (zeit, art, s) => { const x = Math.round((zeit - a.start) * 1000) / 1000; if (x >= 0 && x <= ende + 1e-9) aus.push({ t: Math.min(dauer, x), art, s }); };
+    if (t && e.marker === 'schlag' && Array.isArray(t.schlaege)) for (const [zeit, s] of t.schlaege) dazu(zeit, 'schlag', s);
+    if (t && e.marker === 'takt' && t.periode > 0) {
+      const schritt = t.periode * e.teil;
+      // Halbe Schläge liegen zwischen den Schlägen, grössere Schritte zählen vom ersten Schlag des Stücks.
+      for (let k = Math.ceil((a.start - t.phase) / schritt - 1e-9); ; k++) {
+        const zeit = t.phase + k * schritt;
+        if (zeit - a.start > ende + 1e-9 || aus.length > 4000) break;
+        dazu(zeit, 'takt', e.teil === 0.5 && Math.abs(k % 2) === 1 ? 0.4 : 1);
+      }
+    }
+    for (const zeit of e.eigene) dazu(zeit, 'eigen', 1);
+    aus.sort((x, y) => x.t - y.t || (x.art === 'eigen' ? -1 : 1));
+    return aus.filter((m, i) => !i || m.t - aus[i - 1].t > 0.0005);
+  }
+
+  /** Nächstgelegener Marker zu t innerhalb der Toleranz (Sekunden), sonst t unverändert. */
+  function rasten(liste, t, toleranz) {
+    let a = 0, b = liste.length - 1;
+    if (b < 0 || !(toleranz > 0)) return t;
+    while (a < b) { const m = (a + b) >> 1; if (liste[m].t < t) a = m + 1; else b = m; }
+    let best = t, weit = toleranz;
+    for (const i of [a - 1, a]) if (i >= 0 && i < liste.length && Math.abs(liste[i].t - t) <= weit) { weit = Math.abs(liste[i].t - t); best = liste[i].t; }
+    return best;
+  }
+
+  /** Nächster (richtung 1) oder voriger (−1) Marker ab t, oder null. */
+  function nachbar(liste, t, richtung) {
+    if (richtung > 0) { for (const m of liste) if (m.t > t + 0.00051) return m.t; return null; }
+    for (let i = liste.length - 1; i >= 0; i--) if (liste[i].t < t - 0.00051) return liste[i].t;
+    return null;
+  }
+
+  /** Eigenen Marker an der Stelle im Stück setzen oder, wenn dort schon einer liegt, entfernen. Liefert die neue Liste. */
+  function eigenerMarker(eigene, stelleImStueck) {
+    const x = Math.round(stelleImStueck * 1000) / 1000, liste = (eigene || []).slice();
+    const i = liste.findIndex((t) => Math.abs(t - x) < 0.0105);
+    if (i >= 0) { liste.splice(i, 1); return liste; }
+    if (liste.length >= GRENZEN.eigeneMax || !(x >= 0 && x <= GRENZEN.dauerMax)) return liste;
+    liste.push(x); liste.sort((p, q) => p - q);
+    return liste;
+  }
+
   /** 0:07 oder 3:25 */
   const zeitText = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-  return { SAMPLE_RATE, SPITZEN_RATE, GRENZEN, ENDUNGEN, dateiGueltig, endungErlaubt, neu, pruefe, blenden, lautstaerke, stelle, klingt, exportAngaben, spitzenStart, spitzenWeiter, spitzenEnde, ausschnitt, zeitText };
+  return { SAMPLE_RATE, SPITZEN_RATE, GRENZEN, ENDUNGEN, dateiGueltig, endungErlaubt, neu, pruefe, blenden, lautstaerke, stelle, klingt, exportAngaben, spitzenStart, spitzenWeiter, spitzenEnde, ausschnitt, zeitText, MARKER, TEILE, takt, raster, marken, rasten, nachbar, eigenerMarker };
 });

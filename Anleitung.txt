@@ -1,3 +1,76 @@
+KODINI ANIMATION STUDIO · ETAPPE 8.1 · TAKT, MARKER UND EINRASTEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.1“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server den Takt
+rechnet. Läuft noch der alte Server, steht im Reiter „Szene“ der Hinweis
+„Für Takt und Marker den Studio-Server neu starten (Etappe 8.1)“.
+Szenen und Musik aus 8.0 werden übernommen. Für bereits geladene Stücke
+rechnet das Studio den Takt beim ersten Öffnen nach, das dauert einmalig
+einige Sekunden. Der Rückweg zu 8.0 ist möglich, 8.0 lässt die
+Markerangaben unbeachtet.
+
+Neu in 8.1
+Das Studio erkennt Tempo und Schläge der Musik, zeigt sie als Marker in
+der Zeitleiste und richtet Ebenen, Keyframes und Kamerapunkte beim Ziehen
+daran aus.
+
+Takterkennung
+Beim Laden der Musik rechnet der Studio-Server Tempo (BPM) und Schläge,
+mit derselben Analyse wie der Audio Visualizer. Reiter „Szene“ · „Takt und
+Marker“ nennt das Tempo und die Zahl der Marker in der Szene.
+
+Marker in der Zeitleiste
+• Feine Linien in der Zeile „♪ Musik“ und Striche im Zeitlineal zeigen die
+  Marker. Sie wandern mit, wenn der Ausschnitt verschoben wird.
+• „Marker in der Zeitleiste“ wählt das Raster:
+  Takt · jeder Schlag       gleichmässiges Raster aus dem Tempo
+  Takt · jeder 2. Schlag    gezählt vom ersten Schlag des Stücks
+  Takt · jeder 4. Schlag    meist der Taktanfang
+  Takt · halbe Schläge      mit schwächeren Linien dazwischen
+  Erkannte Schläge          die tatsächlich gefundenen Anschläge, für
+                            Musik ohne festes Tempo
+  Keine                     nur eigene Marker
+• „◆ Eigener Marker“ setzt einen goldenen Marker an der Zeitposition, ein
+  zweiter Klick an derselben Stelle löscht ihn. Eigene Marker gehören zur
+  Stelle im Stück, bis zu 200 je Szene.
+
+Am Rhythmus ausrichten
+• „Einrasten“ über der Zeitleiste (oder das Feld im Reiter „Szene“)
+  einschalten. Beim Ziehen springen dann auf den nächsten Marker:
+  die Zeitposition im Lineal, Beginn und Ende einer Ebene, eine ganze
+  Ebene (mit ihrem Beginn), Keyframes und Kamerapunkte.
+• Eingerastet wird im Abstand von 10 Bildpunkten. Alt gedrückt halten
+  zieht frei.
+• „◀♪“ und „♪▶“ springen zum vorigen und nächsten Marker. Danach setzt
+  „◆ Keyframe setzen“ den Keyframe genau auf den Schlag.
+• Alle Schritte lassen sich rückgängig machen. Raster, Einrasten und eigene
+  Marker werden mit der Szene gespeichert.
+
+Wenn kein Takt erkannt wird
+Bei Musik ohne klares Tempo steht „Kein gleichmässiges Tempo erkannt“.
+Dann „Erkannte Schläge“ wählen oder eigene Marker setzen. Liegt das Raster
+um einen halben Schlag daneben, hilft „Takt · halbe Schläge“.
+
+Grenzen in 8.1
+Das Raster nimmt ein gleichbleibendes Tempo an. Bei Stücken mit
+Tempowechsel passt es nur abschnittsweise, dafür gibt es „Erkannte
+Schläge“. Bestehende Keyframes werden nicht von selbst verschoben.
+Weitere Tonspuren, Lautstärkekurve und Absenken bei Sprache folgen in 8.2,
+musikabhängige Effekte in 8.3.
+
+Prüfen
+1. Musik laden: Im Reiter „Szene“ steht das Tempo, im Lineal erscheinen
+   Striche.
+2. „Einrasten“ einschalten, eine Ebene ziehen: Der Beginn springt auf
+   einen Marker. Mit Alt bleibt er frei.
+3. „♪▶“ klicken, „◆ Keyframe setzen“: Der Keyframe sitzt auf dem Schlag.
+4. Vorschau: Die Bewegung trifft den Schlag.
+
 KODINI ANIMATION STUDIO · ETAPPE 8.0 · MUSIK IM SZENENEDITOR
 
 Update unter Windows

@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 8.0** (Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
+Stand: **Etappe 8.1** (Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik, Takterkennung, Marker und Einrasten am Rhythmus. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
 
 ## Voraussetzungen
 
@@ -84,7 +84,7 @@ Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort 
 
 Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
 
-## Musik im Szeneneditor (8.0)
+## Musik im Szeneneditor (8.0 und 8.1)
 
 Grundsatz ab Etappe 8: Das Studio soll am Ende eine reine PC-Anwendung sein. Daten liegen deshalb als Dateien unter `StudioDaten`, gerechnet wird im Node-Teil. Die Oberfläche zeigt an, nimmt Eingaben entgegen und spielt zur Vorschau ab.
 
@@ -105,6 +105,8 @@ Die Szene speichert nur `S.audio = { ton, name, start, gain, ein, aus, stumm }`.
 | `POST /export54/start/<fps>/<sekunden>` mit `{ ton, startSample, ein, aus, lautstaerke, quelle: 'szene' }` | Export mit Musik; ohne Rumpf stumm wie bisher |
 
 Vorschau: Das Bild folgt der Uhr des Tons. Abweichungen bis 0,25 s werden je Bild zu einem Zehntel ausgeglichen, grössere durch Springen im Stück. Über 100 % Lautstärke verstärkt ein GainNode die Wiedergabe; die Mischung für das MP4 rechnet immer FFmpeg.
+
+**Takt und Marker (8.1):** Beim Import liest `ton80.cjs` die WAV-Datei als Mono, lässt `audio7.js` Anschläge und Tempo rechnen (in Portionen, der Server antwortet währenddessen) und legt mit `Ton80.raster()` ein gleichmässiges Raster dazu. Das Ergebnis steht als `takt = { bpm, periode, phase, schlaege: [[t, stärke], …] }` in der Wellenform-Datei und in `GET /ton80/info/<ton>`. Für Stücke aus 8.0 wird es beim ersten Abruf nachgerechnet. `Ton80.raster()` führt die Periode an den Schlägen nach (Ausgleichsgerade über die Schlagnummern, Fenster wächst von 20 s an), damit das Raster über Minuten nicht wegläuft. Die Szene speichert freiwillige Felder in `S.audio`: `marker` (`aus`, `schlag`, `takt`), `teil` (0.5, 1, 2, 4), `rasten`, `eigene` (Stellen im Stück). `Ton80.marken()` liefert die Marker in Szenenzeit, `Ton80.rasten()` das Einrasten; `szene.html` ruft es beim Ziehen von Zeitposition, Ebenen, Keyframes und Kamerapunkten auf (Toleranz 10 Bildpunkte, Alt zieht frei).
 
 Grenzen in 8.0: ein Stück je Szene, Dateien bis 10 Minuten und 100 MB, kein Aufräumen des Ordners `StudioDaten/Ton` (Entfernen löscht die Datei nicht), `.kodini`-Sicherungen enthalten den Verweis, nicht die Musikdatei.
 

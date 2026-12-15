@@ -64,7 +64,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 .dia.here{background:white;outline:2px solid #d59a37}
 #ruler53{display:flex;justify-content:space-between;align-items:center;background:var(--panel);font-size:11.5px;color:var(--muted)}
 #ruler53:after{width:10px;height:9px;clip-path:polygon(0 0,100% 0,50% 100%);top:18px;transform:translateX(-4px)}
-.lane.musik80{cursor:ew-resize;overflow:hidden}.lane.musik80.leer{cursor:pointer}.weg80{position:absolute;right:2px;top:2px;bottom:2px;width:24px;padding:0;z-index:5;font-size:12px;line-height:1;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg);cursor:pointer}.weg80:hover,.weg80:focus-visible{border-color:#ff897d;color:#ff897d}#welle80{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.hinweis80{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden}
+.lane.musik80{cursor:ew-resize;overflow:hidden}.lane.musik80.leer{cursor:pointer}.weg80{position:absolute;right:2px;top:2px;bottom:2px;width:24px;padding:0;z-index:5;font-size:12px;line-height:1;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg);cursor:pointer}.weg80:hover,.weg80:focus-visible{border-color:#ff897d;color:#ff897d}.takt81{position:absolute;bottom:0;width:1px;height:6px;background:var(--a);opacity:.75;pointer-events:none}.takt81.schwach{height:3px;opacity:.5}.takt81.eigen{background:var(--gold);width:2px;height:11px;opacity:1}#welle80{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.hinweis80{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden}
 .track53:first-child{position:sticky;top:0;z-index:6;background:var(--panel)}
 #kfPanel{max-height:calc(100vh - 330px);overflow:auto;min-height:180px}
 #kfPanel .row button{flex:1}#kfPanel .pair{gap:8px}
@@ -166,7 +166,7 @@ header #save,header #mp54{white-space:nowrap}
 <div class="stack middle"><section><div class=bar><span data-i=screen class=row>Arbeitsfläche</span><small>1920 × 1080</small><div class=grow></div><button id=undo class=tiny data-i=undo title="Rückgängig · Strg+Z"></button><button id=redo class=tiny data-i=redo title="Wiederholen · Strg+Y"></button><button id=grid class=tiny data-i=grid title="Hilfsraster"></button><button id=play data-i=play>Vorschau</button></div>
 <div id=work class=workspace><div id=art><canvas width=1920 height=1080 id=cv></canvas><div id=outline hidden><i style="left:0;top:0"></i><i style="left:100%;top:0"></i><i style="left:0;top:100%"></i><i style="left:100%;top:100%"></i><i class=turn title="Drehen"></i></div></div></div>
 <div id=pathHint hidden></div><div id=transport class=row><button id=stop52 class=tiny title="Stopp und bearbeiten">■</button><button class=tiny id=loop52 title="Wiederholen">↻</button><input aria-label="Zeitposition" type=range id=scrub min=0 max=8 step=.01 value=0><small id=clock52></small><small>Dauer (s)</small><input type=number aria-label="Szenendauer in Sekunden" min=1 max=60 id=duration52 value=8></div><footer><span id=status class=grow role=status></span><span>16 : 9 &nbsp; · &nbsp; Full HD</span></footer></section>
-<section><div class=bar id=trackTools><button id=timelineTab class=activeBtn>Zeitleiste</button><button id=layersTab>Ebenen</button><span class=grow></span><button id=add53>◆ Keyframe setzen</button></div><div id=timeline></div><div id=layers hidden></div></section></div>
+<section><div class=bar id=trackTools><button id=timelineTab class=activeBtn>Zeitleiste</button><button id=layersTab>Ebenen</button><span class=grow></span><button id=taktVorB81 class=tiny title="Zum vorigen Marker" aria-label="Zum vorigen Marker">◀♪</button><button id=taktNachB81 class=tiny title="Zum nächsten Marker" aria-label="Zum nächsten Marker">♪▶</button><button id=rast81 title="Beim Ziehen an Markern einrasten (Alt zieht frei)" aria-pressed=false>Einrasten</button><button id=add53>◆ Keyframe setzen</button></div><div id=timeline></div><div id=layers hidden></div></section></div>
 <div class=stack><section><div class=bar><button id=objectTab class=activeBtn>Eigenschaften</button><button id=fxTab>Animation</button><button id=keyTab>Keyframes</button><button id=sceneTab>Szene</button></div><div class="pad stack" id=kfPanel hidden>
 <em class=name id=keyName></em>
 <div id=keyFields class=stack>
@@ -185,6 +185,12 @@ header #save,header #mp54{white-space:nowrap}
 <div class=row><button id=tonLaden80 class=primary>Musik laden …</button><button id=tonWeg80>Entfernen</button></div>
 <div class=pair><label>Beginn im Stück (s)<input id=ton_start type=number min=0 max=600 step=.1></label><label>Lautstärke (%)<input id=ton_gain type=number min=0 max=150 step=1></label><label>Einblenden (s)<input id=ton_ein type=number min=0 max=5 step=.1></label><label>Ausblenden (s)<input id=ton_aus type=number min=0 max=5 step=.1></label></div>
 <label class=row><input type=checkbox id=ton_stumm style="width:auto">Stumm</label>
+<div class=cat>Takt und Marker</div>
+<small id=taktStatus81 role=status></small>
+<label>Marker in der Zeitleiste<select id=takt_marker><option value=takt1>Takt · jeder Schlag</option><option value=takt2>Takt · jeder 2. Schlag</option><option value=takt4>Takt · jeder 4. Schlag</option><option value=takt0.5>Takt · halbe Schläge</option><option value=schlag>Erkannte Schläge</option><option value=aus>Keine</option></select></label>
+<label class=row><input type=checkbox id=takt_rasten style="width:auto">Beim Ziehen an Markern einrasten</label>
+<div class=row><button id=taktVor81 title="Zum vorigen Marker" aria-label="Zum vorigen Marker">◀</button><button id=taktEigen81 title="Eigenen Marker an der Zeitposition setzen oder löschen">◆ Eigener Marker</button><button id=taktNach81 title="Zum nächsten Marker" aria-label="Zum nächsten Marker">▶</button></div>
+<small>Das Studio erkennt Tempo und Schläge des Stücks. Mit Einrasten springen Ebenen, Keyframes, Kamerapunkte und die Zeitposition beim Ziehen auf den nächsten Marker. Alt gedrückt halten zieht frei.</small>
 <small>MP3, WAV, FLAC, AAC, M4A oder OGG bis 10 Minuten. Die Musik liegt als Datei im Ordner StudioDaten/Ton, die Szene merkt sich nur den Verweis und die Einstellungen. In der Zeitleiste verschiebt Ziehen an der Wellenform den Ausschnitt.</small>
 <hr><div class=cat>Kamera</div>
 <small id=camStatus6></small>
@@ -284,7 +290,7 @@ function musik80(){
  if(!r.headers.get('content-type')?.includes('application/json'))return {ton,offline:true,alt:true};
  if(r.status===404)return {ton,fehlt:true};
  if(!r.ok)return {ton,offline:true};
- const d=await r.json();return {ton,dauer:d.dauer,spitzen:Uint8Array.from(d.spitzen)}
+ const d=await r.json();return {ton,dauer:d.dauer,spitzen:Uint8Array.from(d.spitzen),takt:d.takt||null}
  }).catch(()=>({ton,offline:true})).then(d=>{
  if(laden80===ton)laden80=null;
  if(S.audio?.ton!==ton)return;
@@ -309,7 +315,7 @@ function zeile80(){
  lane.querySelector('.hinweis80').textContent=!a?'Klicken oder Musikdatei hierher ziehen':!i?'Wellenform wird geladen …':i.fehlt?'Musikdatei fehlt · Klicken zum neu Zuweisen':i.alt?'Studio-Server neu starten (Etappe 8.0)':i.offline?'Studio-Server nicht erreichbar · Klicken zum Wiederholen':'';
  lane.title=a&&i?.spitzen?'Ziehen verschiebt den Ausschnitt · Stück '+T80.zeitText(i.dauer)+' · ab '+a.start.toFixed(2)+' s':'';
  const breit=lane.clientWidth,q=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.round(breit*q)),h=Math.round(25*q);
- cvs.width=w;cvs.height=h;
+ cvs.width=w;cvs.height=h;lineal81();
  if(!a||!i?.spitzen||breit<4)return;
  const c=cvs.getContext('2d'),n=Math.max(1,Math.floor(breit/2)),v=T80.ausschnitt(i.spitzen,a.start,D,n),css=getComputedStyle(document.body);
  const ende=(i.dauer-a.start)/D;
@@ -319,7 +325,72 @@ function zeile80(){
  const f=a.stumm||!a.gain?1:Math.min(1,T80.lautstaerke(a,(x+.5)/n*D,D)),bh=Math.max(v[x]?1:0,v[x]*f*(h-2));
  if(bh)c.fillRect(x*w/n,(h-bh)/2,Math.max(1,w/n-q*.5),bh)
  }
+ for(const m of marken81()){
+ c.fillStyle=css.getPropertyValue(m.art==='eigen'?'--gold':'--a');c.globalAlpha=m.art==='eigen'?1:m.s<.5?.3:.6;
+ c.fillRect(Math.min(w-q,Math.round(m.t/D*w)),0,m.art==='eigen'?2*q:q,h)
+ }
+ c.globalAlpha=1
 }
+// Etappe 8.1 · Takt, Marker und Einrasten. Tempo und Schläge rechnet der Server (ton80.cjs mit audio7.js),
+// das Raster und das Einrasten sind reine Regeln in ton80.js.
+let merk81=null;
+/** Marker der Szene in Szenenzeit (zwischengespeichert, solange sich nichts ändert). */
+function marken81(){
+ const a=S.audio,i=a&&info80?.ton===a.ton?info80:null;
+ if(!a)return [];
+ const k=[a.ton,a.start,a.marker,a.teil,(a.eigene||[]).join(','),length52(),!!i?.takt].join('|');
+ if(merk81?.k!==k)merk81={k,l:T80.marken(a,i?.takt,length52(),i?.dauer)};
+ return merk81.l
+}
+/** Rastet t am nächsten Marker ein, wenn Einrasten an ist. Alt zieht frei. Toleranz 10 Bildpunkte. */
+function rast81(t,breite,ev){
+ const a=S.audio;
+ if(!a||!T80.takt(a).rasten||ev?.altKey||!(breite>0))return t;
+ return T80.rasten(marken81(),t,10/breite*length52())
+}
+/** Striche im Zeitlineal neu setzen. */
+function lineal81(){
+ const r=$('ruler53');if(!r)return;
+ r.querySelectorAll('.takt81').forEach(n=>n.remove());
+ const D=length52(),l=marken81();if(l.length>600)return;
+ for(const m of l){const n=element53('i','takt81'+(m.art==='eigen'?' eigen':m.s<.5?' schwach':''));n.style.left=100*m.t/D+'%';r.append(n)}
+}
+function control81(){
+ const a=S.audio,i=a&&info80?.ton===a.ton?info80:null,e=T80.takt(a),l=marken81();
+ let text='';
+ if(a&&i?.spitzen){
+ if(!i.takt)text='Für Takt und Marker den Studio-Server neu starten (Etappe 8.1).';
+ else{
+ text=(i.takt.bpm?String(i.takt.bpm).replace('.',',')+' BPM':'Kein gleichmässiges Tempo erkannt')+' · '+l.length+' Marker in der Szene';
+ if(e.marker==='takt'&&!i.takt.periode)text+=' · Für dieses Stück „Erkannte Schläge“ oder eigene Marker verwenden.'
+ }
+ }else if(a&&i?.fehlt)text='Ohne Musikdatei gibt es nur die eigenen Marker.';
+ $('taktStatus81').textContent=text;
+ for(const id of ['takt_marker','takt_rasten','taktVor81','taktNach81','taktEigen81','taktVorB81','taktNachB81','rast81'])$(id).disabled=!a;
+ $('takt_marker').value=e.marker==='takt'?'takt'+e.teil:e.marker;$('takt_rasten').checked=e.rasten;
+ $('rast81').classList.toggle('activeBtn',!!a&&e.rasten);$('rast81').setAttribute('aria-pressed',String(!!a&&e.rasten))
+}
+$('takt_marker').onchange=e=>{
+ if(!S.audio)return;const v=e.target.value;remember();
+ if(v.startsWith('takt')){S.audio.marker='takt';S.audio.teil=+v.slice(4)}else S.audio.marker=v;
+ zeile80();control80()
+};
+$('takt_rasten').onchange=$('rast81').onclick=()=>{
+ if(!S.audio)return;remember();S.audio.rasten=!T80.takt(S.audio).rasten;control80();
+ note(S.audio.rasten?'Einrasten an · Alt gedrückt halten zieht frei':'Einrasten aus')
+};
+for(const [id,dir] of [['taktVor81',-1],['taktNach81',1],['taktVorB81',-1],['taktNachB81',1]])$(id).onclick=()=>{
+ const t=T80.nachbar(marken81(),now53(),dir);
+ if(t==null)return note(marken81().length?(dir>0?'Kein Marker mehr bis zum Szenenende':'Kein Marker davor'):'Keine Marker in der Szene');
+ to53(t)
+};
+$('taktEigen81').onclick=()=>{
+ const a=S.audio;if(!a)return;
+ const alt=T80.takt(a).eigene,neu=T80.eigenerMarker(alt,a.start+now53());
+ if(neu.length===alt.length)return note('Mehr als 200 eigene Marker sind nicht möglich.');
+ remember();S.audio.eigene=neu;zeile80();control80();
+ note(neu.length>alt.length?'Eigener Marker gesetzt bei '+now53().toFixed(2)+' s':'Eigener Marker gelöscht')
+};
 function zieh80(e,lane){
  if(e.button!==0||trackDrag)return;
  e.preventDefault();document.activeElement?.blur();
@@ -338,7 +409,7 @@ function zieh80(e,lane){
  const up=ev=>{
  if(ev.pointerId!==trackDrag)return;trackDrag=null;
  window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
- if(!moved)to53(clamp(Math.round(100*D*(e.clientX-rect.left)/rect.width)/100,0,D))
+ if(!moved)to53(rast81(clamp(Math.round(100*D*(e.clientX-rect.left)/rect.width)/100,0,D),rect.width,e))
  };
  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)
 }
@@ -357,7 +428,8 @@ function control80(){
  $('tonLaden80').textContent=!a?'Musik laden …':i?.fehlt?'Musik neu zuweisen …':'Anderes Stück laden …';
  for(const id of ['ton_start','ton_gain','ton_ein','ton_aus','ton_stumm','tonWeg80'])$(id).disabled=!a;
  const set=(id,val)=>{if(document.activeElement!==$(id))$(id).value=val};
- set('ton_start',a?a.start:'');set('ton_gain',a?a.gain:'');set('ton_ein',a?a.ein:'');set('ton_aus',a?a.aus:'');$('ton_stumm').checked=!!a?.stumm
+ set('ton_start',a?a.start:'');set('ton_gain',a?a.gain:'');set('ton_ein',a?a.ein:'');set('ton_aus',a?a.aus:'');$('ton_stumm').checked=!!a?.stumm;
+ control81()
 }
 for(const [id,p,hi] of [['ton_start','start',600],['ton_gain','gain',150],['ton_ein','ein',5],['ton_aus','aus',5]])$(id).onchange=e=>{
  const a=S.audio;if(!a)return;
@@ -549,13 +621,14 @@ function begin53(e,o,lane){
  e.preventDefault();document.activeElement?.blur();
  const rect=lane.getBoundingClientRect(),D=length52(),part=e.target.dataset.part,key=e.target.key53;
  const sec=x=>clamp(Math.round(100*D*(x-rect.left)/rect.width)/100,0,D);
- const a=o?start53(o):0,b=o?end53(o):D,t0=key?position53(o,key):sec(e.clientX);
+ const snap=(t,ev)=>rast81(t,rect.width,ev);
+ const a=o?start53(o):0,b=o?end53(o):D,t0=key?position53(o,key):snap(sec(e.clientX),e);
  if(o)keyTab53(o,t0);else to53(t0);
  let moved=false;
  trackDrag=e.pointerId;
  const move=ev=>{
  if(ev.pointerId!==trackDrag)return;
- if(!part){to53(sec(ev.clientX));return}
+ if(!part){to53(snap(sec(ev.clientX),ev));return}
  if(!moved&&Math.abs(ev.clientX-e.clientX)<3)return;
  if(!moved){remember();moved=true}
  const diff=(ev.clientX-e.clientX)/rect.width*D;
@@ -563,10 +636,10 @@ function begin53(e,o,lane){
  if(part==='key'){
  const keys=keys53(o),i=keys.indexOf(key);
  const min=i?position53(o,keys[i-1])+.001:a,max=i<keys.length-1?position53(o,keys[i+1])-.001:b;
- t=clamp(sec(ev.clientX),min,max);key.u=(t-a)/(b-a)
- }else if(part==='left'){limits53(o,Math.min(b-.01,a+diff),b);t=start53(o)}
- else if(part==='right'){limits53(o,a,b+diff);t=end53(o)}
- else{const delta=clamp(diff,-a,D-b);limits53(o,a+delta,b+delta);t=t0+delta}
+ t=clamp(snap(sec(ev.clientX),ev),min,max);key.u=(t-a)/(b-a)
+ }else if(part==='left'){limits53(o,Math.min(b-.01,snap(a+diff,ev)),b);t=start53(o)}
+ else if(part==='right'){limits53(o,a,snap(b+diff,ev));t=end53(o)}
+ else{const delta=clamp(snap(a+diff,ev)-a,-a,D-b);limits53(o,a+delta,b+delta);t=t0+delta}
  timeline53();to53(t)
  };
  const up=ev=>{if(ev.pointerId!==trackDrag)return;trackDrag=null;window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
@@ -1274,16 +1347,17 @@ function camDrag6(e,lane){
  e.preventDefault();document.activeElement?.blur();
  const rect=lane.getBoundingClientRect(),D=length52(),key=e.target.cam6;
  const sec=x=>clamp(Math.round(100*D*(x-rect.left)/rect.width)/100,0,D);
- const t0=key?key.t:sec(e.clientX);
+ const snap=(t,ev)=>rast81(t,rect.width,ev);
+ const t0=key?key.t:snap(sec(e.clientX),e);
  if(!scene6)tab6(t0);else to53(t0);
  let moved=false;trackDrag=e.pointerId;
  const move=ev=>{
  if(ev.pointerId!==trackDrag)return;
- if(!key){to53(sec(ev.clientX));return}
+ if(!key){to53(snap(sec(ev.clientX),ev));return}
  if(!moved&&Math.abs(ev.clientX-e.clientX)<3)return;
  if(!moved){remember();moved=true}
  const keys=S.camera.keys,i=keys.indexOf(key),min=i?keys[i-1].t+.001:0,max=i<keys.length-1?keys[i+1].t-.001:D;
- key.t=fmt53(clamp(sec(ev.clientX),min,max));timeline53();to53(key.t)
+ key.t=fmt53(clamp(snap(sec(ev.clientX),ev),min,max));timeline53();to53(key.t)
  };
  const up=ev=>{if(ev.pointerId!==trackDrag)return;trackDrag=null;window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)

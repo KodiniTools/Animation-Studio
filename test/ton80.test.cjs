@@ -142,6 +142,113 @@ test('Ausschnitt der Wellenform: Beginn im Stück, Stille hinter dem Ende', () =
   assert.equal(T.zeitText(205), '3:25');
 });
 
+// ── Etappe 8.1 · Takt, Marker, Einrasten ──────────────────────────────────────────────
+
+test('8.1: Markerangaben sind freiwillig und werden geprüft', () => {
+  const a = T.neu(TON, 'x');
+  assert.deepEqual(T.takt(a), { marker: 'takt', teil: 1, rasten: false, eigene: [] }, 'Vorgaben für Szenen aus 8.0');
+  assert.deepEqual(T.takt(null), { marker: 'takt', teil: 1, rasten: false, eigene: [] });
+  assert.equal(T.pruefe({ ...a, marker: 'schlag', teil: 0.5, rasten: true, eigene: [0, 1.5, 600] }), true);
+  for (const falsch of [{ marker: 'beat' }, { teil: 3 }, { teil: '1' }, { rasten: 'ja' }, { eigene: 'x' }, { eigene: [2, 1] }, { eigene: [1, 1] }, { eigene: [-1] }, { eigene: [601] }, { eigene: [NaN] }, { eigene: Array.from({ length: 201 }, (_, i) => i) }])
+    assert.equal(T.pruefe({ ...a, ...falsch }), false, JSON.stringify(falsch).slice(0, 60));
+  assert.equal(JSON.stringify(T.exportAngaben({ ...a, marker: 'schlag', rasten: true, eigene: [1] }, 8)), JSON.stringify(T.exportAngaben(a, 8)), 'Marker ändern den Export nicht');
+});
+
+test('8.1: Raster aus Tempo und Schlägen läuft über Minuten nicht weg', () => {
+  // 128,3 BPM, erster Schlag bei 0,137 s, 5 Minuten, leichte Streuung und ein paar Zwischenschläge
+  const periode = 60 / 128.3, schlaege = [];
+  for (let k = 0; 0.137 + k * periode < 300; k++) {
+    schlaege.push([0.137 + k * periode + ((k * 7919) % 11 - 5) * 0.0008, k % 4 ? 0.5 : 1]);
+    if (k % 9 === 4) schlaege.push([0.137 + (k + 0.37) * periode, 0.2]);
+  }
+  schlaege.sort((x, y) => x[0] - y[0]);
+  const r = T.raster(schlaege, 128.3);
+  assert.ok(Math.abs(r.periode - periode) < 2e-6, 'Periode ' + r.periode);
+  const lage = (t) => { const x = (((t - r.phase) % r.periode) + r.periode) % r.periode; return Math.min(x, r.periode - x); };
+  assert.ok(lage(0.137) < 0.004, 'Anfang ' + lage(0.137));
+  assert.ok(lage(0.137 + 600 * periode) < 0.004, 'nach 600 Schlägen ' + lage(0.137 + 600 * periode));
+  assert.equal(r.bpm, 128.3);
+  // Das gerundete Tempo allein (128 statt 128,3) wird an den Schlägen nachgeführt.
+  const grob = T.raster(schlaege, 128);
+  assert.ok(Math.abs(grob.periode - periode) < 2e-6, 'nachgeführt ' + grob.periode);
+  assert.equal(T.raster(schlaege, 0), null, 'kein Tempo');
+  assert.equal(T.raster(schlaege.slice(0, 3), 120), null, 'zu wenige Schläge');
+  assert.equal(T.raster(null, 120), null);
+});
+
+test('8.1: Marker in Szenenzeit je Raster, mit eigenem Marker und Stückende', () => {
+  const t = { periode: 0.5, phase: 0.1, schlaege: [[0.1, 1], [0.62, 0.4], [1.1, 0.8], [9.1, 1]] };
+  const a = { ...T.neu(TON, 'x'), start: 1 };
+  const zeiten = (x, dauer = 4, stueck) => T.marken(x, t, dauer, stueck).map((m) => m.t);
+  assert.deepEqual(zeiten(a), [0.1, 0.6, 1.1, 1.6, 2.1, 2.6, 3.1, 3.6], 'jeder Schlag, um den Beginn verschoben');
+  assert.deepEqual(zeiten({ ...a, teil: 2 }), [0.1, 1.1, 2.1, 3.1], 'jeder zweite zählt vom ersten Schlag des Stücks');
+  assert.deepEqual(zeiten({ ...a, teil: 4 }), [1.1, 3.1]);
+  assert.equal(zeiten({ ...a, teil: 0.5 }).length, 16);
+  assert.deepEqual(T.marken({ ...a, teil: 0.5 }, t, 1).map((m) => m.s), [1, 0.4, 1, 0.4], 'halbe Schläge sind schwächer');
+  assert.deepEqual(zeiten({ ...a, marker: 'schlag' }, 10), [0.1, 8.1]);
+  assert.deepEqual(zeiten({ ...a, marker: 'aus' }), []);
+  assert.deepEqual(zeiten({ ...a, marker: 'aus', eigene: [0.5, 2.25, 99] }), [1.25], 'eigene Marker stehen im Stück und wandern mit dem Ausschnitt');
+  const mix = T.marken({ ...a, eigene: [1.6, 2.25] }, t, 2);
+  assert.deepEqual(mix.map((m) => m.t + m.art), ['0.1takt', '0.6eigen', '1.1takt', '1.25eigen', '1.6takt'], 'eigener Marker ersetzt den Taktmarker an derselben Stelle');
+  assert.deepEqual(zeiten(a, 4, 3), [0.1, 0.6, 1.1, 1.6], 'hinter dem Ende des Stücks keine Marker');
+  assert.deepEqual(T.marken(a, null, 4), [], 'ohne Taktangaben (Server aus 8.0)');
+  assert.deepEqual(T.marken(null, t, 4), []);
+  assert.deepEqual(T.marken(a, { periode: 0, phase: 0, schlaege: [] }, 4), []);
+});
+
+test('8.1: Einrasten, Nachbarn und eigene Marker', () => {
+  const l = [0.5, 1, 1.5, 2].map((t) => ({ t }));
+  assert.equal(T.rasten(l, 1.04, 0.05), 1);
+  assert.equal(T.rasten(l, 0.96, 0.05), 1);
+  assert.equal(T.rasten(l, 1.2, 0.05), 1.2, 'ausserhalb der Toleranz frei');
+  assert.equal(T.rasten(l, 1.26, 0.3), 1.5, 'der nähere gewinnt');
+  assert.equal(T.rasten(l, 0.1, 0.5), 0.5);
+  assert.equal(T.rasten(l, 2.3, 0.5), 2);
+  assert.equal(T.rasten([], 1, 0.5), 1);
+  assert.equal(T.rasten(l, 1.04, 0), 1.04);
+  assert.equal(T.nachbar(l, 1, 1), 1.5);
+  assert.equal(T.nachbar(l, 1, -1), 0.5);
+  assert.equal(T.nachbar(l, 2, 1), null);
+  assert.equal(T.nachbar(l, 0.5, -1), null);
+  assert.equal(T.nachbar(l, 0, 1), 0.5);
+  let e = T.eigenerMarker(undefined, 2.3456);
+  assert.deepEqual(e, [2.346]);
+  e = T.eigenerMarker(e, 1);
+  assert.deepEqual(e, [1, 2.346], 'aufsteigend');
+  assert.deepEqual(T.eigenerMarker(e, 2.35), [1], 'an derselben Stelle wird gelöscht');
+  assert.equal(T.pruefe({ ...T.neu(TON, 'x'), eigene: e }), true);
+  const voll = Array.from({ length: 200 }, (_, i) => i);
+  assert.equal(T.eigenerMarker(voll, 250.5).length, 200, 'höchstens 200');
+  assert.deepEqual(T.eigenerMarker([], -1), []);
+});
+
+test('8.1 Server: Takterkennung beim Laden, nachgerechnet für Stücke aus 8.0', { skip: !hatFfmpeg && 'FFmpeg fehlt' }, async () => {
+  await mitServer(async (url, lade) => {
+    // Klickspur 100 BPM, erster Klick bei 0,3 s, 20 s
+    const klick = wav(20, (t) => { const x = (((t - 0.3) % 0.6) + 0.6) % 0.6; return t >= 0.3 && x < 0.03 ? 0.9 * Math.sin(2 * Math.PI * 1000 * x) * Math.exp(-x * 120) : 0; });
+    const d = await (await lade('klick100.wav', klick)).json();
+    const info = await (await fetch(url + '/ton80/info/' + d.ton)).json();
+    assert.equal(info.takt.bpm, 100);
+    assert.ok(Math.abs(info.takt.periode - 0.6) < 0.0005, String(info.takt.periode));
+    assert.ok(info.takt.schlaege.length >= 30 && info.takt.schlaege.length <= 34, String(info.takt.schlaege.length));
+    const m = T.marken(T.neu(d.ton, 'x'), info.takt, 20, info.dauer).map((x) => x.t);
+    assert.ok(m.length >= 32 && m.length <= 34, String(m.length));
+    for (const t of m) { const x = (((t - 0.3) % 0.6) + 0.6) % 0.6; assert.ok(Math.min(x, 0.6 - x) < 0.02, 'Marker ' + t + ' liegt neben dem Klick'); }
+
+    const json = path.join(daten, 'Ton', d.ton.replace('.wav', '.json')), alt = JSON.parse(fs.readFileSync(json, 'utf8'));
+    delete alt.takt; fs.writeFileSync(json, JSON.stringify(alt));
+    const [x, y] = await Promise.all([fetch(url + '/ton80/info/' + d.ton), fetch(url + '/ton80/info/' + d.ton)]);
+    assert.deepEqual((await x.json()).takt, info.takt, 'gleiches Ergebnis wie beim Laden');
+    assert.deepEqual((await y.json()).takt, info.takt, 'zwei Abrufe zugleich rechnen nur einmal');
+    assert.deepEqual(JSON.parse(fs.readFileSync(json, 'utf8')).takt, info.takt, 'zur Wellenform gelegt');
+    assert.ok(!fs.readdirSync(path.join(daten, 'Ton')).some((f) => f.includes('.part')));
+
+    const still = await (await lade('still.wav', wav(5, () => 0))).json();
+    assert.deepEqual((await (await fetch(url + '/ton80/info/' + still.ton)).json()).takt, { bpm: 0, periode: 0, phase: 0, schlaege: [] }, 'Stille hat keinen Takt');
+    for (const t of [d.ton, still.ton]) { fs.rmSync(path.join(daten, 'Ton', t)); fs.rmSync(path.join(daten, 'Ton', t.replace('.wav', '.json'))); }
+  });
+});
+
 /** Kleiner Server nur mit ton80.cjs, wie ihn server.cjs einhängt. */
 async function mitServer(fn) {
   let url = '';
@@ -256,7 +363,7 @@ test('vermessen liest Dauer und Spitzen einer WAV-Datei', async () => {
   await assert.rejects(server.vermessen(datei));
 });
 
-test('Einbindung 8.0: Szeneneditor, Server und Version', () => {
+test('Einbindung 8.0 und 8.1: Szeneneditor, Server und Version', () => {
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   const srv = fs.readFileSync(path.join(wurzel, 'server.cjs'), 'utf8');
   assert.match(szene, /<script src=\/ton80\.js><\/script>/);
@@ -270,7 +377,12 @@ test('Einbindung 8.0: Szeneneditor, Server und Version', () => {
   assert.match(szene, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(srv, /require\("\.\/ton80\.cjs"\)/);
   assert.match(srv, /'\/ton80\.js'/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.0/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.0.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 400), /ETAPPE 8\.0/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.1.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.0/m);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 400), /ETAPPE 8\.1/);
+  // 8.1: Marker und Einrasten
+  for (const id of ['takt_marker', 'takt_rasten', 'taktVor81', 'taktNach81', 'taktEigen81', 'rast81', 'taktVorB81', 'taktNachB81', 'taktStatus81']) assert.ok(szene.includes('id=' + id), id);
+  assert.ok((szene.match(/snap\(/g) || []).length >= 9, 'Einrasten für Zeitposition, Ebenen, Keyframes und Kamerapunkte');
+  assert.match(szene, /ev\?\.altKey/, 'Alt zieht frei');
 });
