@@ -1,3 +1,72 @@
+KODINI ANIMATION STUDIO · ETAPPE 7.2 · AUDIO VISUALIZER, GRAFIKKARTE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten. Die neuen
+   Dateien gpu72.js und shader72.js unbedingt mitkopieren.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.2“.
+Einstellungen und Bilder aus 7.1 werden übernommen. Szenen, Schnitte und
+Sicherungen bleiben unverändert. Der Rückweg zu 7.1 ist ohne Weiteres
+möglich. 7.1 zeigt für eine gespeicherte Art der Grafikkarte Spectrum Bars.
+
+Neu in 7.2
+Unter „Visualisierung · Art“ steht eine zweite Gruppe „Grafikkarte“ mit
+sieben Arten, die der Browser auf der Grafikkarte rechnet (WebGL2):
+• Neon Tunnel       Flug durch einen Tunnel aus Lichtringen
+• Galaxy            Spiralgalaxie mit Sternen, der Kern schlägt im Bass
+• Liquid Motion     fliessende Farbflächen
+• Audio Landscape   Gelände aus dem Spektrum, das nach hinten wandert
+• Electric Energy   Energiekern, zu jedem erkannten Beat ein Blitz
+• Neon Waves        leuchtende Wellenbänder
+• 3D Equalizer      Balkenreihen im Raum, hinten steht die Vergangenheit
+Die sieben Arten aus 7.1 stehen in der Gruppe „Klassisch“ und zeichnen
+genau dasselbe Bild wie in 7.1.
+
+Was für die neuen Arten gilt
+• Hintergrundbild, Logo, Cover, Songtitel, Funken, Lichtreflexe und
+  Kamerafahrt arbeiten wie bei den klassischen Arten. Die Visualisierung
+  liegt über dem Hintergrund und unter Text und Ebenen.
+• Farbvorlagen und eigene Farben färben jede Art um, der Farbwechsel im
+  Beat wirkt ebenfalls.
+• Reaktionen: „Wellen und Formen“ steuert, wie stark die Art ausschlägt,
+  „Leuchtintensität“ das Leuchten. Stärke 0 % wirkt wie ausgeschaltet.
+  Der Regler „Reaktion“ wirkt wie bisher auf alles.
+• Vorschau, Regler und MP4 zeigen zu jeder Zeit dasselbe Bild. Die Arten
+  haben kein Gedächtnis: Wer an eine Stelle springt, sieht genau das Bild,
+  das an dieser Stelle im MP4 steht.
+• In Stille reagiert nichts. Eine ruhige Grundbewegung läuft weiter.
+• Audio Landscape und 3D Equalizer zeigen gut zwei Sekunden Vergangenheit:
+  vorn steht der Klang von jetzt, nach hinten der von eben.
+
+Vorschau in halber Auflösung
+Ruckelt die Vorschau bei einer Art der Grafikkarte, den Schalter „Vorschau
+in halber Auflösung (nur beim Abspielen)“ einschalten. Er gilt nur während
+der Wiedergabe. Standbild, Regler und MP4 bleiben in voller Auflösung.
+
+Wenn die Grafikkarte nicht mitspielt
+• Stellt der Browser kein WebGL2 bereit, ist die Gruppe „Grafikkarte“
+  gesperrt, ein roter Hinweis unter der Auswahl sagt warum. Die klassischen
+  Arten und der Export arbeiten normal. Abhilfe: Chrome oder Edge
+  aktualisieren, in den Browsereinstellungen die Hardwarebeschleunigung
+  einschalten, Grafiktreiber aktualisieren.
+• Läuft ein einzelner Shader auf dieser Grafikkarte nicht, ist nur diese
+  Art gesperrt. Der Hinweis nennt sie.
+• Schaltet der Browser die Grafikkarte im Betrieb ab (Treiberabsturz,
+  Ruhezustand), erscheint eine Meldung. Die Vorschau baut sich beim
+  nächsten Klick neu auf. Ein laufender Export bricht mit Meldung ab und
+  hinterlässt keine Datei, danach einfach erneut starten.
+
+Hinweise
+• Der Export rechnet jedes Bild in voller Auflösung, unabhängig vom
+  Schalter für die Vorschau.
+• Der Export bleibt bei 1920 × 1080. Hochformat, Quadrat und 4K folgen in
+  7.3, eigene Projekte, Vorlagen und Loops in 7.4.
+• Die Shader gehen auf das Projekt KodiniTools/Visualizer zurück (MIT).
+  Sie sind so umgebaut, dass sie nur von der Zeit und der Analysespur
+  abhängen.
+
 KODINI ANIMATION STUDIO · ETAPPE 7.1 · AUDIO VISUALIZER, GESTALTUNG
 
 Update unter Windows

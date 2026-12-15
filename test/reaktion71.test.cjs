@@ -270,7 +270,7 @@ const umgebung = (mehr = {}, regeln = R.standard()) => {
 const zeichnen = (K, t) => { const c = leinwand(); V.bild(c, t, K); assert.equal(c.tiefe, 0, 'save und restore unausgeglichen'); return c.log; };
 
 test('Arten: Liste, Vorlagen und Auswahlfelder vollständig', () => {
-  assert.deepEqual(V.ARTEN.map((a) => a.id), ['balken', 'kreis', 'welle', 'vinyl', 'partikel', 'feuer', 'formen']);
+  assert.deepEqual(V.ARTEN.filter((a) => !a.gpu).map((a) => a.id), ['balken', 'kreis', 'welle', 'vinyl', 'partikel', 'feuer', 'formen']);
   assert.deepEqual(Object.keys(V.VORLAGEN), ['gold', 'neon', 'eis']);
   for (const v of Object.values(V.VORLAGEN)) assert.ok(v.name && v.bg.length === 2 && v.farben.length === 3 && v.farben.every((f) => f.length === 2 && f.every((x) => /^#[0-9a-f]{6}$/.test(x))));
   for (const liste of [V.ARTEN, V.BILD_POSITIONEN, V.TEXT_POSITIONEN, V.KAMERAS]) {
@@ -282,7 +282,7 @@ test('Arten: Liste, Vorlagen und Auswahlfelder vollständig', () => {
 });
 
 test('Arten: jede zeichnet ohne Fehler, gleiche Zeit ergibt dasselbe Bild', () => {
-  for (const art of V.ARTEN) {
+  for (const art of V.ARTEN.filter((a) => !a.gpu)) {
     const K = umgebung({ art: art.id, funken: true, reflexe: true, kamera: 'hinein', titel: 'Über den Dächern', interpret: 'Kodini' });
     const a = zeichnen(K, 2.4);
     zeichnen(K, 0.7);
@@ -295,7 +295,7 @@ test('Arten: jede zeichnet ohne Fehler, gleiche Zeit ergibt dasselbe Bild', () =
 });
 
 test('Arten: ohne Musik und bei Stille entsteht ein ruhiges Bild', () => {
-  for (const art of V.ARTEN) {
+  for (const art of V.ARTEN.filter((a) => !a.gpu)) {
     const leer = umgebung({ art: art.id, funken: true, reflexe: true });
     leer.spur = null; leer.beats = []; leer.mono = null; leer.huellen = null;
     assert.ok(zeichnen(leer, 1).length > 5);
@@ -308,7 +308,7 @@ test('Arten: ohne Musik und bei Stille entsteht ein ruhiges Bild', () => {
 
 test('Bilder und Text: Hintergrund, Logo, Cover und Titel werden gezeichnet', () => {
   const bildQuer = { width: 4000, height: 1000 }, bildHoch = { width: 600, height: 1800 };
-  for (const art of V.ARTEN) {
+  for (const art of V.ARTEN.filter((a) => !a.gpu)) {
     const K = umgebung({ art: art.id, titel: 'Ein sehr langer Songtitel '.repeat(6), interpret: 'Jörg Müßig & die Ölgötzen', textPos: 'oben-mitte' });
     const ohne = zeichnen(K, 2);
     assert.equal(ohne.filter((x) => x.startsWith('drawImage')).length, 0);
@@ -364,6 +364,6 @@ test('Einbindung: Server liefert die Module, Seite lädt sie', () => {
   assert.ok(server.includes("'/reaktion71.js'") && server.includes("'/arten71.js'"));
   const seite = fs.readFileSync(path.join(wurzel, 'visualizer.html'), 'utf8');
   for (const s of ['<script src="/audio7.js"></script>', '<script src="/reaktion71.js"></script>', '<script src="/arten71.js"></script>', 'id=rules', 'id=bgPick', 'id=titel']) assert.ok(seite.includes(s), s + ' fehlt');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '7.1.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '7.2.0');
   for (const d of ['reaktion71.js', 'arten71.js']) assert.ok(fs.readFileSync(path.join(wurzel, d), 'utf8').includes("typeof module === 'object'"), d + ' ist nicht in Node ladbar');
 });

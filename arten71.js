@@ -6,12 +6,14 @@
  * Bildern: gleiche Zeit und gleiche Einstellungen ergeben dasselbe Bild.
  * Darauf beruhen Vorschau, Scrubben und MP4-Export.
  *
- * K = { A, R, S, spur, beats, mono, rate, spitze, huellen, bilder }
+ * K = { A, R, S, spur, beats, mono, rate, spitze, huellen, bilder, gpu, G, halb }
  *   A, R     Module Audio7 und Reaktion71
  *   S        Einstellungen der Seite
  *   spur     Analysespur, beats Liste der Beats, huellen Hüllkurven der Regeln
  *   mono     Tonsignal (für Audio Waveform), rate Abtastrate, spitze grösster Betrag
  *   bilder   { bg, logo, cover } als ImageBitmap oder null
+ *   gpu, G   ab 7.2: WebGL2-Fläche und Modul Gpu72 (fehlen sie, zeigen GPU-Arten Spectrum Bars)
+ *   halb     ab 7.2: GPU-Ebene in halber Auflösung rechnen (nur laufende Vorschau)
  *
  * Partikel und Funken entstehen je Analysebild in fester Anzahl mit festem
  * Zufall. Zur Bildzeit werden die Partikel der letzten Sekunden per Formel
@@ -35,6 +37,14 @@
     Object.freeze({ id: 'partikel', name: 'Particle Explosion' }),
     Object.freeze({ id: 'feuer', name: 'Fire & Sparks' }),
     Object.freeze({ id: 'formen', name: 'Geometric Motion' }),
+    // Etappe 7.2 · Arten, die gpu72.js auf der Grafikkarte rechnet (Shader in shader72.js)
+    Object.freeze({ id: 'gpuTunnel', name: 'Neon Tunnel', gpu: true }),
+    Object.freeze({ id: 'gpuGalaxy', name: 'Galaxy', gpu: true }),
+    Object.freeze({ id: 'gpuLiquid', name: 'Liquid Motion', gpu: true }),
+    Object.freeze({ id: 'gpuLandscape', name: 'Audio Landscape', gpu: true }),
+    Object.freeze({ id: 'gpuElectric', name: 'Electric Energy', gpu: true }),
+    Object.freeze({ id: 'gpuWaves', name: 'Neon Waves', gpu: true }),
+    Object.freeze({ id: 'gpuEqualizer', name: '3D Equalizer', gpu: true }),
   ]);
 
   /** Farbvorlagen: Hintergrund oben/unten und Farbpaare (Balken unten/oben) für den Farbwechsel. */
@@ -490,6 +500,7 @@
     const sp = K.sp || (K.sp = new Float32Array(A.SPEKTRUM_N));
     if (K.spur) A.spektrum(K.spur, T, sp); else sp.fill(0);
     const [c1, c2] = farben(K, T);
+    const gpuArt = ARTEN.some((a) => a.gpu && a.id === S.art);
     const art = Object.hasOwn(ZEICHNER, S.art) ? S.art : 'balken';
     const mitte = MIT_MITTE.includes(art) ? (bilder.cover ? 'cover' : bilder.logo ? 'logo' : null) : null;
     const skala = 1 + 0.12 * Math.min(1.5, vPuls);
@@ -528,7 +539,14 @@
       leucht: vLeuchten,
       bild: mitte ? bilder[mitte] : null,
     };
-    ZEICHNER[art](c, K, D);
+    // Etappe 7.2 · GPU-Art: Bild von der Grafikkarte holen. Ist sie nicht verfügbar,
+    // zeigt die Seite Spectrum Bars und merkt sich das in K.gpuFehlt.
+    const ebene = gpuArt && K.gpu && K.G ? K.gpu.zeichne(S.art, K.G.eingaben(K, D, K.gpuSpeicher), !!K.halb) : null;
+    if (ebene) c.drawImage(ebene, 0, 0, W, H);
+    else {
+      if (gpuArt) K.gpuFehlt = true;
+      ZEICHNER[art](c, K, D);
+    }
 
     if (S.funken && K.spur) funken(c, K, T, (i) => 0.35 + (K.huellen ? 3.2 * K.huellen.werte[i * 8 + 5] : 0), mische(c2, [255, 255, 255], 0.25), 80);
     if (S.reflexe) reflexe(c, K, T, vReflexe, mische(c2, [255, 255, 255], 0.4));
