@@ -95,6 +95,14 @@ Knopf „Film öffnen“ den neuen Film. Erstellt wird er erst mit „Film
 erstellen“. Die Szenen lassen sich vorher wie jede Szene bearbeiten,
 prüfen und verbessern.
 
+Textfeld im KI-Regisseur
+Das Textfeld ist der Auftrag an Claude und gilt für die ganze Szene
+oder den ganzen Film: ein Satz oder eine längere Beschreibung. Der
+Knopf, den du danach drückst, bestimmt, was Claude damit tut. Nur
+„Ebene bearbeiten“ und „Animationsassistent“ beschränken sich auf die
+gewählte Ebene. Der Hinweis dazu steht jetzt bei diesen Knöpfen und
+nicht mehr über dem Textfeld. Das Feld ist grösser geworden.
+
 Halt und Abbruch
 • Scheitert ein Schritt endgültig, etwa weil das Guthaben aufgebraucht
   ist, hält das Studio an. Das Erreichte wird als Film „Titel

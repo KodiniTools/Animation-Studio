@@ -81,7 +81,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #kiVerlauf82 p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#kiVerlauf82 .du82{color:var(--gold)}#kiVerlauf82 .notiz82{color:var(--muted);font-size:12px}
 #kiVerlauf82 .fehler82{color:#ff897d}body.light #kiVerlauf82 .fehler82{color:#b3261e}#kiVerlauf82 small{display:block;font-size:11px}
 #kiVorschlag82{border:1px solid var(--gold);border-radius:8px;padding:8px;display:grid;gap:7px}#kiVorschlag82[hidden]{display:none}#kiVorschlag82 .row button{padding-inline:4px;font-size:13px;white-space:nowrap}#befListe93{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;line-height:1.4}#befListe93 li{border:1px solid var(--line);border-radius:8px;padding:7px 8px;display:grid;gap:5px;background:var(--bg);overflow-wrap:anywhere}#befListe93 li.weg93{opacity:.6}#befListe93 b{font-weight:600}#befListe93 .warn93{color:var(--gold)}#befListe93 .hin93{color:var(--a)}#befListe93 small{color:var(--muted)}#befListe93 .row{gap:6px}#befListe93 button{font-size:12.5px;padding:5px 8px}#kenn93{line-height:1.45}#kiZeilen82{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px;overflow-wrap:anywhere}
-#kiFrage83::backdrop,#regFrage92::backdrop{background:#020915b8}#regFrage92 .row button{flex:1}#kiText82{width:100%;resize:vertical;min-height:64px}#kiWarte82{color:var(--gold)}
+#kiFrage83::backdrop,#regFrage92::backdrop{background:#020915b8}#regFrage92 .row button{flex:1}#kiText82{width:100%;resize:vertical;min-height:120px}#kiHinweis94{font-size:12px;color:var(--muted,inherit)}#kiWarte82{color:var(--gold)}
 #kiBand82{padding:7px 15px;background:var(--gold);color:var(--bg);font-size:13px}#kiBand82[hidden]{display:none}body.vor82 [inert]{opacity:.55}
 #scene6{max-height:calc(100vh - 330px);overflow:auto;min-height:180px}#scene6 .row button{flex:1}#effects .cat{margin-top:4px}
 .block53.part{background:#5b4318}.dia.cam{background:#a9ecff;border-color:#155a6e}
@@ -236,14 +236,15 @@ header #save,header #mp54{white-space:nowrap}
 <small id=kiWarte82 role=status hidden></small>
 <div id=kiVorschlag82 hidden><div class=cat>Vorschlag</div><ul id=kiZeilen82></ul>
 <div class=row><button id=kiSchau82>Vorschau</button><button id=kiOk82 class=primary>Übernehmen</button><button id=kiNein82>Verwerfen</button></div></div>
-<small id=kiZiel82></small>
-<textarea id=kiText82 rows=3 maxlength=4000 aria-label="Anweisung an den KI-Regisseur" placeholder="Anweisung, zum Beispiel: Lass den Titel von links einfliegen und golden glühen. Oder eine ganze Szene beschreiben und „Szene aus Text erstellen“ wählen."></textarea>
+<label for=kiText82 id=kiHinweis94>Auftrag an Claude · gilt für die ganze Szene oder den ganzen Film. Schreiben, dann den passenden Knopf drücken</label>
+<textarea id=kiText82 rows=6 maxlength=4000 aria-label="Auftrag an den KI-Regisseur" placeholder="Zum Beispiel: Kurzer Werbefilm für eine Velowerkstatt, drei Szenen, ruhig und elegant.&#10;Oder: Logo fliegt von rechts herein, goldene Funken, danach der Schriftzug."></textarea>
 <div class=row><button id=kiSenden82 class=primary title="Senden · Strg+Enter">Senden</button><button id=kiStopp82 hidden>Abbrechen</button></div>
 <div class=cat>Planen · Drehbuch</div>
 <div class=plan91><button id=regIdeen91 title="Claude schlägt drei verschiedene Konzepte vor. An der Szene ändert sich nichts">Ideen entwickeln</button><button id=regStory91 title="Claude teilt die Szene in Abschnitte: Zeit, Absicht, Text, Kamera und Übergang">Storyboard erstellen</button><button id=regTexte91>Textassistent</button><button id=regKamera91>Kameraassistent</button><button id=regUeb91>Übergangsassistent</button></div>
 <div class=cat>Szene · Ebenen</div>
 <button id=kiSzene83 title="Claude baut aus der Anweisung eine ganze Animation: Ebenen, Bewegungen, Hintergrund, Dauer, Partikel und Kamera">Szene aus Text erstellen</button>
 <div class=plan91><button id=kiAnalyse82 title="Claude beurteilt die Szene und ändert nichts">Szene analysieren</button><button id=kiEbene82>Ebene bearbeiten</button><button id=kiAnim82>Animationsassistent</button></div>
+<small id=kiZiel82></small>
 <div class=row><select id=regWahl92 aria-label="Abschnitt, den „Abschnitt umsetzen“ bearbeitet" style="flex:1;min-width:0"></select><button id=regAbschnitt92 class=schmal82>Abschnitt umsetzen</button></div>
 <div class=row><button id=regZeit92 title="Timeline optimieren: Claude stimmt Beginn, Ende, Auftritte und Keyframes über alle Abschnitte ab. Inhalt und Lage bleiben">Timeline optimieren</button><button id=regTakt92>Audioassistent</button></div>
 <div class=cat>Regie · ganzer Entwurf</div>
@@ -2115,7 +2116,7 @@ function control82(){
  $('kiEbene82').disabled=zu||!o;$('kiEbene82').title=o?'Die Anweisung gilt nur für die gewählte Ebene':'Zuerst eine Ebene auswählen';
  $('kiTest82').disabled=lauf||!kiStand82?.bereit;$('kiLeeren82').disabled=lauf||!kiListe82.length;
  $('kiStopp82').hidden=!lauf;$('kiText82').disabled=!!vor82;$('kiBild82').disabled=lauf;
- $('kiZiel82').textContent=(o?'Gewählte Ebene: '+name6(o).slice(0,50):'Keine Ebene gewählt · Anweisungen gelten für die ganze Szene');
+ $('kiZiel82').textContent=o?'Nur „Ebene bearbeiten“ und „Animationsassistent“ beschränken sich auf die gewählte Ebene: '+name6(o).slice(0,50):'Keine Ebene gewählt · „Ebene bearbeiten“ braucht eine gewählte Ebene';
  $('kiVorschlag82').hidden=!kiVor82;$('kiSchau82').textContent=vor82?'Vorschau aus':'Vorschau';
  if(kiVor82)$('kiZeilen82').replaceChildren(...kiVor82.zeilen.map(z=>Object.assign(document.createElement('li'),{textContent:z})));
  const s=kiSumme82;
