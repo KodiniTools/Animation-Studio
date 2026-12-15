@@ -173,6 +173,131 @@ test('kosten: Schätzung nach Listenpreis, unbekanntes Modell ergibt null', () =
   assert.equal(K.kosten('claude-sonnet-5-5', null, 5), null);
 });
 
+// ── Etappe 8.3 · ganze Szenen ───────────────────────────────────────────────────
+
+const BILDER = [{ name: 'K.png', ratio: 0.8 }, { name: 'Zahnrad.png', ratio: 1 }];
+const k = (t, x, y, s, r, a, e = 'soft') => ({ t, x, y, s, r, a, e });
+/** Das Beispiel aus dem Auftrag: Logoanimation mit Zahnrad, Funken und zweifarbigem Schriftzug. */
+const logoListe = () => [
+  eintrag('szene', 0, { felder: [feld('dauer', 8), feld('hintergrund', 'verlauf'), feld('farbe1', '#12305c'), feld('farbe2', '#050d1f')] }),
+  eintrag('bild_neu', 1001, { felder: [feld('bild', 'k'), feld('x', 860), feld('y', 430), feld('breite', 420)] }),
+  eintrag('effekt', 1001, { felder: [feld('entry', 'fade'), feld('tin', 0.8)] }),
+  eintrag('bild_neu', 1002, { felder: [feld('bild', 'Zahnrad.png'), feld('x', 1010), feld('y', 430), feld('breite', 260)] }),
+  eintrag('schluessel', 1002, { schluessel: [k(0, 1200, 0, 100, 0, 0), k(0.3, 1000, 0, 100, 90, 100, 'linear'), k(3, 0, 0, 100, 1080, 100)] }),
+  eintrag('partikel_neu', 1003, { felder: [feld('partikel', 'Funken'), feld('x', 1010), feld('y', 430), feld('start', 3), feld('ende', 4.4), feld('farbe1', '#ffd68d'), feld('farbe2', '#ffb347'), feld('streuung', 180), feld('anzahl', 160.4)] }),
+  eintrag('text_neu', 1004, { felder: [feld('text', 'KodiniTools'), feld('x', 820), feld('y', 800), feld('groesse', 110), feld('farbe', '#ffd68d'), feld('start', 4), feld('schrift', 'georgia')] }),
+  eintrag('effekt', 1004, { felder: [feld('entry', 'fade'), feld('tin', 0.7), feld('letters', 'rise')] }),
+  eintrag('text_neu', 1005, { felder: [feld('text', '.com'), feld('x', 1270), feld('y', 800), feld('groesse', 110), feld('farbe', '#6dded3'), feld('start', 4.6)] }),
+  eintrag('kamera', 0, { schluessel: [k(0, 0, 0, 100, 0, 100), k(8, 0, -20, 108, 0, 100)], felder: [feld('wackeln', 0)] }),
+];
+const opt83 = (extra = {}) => ({ seq: 3, bilder: BILDER, schriften: ['Supreme', 'Arial', 'Georgia'], ...extra });
+
+test('8.3: Logo-Beispiel ergibt eine vollständige, gültige Szene', () => {
+  const leer = { items: [], seconds: 5, id: 0, bg: { mode: 'flat', one: '#09192a', two: '#164d6a', pic: 0 } };
+  const r = K.wendeAn(leer, logoListe(), opt83());
+  const s = r.szene, [bk, zahnrad, funken, t1, t2] = s.items;
+  assert.equal(leer.items.length, 0, 'Ausgangsszene bleibt unverändert');
+  assert.deepEqual([s.seconds, s.bg], [8, { mode: 'grad', one: '#12305c', two: '#050d1f', pic: 0 }]);
+  assert.deepEqual(s.items.map((o) => o.id), [4, 5, 6, 7, 8], 'neue Nummern schliessen an die höchste vergebene an');
+  assert.equal(r.seq, 8);
+  assert.deepEqual([bk.i, bk.w, bk.x, bk.fx.entry], [0, 420, 860, 'fade']);
+  assert.deepEqual([zahnrad.i, zahnrad.w], [1, 260]);
+  assert.deepEqual(zahnrad.keys.map((q) => [q.u, q.x, q.r]), [[0, 1200, 0], [0.0375, 1000, 90], [0.375, 0, 1080]], 'von rechts herein, drei Umdrehungen');
+  assert.ok(E.pruefePartikel(funken.p));
+  assert.deepEqual([funken.p.preset, funken.p.c1, funken.p.spread, funken.p.count, funken.x, funken.y, funken.fx.delay, funken.end53], ['funken', '#ffd68d', 180, 160, 1010, 430, 3, 4.4]);
+  assert.deepEqual([t1.text, t1.color, t1.size, t1.font, t1.fx.delay, t1.fx.letters], ['KodiniTools', '#ffd68d', 110, 2, 4, 'rise']);
+  assert.deepEqual([t2.text, t2.color, t2.fx.delay, t2.end53 ?? null], ['.com', '#6dded3', 4.6, null]);
+  assert.deepEqual(s.camera.keys.map((q) => [q.t, q.y, q.z]), [[0, 0, 100], [8, -20, 108]]);
+  assert.equal(r.zeilen.length, 10);
+  assert.match(r.zeilen[0], /^Szene: Dauer 5 → 8 s, Hintergrund verlauf, Farbe 1 #12305c/);
+  assert.match(r.zeilen[1], /^Neue Bildebene «K\.png» \(Ebene 4\): Lage 860 \/ 430, 0 bis 8 s/);
+  assert.match(r.zeilen[5], /^Neue Partikelebene «Funken» \(Ebene 6\): Lage 1010 \/ 430, 3 bis 4\.4 s/);
+  assert.match(r.zeilen[9], /^Kamera: 2 Kamerapunkte von 0 bis 8 s/);
+  // dieselbe Liste auf eine vorhandene Szene: bisherige Ebenen bleiben, neue liegen davor
+  const voll = K.wendeAn(szene(), logoListe(), opt83());
+  assert.deepEqual(voll.szene.items.map((o) => o.id), [1, 2, 3, 4, 5, 6, 7, 8]);
+  // ersetzen: Grundlage ist die geleerte Szene, Dauer, Hintergrund und Musik bleiben
+  const basis = K.leere({ ...szene(), camera: { keys: [{ t: 0, x: 0, y: 0, z: 100, r: 0, e: 'soft' }] }, audio: { ton: 'x' } });
+  assert.deepEqual([basis.items, basis.camera, basis.seconds, basis.audio, basis.id], [[], null, 8, { ton: 'x' }, 0]);
+  assert.deepEqual(K.wendeAn(basis, logoListe(), opt83()).szene.items.map((o) => o.id), [4, 5, 6, 7, 8]);
+  // Beschreibung nennt Bilder, Schriften, Kamera und Partikelwerte
+  const b = K.beschreibe(s, { bilder: [{ name: 'K.png', breite: 800, hoehe: 1000 }], schriften: ['Supreme'] });
+  assert.deepEqual([b.bilder, b.schriften, b.kamera.length, b.ebenen[2].anzahl, b.ebenen[2].streuung], [[{ name: 'K.png', breite: 800, hoehe: 1000 }], ['Supreme'], 2, 160, 180]);
+});
+
+test('8.3: Ebenen entfernen, Reihenfolge, Dauer kürzen, Partikel ändern, Kamera entfernen', () => {
+  const s = { ...szene(), camera: { keys: [{ t: 0, x: 0, y: 0, z: 100, r: 0, e: 'soft' }, { t: 6, x: 50, y: 0, z: 120, r: 0, e: 'soft' }] } };
+  s.items[0].fx = { delay: 5 };
+  s.id = 2;
+  const r = K.wendeAn(s, [
+    eintrag('szene', 0, { felder: [feld('dauer', 4)] }),
+    eintrag('entfernen', 2),
+    eintrag('reihenfolge', 3, { felder: [feld('position', 1)] }),
+    eintrag('aendern', 3, { felder: [feld('anzahl', 300), feld('richtung', -45), feld('farbe1', '#FFFFFF')] }),
+  ]);
+  assert.deepEqual(r.szene.items.map((o) => o.id), [3, 1]);
+  assert.equal(r.szene.id, 0, 'gelöschte Ebene ist nicht mehr gewählt');
+  assert.deepEqual([r.szene.seconds, r.szene.items[1].fx.delay, r.szene.camera.keys.map((q) => q.t)], [4, 2.5, [0, 3]], 'wie im Editor: Ebene hinter dem Ende rückt mit, Kamerapunkte werden gestaucht');
+  assert.deepEqual([r.szene.items[0].p.count, r.szene.items[0].p.dir, r.szene.items[0].p.c1], [300, -45, '#ffffff']);
+  assert.match(r.zeilen[1], /entfernt/);
+  assert.match(r.zeilen[2], /Reihenfolge 2 → 1 \(ganz hinten\)/);
+  const ohne = K.wendeAn(s, [eintrag('kamera', 0)]);
+  assert.equal(ohne.szene.camera, null);
+  assert.match(ohne.zeilen[0], /Kamerafahrt entfernt/);
+  assert.deepEqual(K.wendeAn(s, [eintrag('kamera', 0, { felder: [feld('wackeln', 12), feld('wackelHz', 6)] })]).szene.camera, { keys: [], shake: 12, shakeHz: 6 });
+  assert.equal(K.wendeAn(s, [eintrag('szene', 0, { felder: [feld('hintergrund', 'transparent')] })]).szene.bg.mode, 'alpha');
+});
+
+test('8.3: ungültige Einträge lehnen den ganzen Vorschlag ab', () => {
+  const w = (liste, muster, o) => assert.throws(() => K.wendeAn(szene(), liste, opt83(o)), (e) => e instanceof K.KiRegelFehler && muster.test(e.message), String(muster));
+  w([eintrag('text_neu', 1, { felder: [feld('text', 'x')] })], /Nummer 1 ist schon vergeben/);
+  w([eintrag('text_neu', 50, { felder: [feld('text', 'x')] }), eintrag('text_neu', 50, { felder: [feld('text', 'y')] })], /Nummer 50 ist schon vergeben/);
+  w([eintrag('text_neu', 50, { felder: [feld('x', 5)] })], /„text“ fehlt/);
+  w([eintrag('text_neu', 50, { felder: [feld('text', 'x'), feld('schrift', 'Comic Sans')] })], /Schrift „Comic Sans“ gibt es nicht\. Vorhanden: Supreme, Arial, Georgia/);
+  w([eintrag('text_neu', 50, { felder: [feld('text', 'x'), feld('breite', 5)] })], /nur bei Bildebenen/);
+  w([eintrag('text_neu', 50, { felder: [feld('text', 'x'), feld('start', 9)] })], /in der Szene liegen/);
+  w([eintrag('bild_neu', 50, { felder: [feld('bild', 'Zahnrad-gross.png')] })], /Bild „Zahnrad-gross\.png“ ist nicht geladen\. Zuerst links unter „Bilder hinzufügen“ laden\. Geladen: K\.png, Zahnrad\.png/);
+  w([eintrag('bild_neu', 50)], /„bild“ fehlt/);
+  w([eintrag('partikel_neu', 50, { felder: [feld('partikel', 'feuerwerk')] })], /gibt es nicht\. Vorhanden: funken, schnee/);
+  w([eintrag('partikel_neu', 50, { felder: [feld('partikel', 'funken'), feld('anzahl', 5000)] })], /zwischen 0 und 600/);
+  w([eintrag('aendern', 1, { felder: [feld('anzahl', 5)] })], /nur bei Partikelebenen/);
+  w([eintrag('entfernen', 2), eintrag('aendern', 2, { felder: [feld('x', 1)] })], /Ebene 2 gibt es/);
+  w([eintrag('effekt', 1001, { felder: [feld('glow', 5)] })], /Ebene 1001 gibt es/);
+  w([eintrag('reihenfolge', 1, { felder: [feld('position', 9)] })], /zwischen 1 und 3/);
+  w([eintrag('reihenfolge', 1)], /genau das Feld „position“/);
+  w([eintrag('szene', 0)], /keine Felder/);
+  w([eintrag('szene', 0, { felder: [feld('dauer', 0)] })], /zwischen 1 und 60/);
+  w([eintrag('szene', 0, { felder: [feld('dauer', 90)] })], /zwischen 1 und 60/);
+  w([eintrag('szene', 0, { felder: [feld('hintergrund', 'bild')] })], /kennt nur verlauf, farbe, transparent/);
+  w([eintrag('szene', 0, { felder: [feld('farbe1', 'blau')] })], /Farbe wie/);
+  w([eintrag('szene', 0, { felder: [feld('seq', 1)] })], /unbekannt/);
+  w([eintrag('kamera', 0, { schluessel: [k(9, 0, 0, 100, 0, 100)] })], /Kamerapunkte sind ungültig/);
+  w([eintrag('kamera', 0, { schluessel: [k(1, 0, 0, 2000, 0, 100)] })], /Kamerapunkte sind ungültig/);
+  w([eintrag('kamera', 0, { felder: [feld('wackeln', 900)] })], /Kamerapunkte sind ungültig/);
+  w([eintrag('kamera', 0, { felder: [feld('zoom', 2)] })], /unbekannt/);
+  // „Ebene bearbeiten“ darf nichts anlegen, entfernen oder an der Szene drehen
+  for (const a of [eintrag('text_neu', 50, { felder: [feld('text', 'x')] }), eintrag('entfernen', 1), eintrag('szene', 0, { felder: [feld('dauer', 5)] }), eintrag('kamera', 0)]) w([a], /mehr als die gewählte Ebene/, { nurEbene: 1 });
+  // Obergrenze der Ebenen
+  const voll = szene();
+  voll.items = Array.from({ length: K.GRENZEN.ebenen }, (_, i) => ({ id: i + 1, x: 0, y: 0, r: 0, opacity: 100, text: 'a', size: 10, color: '#ffffff', font: 0 }));
+  assert.throws(() => K.wendeAn(voll, [eintrag('text_neu', 5000, { felder: [feld('text', 'x')] })]), /zu viele Ebenen/);
+});
+
+test('8.3: Anfrage „erstellen“ braucht eine Anweisung, Modus steht in der Nachricht', () => {
+  const s = K.beschreibe(szene());
+  assert.equal(K.pruefeAnfrage({ art: 'erstellen', anweisung: 'Logo', szene: s }).modus, 'ergaenzen');
+  assert.equal(K.pruefeAnfrage({ art: 'erstellen', anweisung: 'Logo', szene: s, modus: 'ersetzen' }).modus, 'ersetzen');
+  assert.throws(() => K.pruefeAnfrage({ art: 'erstellen', anweisung: ' ', szene: s }), /Anweisung fehlt/);
+  assert.throws(() => K.pruefeAnfrage({ art: 'erstellen', anweisung: 'a', szene: s, modus: 'loeschen' }), /Modus unbekannt/);
+  const n = (modus) => K.nachricht({ art: 'erstellen', modus, anweisung: 'Logo', szene: s, verlauf: [], ebene: null });
+  assert.match(n('ersetzen'), /vollständige Animation[^]*Die Szene wird neu aufgebaut/);
+  assert.match(n('ergaenzen'), /Die vorhandenen Ebenen bleiben erhalten/);
+  const t = K.systemText();
+  for (const wort of ['text_neu', 'bild_neu', 'partikel_neu', 'entfernen', 'reihenfolge', 'art "szene"', 'art "kamera"', 'funken (Funken)', 'Liste bilder', 'mehrere Textebenen']) assert.ok(t.includes(wort), wort);
+  assert.deepEqual(K.SCHEMA.properties.aenderungen.items.properties.art.enum, K.ARTEN);
+  assert.equal(K.leseAntwort(JSON.stringify({ antwort: 'a', aenderungen: [eintrag('text_neu', 1001, { felder: [feld('text', 'x')] })] })).aenderungen[0].art, 'text_neu');
+});
+
 // ── Server ──────────────────────────────────────────────────────────────────────
 
 async function starte(optionen) {
@@ -363,22 +488,47 @@ test('/ki/text und /ki/status arbeiten wie vor 8.2', async () => {
   }
 });
 
-test('Einbindung 8.2: Szeneneditor, Server, Version und Anleitung', () => {
+test('Einbindung 8.2 und 8.3: Szeneneditor, Server, Version und Anleitung', () => {
   const html = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   const srv = fs.readFileSync(path.join(wurzel, 'server.cjs'), 'utf8');
   assert.match(html, /<script src=\/ki82\.js><\/script>/);
   assert.match(srv, /'\/ki82\.js'/);
   for (const id of ['kiTab', 'ki82', 'kiStatus82', 'kiTest82', 'kiVerlauf82', 'kiVorschlag82', 'kiZeilen82', 'kiSchau82', 'kiOk82', 'kiNein82', 'kiText82', 'kiSenden82', 'kiStopp82', 'kiAnalyse82', 'kiEbene82', 'kiAnim82', 'kiBild82', 'kiTokens82', 'kiLeeren82', 'kiBand82']) assert.ok(html.includes('id=' + id), id);
-  assert.match(html, /remember\(\);S=r\.szene;kiVor82=null/, 'Übernehmen ist ein Rückgängig-Schritt');
+  assert.match(html, /remember\(\);S=r\.szene;seq=r\.seq;kiVor82=null/, 'Übernehmen ist ein Rückgängig-Schritt');
   assert.equal((html.match(/structuredClone\(vor82\?vor82\.alt:S\)/g) || []).length, 3, 'während der Vorschau wird der alte Stand gesichert');
-  assert.match(html, /K82\.wendeAn\(S,[^)]*\)\);pruef82\(r\.szene\)/, 'jeder Vorschlag läuft durch die Regeln und durch inspect56');
+  assert.match(html, /function rechne82\(v\)\{const r=K82\.wendeAn\([^\n]*inspect56\(\{scene:r\.szene,seq:r\.seq/, 'jeder Vorschlag läuft durch die Regeln und durch inspect56');
+  assert.equal((html.match(/rechne82\(/g) || []).length, 4, 'Vorschlag, Vorschau und Übernehmen rechnen auf dieselbe Weise');
   assert.ok(!/kiVerlauf82[^\n]*innerHTML|innerHTML[^\n]*kiListe82/.test(html), 'Antworten der KI werden nur als Text eingesetzt');
   assert.ok(!/ANTHROPIC_API_KEY=[A-Za-z0-9_-]{8,}|sk-ant-/.test(html + srv + fs.readFileSync(path.join(wurzel, 'ki82.js'), 'utf8')), 'kein Schlüssel im Code');
   assert.match(html, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(fs.readFileSync(path.join(wurzel, 'ki.cjs'), 'utf8'), /Authorization: 'Bearer ' \+ key/, 'Anmeldung unverändert');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.2/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.2.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 200), /ETAPPE 8\.2/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 8\.3/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.3.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.2/m);
+  for (const id of ['kiSzene83', 'kiFrage83', 'kiDazu83', 'kiErsetzen83', 'kiLassen83']) assert.ok(html.includes('id=' + id), id);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 200), /ETAPPE 8\.3/);
   assert.equal(typeof E.feldGueltig, 'function');
   assert.ok(Object.isFrozen(E.FX_FELDER));
+});
+
+test('8.3 Server: „erstellen“ bekommt mehr Antwortlänge und Wartezeit, andere Aufgaben bleiben wie in 8.2', async () => {
+  const ruempfe = [];
+  let haengt = false;
+  const s = await starte({ konfig: mitKey, wartezeitMs: 100, fetch: (u, o) => { ruempfe.push(JSON.parse(o.body)); return haengt ? new Promise((ok, bad) => o.signal.addEventListener('abort', () => bad(o.signal.reason))) : Promise.resolve(api(antwort({ antwort: 'Die Szene steht.', aenderungen: logoListe() }))); } });
+  try {
+    const r = await rufe(s.url, '/ki/szene', { method: 'POST', headers: kopf(s.url), body: anfrage({ art: 'erstellen', modus: 'ersetzen', anweisung: 'Logoanimation', szene: K.beschreibe(K.leere(szene()), { bilder: [{ name: 'K.png', breite: 800, hoehe: 1000 }] }) }) });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.aenderungen.length, 10);
+    assert.equal(K.wendeAn(K.leere(szene()), r.json.aenderungen, opt83()).szene.items.length, 5);
+    assert.equal(ruempfe[0].max_tokens, ki.GRENZEN.erstellenTokens);
+    assert.match(ruempfe[0].messages[0].content[0].text, /"bilder":\[\{"name":"K\.png"[^]*Die Szene wird neu aufgebaut[^]*Anweisung des Nutzers: Logoanimation/);
+    await rufe(s.url, '/ki/szene', { method: 'POST', headers: kopf(s.url), body: anfrage() });
+    assert.equal(ruempfe[1].max_tokens, ki.GRENZEN.szeneTokens);
+    haengt = true;
+    const t0 = Date.now();
+    assert.equal((await rufe(s.url, '/ki/szene', { method: 'POST', headers: kopf(s.url), body: anfrage({ art: 'erstellen', anweisung: 'x' }) })).status, 504);
+    assert.ok(Date.now() - t0 >= 280, 'dreifache Wartezeit für ganze Szenen');
+  } finally {
+    await s.stop();
+  }
 });

@@ -1,3 +1,88 @@
+KODINI ANIMATION STUDIO · ETAPPE 8.3 · SZENE AUS TEXT ERSTELLEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.3“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neuen
+Regeln lädt. Läuft noch der alte Server, lehnt er „Szene aus Text
+erstellen“ mit einer Fehlermeldung im Verlauf ab.
+Szenen, Musik, Sicherungen und KI-Verläufe aus 8.2 werden unverändert
+übernommen. Das Szenenformat ist gleich geblieben, der Rückweg zu 8.2 ist
+möglich.
+
+Neu in 8.3
+Im Reiter „KI-Assistent“ gibt es den Knopf „Szene aus Text erstellen“. Du
+beschreibst die Animation in einem Absatz, Claude liefert dazu eine Liste
+von Anweisungen: Ebenen anlegen, Hintergrund und Dauer setzen, Effekte,
+Keyframes und Kamerafahrt. Das Studio prüft jede Anweisung und baut die
+Szene daraus selbst. Gezeichnet, abgespielt und exportiert wird wie bisher
+von der Animationsengine des Studios. Claude schreibt keine Szenendaten
+und keinen Code.
+
+Ablauf
+1. Bilder, die vorkommen sollen, zuerst links unter „Bilder hinzufügen“
+   laden. Claude sieht ihre Dateinamen und kann nur geladene Bilder
+   einsetzen. Sprechende Namen helfen, zum Beispiel Zahnrad.png und K.png.
+   „Neue Szene“ leert auch die Bilderliste. Bilder deshalb danach laden.
+2. Beschreibung ins Feld schreiben, „Szene aus Text erstellen“ wählen.
+3. Enthält die Szene schon Ebenen, fragt das Studio:
+   „Szene ergänzen“ behält alles und fügt hinzu.
+   „Szene ersetzen“ entfernt die bisherigen Ebenen und die Kamerafahrt.
+   Format, Musik und Marker bleiben. Der Vorschlag nennt das Entfernen
+   in der ersten Zeile.
+4. Vorschlag lesen, „Vorschau“ ansehen, dann „Übernehmen“ oder
+   „Verwerfen“. Auch eine ganze Szene ist ein einziger Schritt: Strg+Z
+   stellt den alten Stand wieder her.
+5. Nachbessern mit normalen Anweisungen, zum Beispiel „Die Funken später
+   und kürzer“ oder „Der Schriftzug soll von unten kommen“.
+
+Was Claude ab 8.3 zusätzlich kann
+• Textebenen, Bildebenen und Partikelebenen anlegen (Partikel mit Anzahl,
+  Farben, Tempo, Richtung und Streuung).
+• Ebenen entfernen und die Reihenfolge ändern.
+• Hintergrund: Verlauf, Farbe oder transparent.
+• Szenendauer. Ebenen und Kamerafahrt werden dabei so angepasst wie beim
+  Ändern der Dauer im Editor.
+• Kamerafahrt mit Schwenk, Zoom und Drehung.
+• Schrift einer Textebene aus den vorhandenen Schriften.
+• Mit Musik und Markern: „im Takt“ setzt Beginn und Keyframes auf die
+  Marker der Musikspur.
+
+Grenzen
+• Keine Bilderzeugung. Ein Logo ist ein Bild. Soll ein Zahnrad in ein K
+  „einrasten“, braucht es Zahnrad und K als zwei getrennte Bilder mit
+  durchsichtigem Hintergrund.
+• Zwei Farben in einem Schriftzug ergeben zwei Textebenen nebeneinander.
+  Lage und Abstand danach von Hand prüfen.
+• Musik laden oder ändern kann Claude nicht.
+• Fehlt ein genanntes Bild, lehnt das Studio den Vorschlag ab und nennt
+  die geladenen Bilder: „Das Bild „…“ ist nicht geladen.“
+• Höchstens 80 Anweisungen je Vorschlag und 200 Ebenen je Szene.
+• Ganze Szenen brauchen länger und mehr Tokens: Wartezeit bis 3 Minuten,
+  Antwort bis 16000 Tokens. Die Kosten stehen wie bisher unten im Reiter.
+
+Beispiel
+„Erstelle eine acht Sekunden lange, elegante Logoanimation mit
+dunkelblauem Hintergrund. Das Zahnrad soll von rechts hereinfliegen, sich
+dreimal drehen und im Buchstaben K einrasten. Beim Einrasten sollen
+goldene Funken entstehen. Anschliessend erscheint der Schriftzug
+KodiniTools.com in Gold und Türkis.“
+Vorher Zahnrad.png und K.png laden.
+
+Modell
+Voreingestellt bleibt Claude Sonnet 5.5. Für den Vergleich mit Opus 5.5
+in der Datei .env die Zeile KODINI_KI_MODELL=claude-opus-5-5 setzen und
+das Studio neu starten. Opus kostet nach Listenpreis das Doppelte.
+
+Nicht geprüft in der Entwicklung
+Eine echte Anfrage an die Claude API, weil dort kein Schlüssel vorliegt.
+Geprüft ist der ganze Ablauf mit nachgestellten Antworten, auch das
+Logo-Beispiel. Wie gut Claude eine Beschreibung trifft, zeigt dein Test.
+
 KODINI ANIMATION STUDIO · ETAPPE 8.2 · KI-BEDIENFELD IM SZENENEDITOR
 
 Update unter Windows

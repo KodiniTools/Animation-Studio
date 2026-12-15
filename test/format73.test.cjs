@@ -159,6 +159,6 @@ test('Einbindung 7.3: Bedienfelder, Version, Shader messen an der kurzen Seite',
   const SH = require('../shader72.js');
   assert.match(SH.KOPF, /float kurz\(\)/);
   for (const art of SH.ARTEN) assert.ok(!/uResolution\.y\s*\/\s*1080/.test(art.frag), art.id + ' misst an der Bildhöhe');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.2.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '8.3.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 7\.3/m);
 });

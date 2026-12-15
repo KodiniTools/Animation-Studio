@@ -76,7 +76,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #kiVerlauf82 p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#kiVerlauf82 .du82{color:var(--gold)}#kiVerlauf82 .notiz82{color:var(--muted);font-size:12px}
 #kiVerlauf82 .fehler82{color:#ff897d}body.light #kiVerlauf82 .fehler82{color:#b3261e}#kiVerlauf82 small{display:block;font-size:11px}
 #kiVorschlag82{border:1px solid var(--gold);border-radius:8px;padding:8px;display:grid;gap:7px}#kiVorschlag82[hidden]{display:none}#kiVorschlag82 .row button{padding-inline:4px;font-size:13px;white-space:nowrap}#kiZeilen82{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px;overflow-wrap:anywhere}
-#kiText82{width:100%;resize:vertical;min-height:64px}#kiWarte82{color:var(--gold)}
+#kiFrage83::backdrop{background:#020915b8}#kiText82{width:100%;resize:vertical;min-height:64px}#kiWarte82{color:var(--gold)}
 #kiBand82{padding:7px 15px;background:var(--gold);color:var(--bg);font-size:13px}#kiBand82[hidden]{display:none}body.vor82 [inert]{opacity:.55}
 #scene6{max-height:calc(100vh - 330px);overflow:auto;min-height:180px}#scene6 .row button{flex:1}#effects .cat{margin-top:4px}
 .block53.part{background:#5b4318}.dia.cam{background:#a9ecff;border-color:#155a6e}
@@ -155,6 +155,11 @@ header #save,header #mp54{white-space:nowrap}
 <div class=row><button id=exit54>Schliessen</button><button class=primary id=go54>Export starten</button></div>
 </dialog>
 
+<dialog id=kiFrage83 aria-labelledby=kiFrageTitel83 style="background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(460px,90vw);padding:22px;font:14px Supreme,sans-serif">
+<p><em id=kiFrageTitel83>Die Szene enthält schon Ebenen</em></p>
+<p>Soll Claude die vorhandene Szene ergänzen oder neu aufbauen? Du siehst das Ergebnis zuerst als Vorschlag. Erst „Übernehmen“ ändert die Szene, und Strg+Z nimmt es zurück.</p>
+<div class=row style="flex-wrap:wrap"><button id=kiDazu83 class=primary>Szene ergänzen</button><button id=kiErsetzen83>Szene ersetzen</button><span class=grow></span><button id=kiLassen83>Abbrechen</button></div>
+</dialog>
 <dialog id=show6 aria-label="Bilderfolge erstellen">
 <div class=row><em class=grow>Bilderfolge erstellen</em><button id=showClose6>Schliessen</button></div>
 <p><small>Bilder in der gewünschten Reihenfolge anklicken. Die Zahl zeigt die Position. Erneut klicken entfernt ein Bild.</small></p>
@@ -224,8 +229,9 @@ header #save,header #mp54{white-space:nowrap}
 <div id=kiVorschlag82 hidden><div class=cat>Vorschlag</div><ul id=kiZeilen82></ul>
 <div class=row><button id=kiSchau82>Vorschau</button><button id=kiOk82 class=primary>Übernehmen</button><button id=kiNein82>Verwerfen</button></div></div>
 <small id=kiZiel82></small>
-<textarea id=kiText82 rows=3 maxlength=4000 aria-label="Anweisung an den KI-Assistenten" placeholder="Anweisung, zum Beispiel: Lass den Titel von links einfliegen und golden glühen"></textarea>
+<textarea id=kiText82 rows=3 maxlength=4000 aria-label="Anweisung an den KI-Assistenten" placeholder="Anweisung, zum Beispiel: Lass den Titel von links einfliegen und golden glühen. Oder eine ganze Szene beschreiben und „Szene aus Text erstellen“ wählen."></textarea>
 <div class=row><button id=kiSenden82 class=primary title="Senden · Strg+Enter">Senden</button><button id=kiStopp82 hidden>Abbrechen</button></div>
+<button id=kiSzene83 title="Claude baut aus der Anweisung eine ganze Animation: Ebenen, Bewegungen, Hintergrund, Dauer, Partikel und Kamera">Szene aus Text erstellen</button>
 <div class=row><button id=kiAnalyse82 title="Claude beurteilt die Szene und ändert nichts">Szene analysieren</button><button id=kiEbene82>Ebene bearbeiten</button><button id=kiAnim82 title="Effekte, Keyframes oder eine Vorlage für die gewählte Ebene, ohne Auswahl für die ganze Szene">Animation vorschlagen</button></div>
 <label class=row><input type=checkbox id=kiBild82 style="width:auto">Vorschaubild mitsenden</label>
 <div class=row><small id=kiTokens82 class=grow role=status></small><button id=kiLeeren82 class=schmal82>Verlauf leeren</button></div>
@@ -1024,7 +1030,7 @@ art.onpointermove=e=>{
  for(const k of ['x','y','size','w','r'])if($('p_'+k))$('p_'+k).value=o[k];draw()
 };
 art.onlostpointercapture=()=>{canvasDrag=null;drag=null};
-document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55)return;
+document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55||$('kiFrage83').open)return;
  if(e.target.matches('input,textarea,select')||drag)return;
  if(vor82){if(e.key==='Escape')schau82(false);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play52()}return}
  const k=e.key.toLowerCase(),o=selected();
@@ -1160,7 +1166,7 @@ async function save55(copy=false,legacy=false){
  c.items=c.items.filter(x=>x.id!==item.id);c.items.unshift(item);c.last=item.id;
  table.put(data,item.id);saved62(tx,item,zerlegt,medien);return true
  });
- current55=item;dirty=false;title55();note(name+' gespeichert');if(manager55.open)manager55.close();after62(item,data)
+ current55=item;dirty=false;title55();note(name+' gespeichert');if(manager55.open)manager55.close();after62(item,data);if(kiSid82)laden82()
 }
 function leave55(){return !dirty||confirm('Ungesicherte Änderungen verwerfen? Mit Abbrechen kannst du zuerst speichern.')}
 function reset55(){
@@ -1881,7 +1887,7 @@ function tabKi82(){
 function control82(){
  if(!ki82)return;
  const o=selected(),lauf=!!kiLauf82,zu=lauf||!kiStand82?.bereit||!!vor82;
- for(const id of ['kiSenden82','kiAnalyse82','kiAnim82'])$(id).disabled=zu;
+ for(const id of ['kiSenden82','kiAnalyse82','kiAnim82','kiSzene83'])$(id).disabled=zu;
  $('kiEbene82').disabled=zu||!o;$('kiEbene82').title=o?'Die Anweisung gilt nur für die gewählte Ebene':'Zuerst eine Ebene auswählen';
  $('kiTest82').disabled=lauf||!kiStand82?.bereit;$('kiLeeren82').disabled=lauf||!kiListe82.length;
  $('kiStopp82').hidden=!lauf;$('kiText82').disabled=!!vor82;$('kiBild82').disabled=lauf;
@@ -1937,9 +1943,10 @@ function kiNeu82(){
  if(vor82){vor82=null;sperre82(false)}
  if(ki82)zeigVerlauf82()
 }
-const info82=()=>{const a=S.audio,i=a&&info80?.ton===a.ton?info80:null;return {breite:cv.width,hoehe:cv.height,name:name6,schriften:fonts,gewaehlt:selected()?S.id:0,musik:a?{name:a.name,bpm:i?.takt?.bpm??null,stumm:!!a.stumm}:null,marker:a?marken81().map(m=>m.t):[]}};
-const opt82=ebene=>({vorlagen:all6(),name:name6,nurEbene:ebene});
-function pruef82(scene){inspect56({scene,seq,fonts:customFonts,images:assets.slice(4)})}
+const info82=()=>{const a=S.audio,i=a&&info80?.ton===a.ton?info80:null;return {breite:cv.width,hoehe:cv.height,name:name6,schriften:fonts,bilder:assets.map(b=>({name:b.name,breite:b.img.naturalWidth||Math.round(1000*b.ratio),hoehe:b.img.naturalHeight||1000})),gewaehlt:selected()?S.id:0,musik:a?{name:a.name,bpm:i?.takt?.bpm??null,stumm:!!a.stumm}:null,marker:a?marken81().map(m=>m.t):[]}};
+const opt82=ebene=>({vorlagen:all6(),name:name6,nurEbene:ebene,seq,bilder:assets.map(b=>({name:b.name,ratio:b.ratio})),schriften:fonts});
+/** Prüft und rechnet den Vorschlag auf dem heutigen Stand der Szene. Bei „Szene ersetzen“ ist die Grundlage die geleerte Szene. */
+function rechne82(v){const r=K82.wendeAn(v.ersetzen?K82.leere(S):S,v.liste,opt82(v.ebene));inspect56({scene:r.szene,seq:r.seq,fonts:customFonts,images:assets.slice(4)});if(v.ersetzen)r.zeilen.unshift('Die bisherigen Ebenen und die Kamerafahrt werden entfernt');return r}
 function bild82(){
  const c=document.createElement('canvas');c.width=960;c.height=Math.round(960*cv.height/cv.width);
  try{draw(true,clock);c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}finally{draw(false,clock)}
@@ -1950,14 +1957,15 @@ function warte82(an){
  const t0=Date.now(),zeig=()=>$('kiWarte82').textContent='Claude arbeitet … '+Math.round((Date.now()-t0)/1000)+' s';
  zeig();kiUhr82=setInterval(zeig,1000)
 }
-async function frage82(art){
+async function frage82(art,modus='ergaenzen'){
  if(kiLauf82||vor82||!kiStand82?.bereit)return;
  const o=selected(),text=$('kiText82').value.trim();
- if((art==='frei'||art==='ebene')&&!text){note('Zuerst eine Anweisung schreiben');$('kiText82').focus();return}
+ if((art==='frei'||art==='ebene'||art==='erstellen')&&!text){note('Zuerst eine Anweisung schreiben');$('kiText82').focus();return}
  if(art==='ebene'&&!o){note('Zuerst eine Ebene auswählen');return}
  const ebene=o&&(art==='ebene'||art==='animation')?o.id:null,marke=kiMarke82,lauf=kiLauf82=new AbortController();
- const body={art,anweisung:text,ebene,szene:K82.beschreibe(S,info82()),verlauf:kiListe82.filter(e=>e.rolle!=='fehler').slice(-K82.GRENZEN.verlauf).map(e=>({rolle:e.rolle,text:e.text}))};
- const titel={frei:'',analyse:'Szene analysieren',ebene:'Ebene «'+(o?name6(o).slice(0,40):'')+'» bearbeiten',animation:'Animation vorschlagen'+(o?' für «'+name6(o).slice(0,40)+'»':'')}[art];
+ const ersetzen=art==='erstellen'&&modus==='ersetzen';
+ const body={art,modus,anweisung:text,ebene,szene:ersetzen?K82.beschreibe(K82.leere(S),{...info82(),gewaehlt:0}):K82.beschreibe(S,info82()),verlauf:kiListe82.filter(e=>e.rolle!=='fehler').slice(-K82.GRENZEN.verlauf).map(e=>({rolle:e.rolle,text:e.text}))};
+ const titel={frei:'',analyse:'Szene analysieren',ebene:'Ebene «'+(o?name6(o).slice(0,40):'')+'» bearbeiten',animation:'Animation vorschlagen'+(o?' für «'+name6(o).slice(0,40)+'»':''),erstellen:'Szene aus Text erstellen'+(ersetzen?' (ersetzen)':S.items.length?' (ergänzen)':'')}[art];
  let fehler='',d=null;
  try{
   if($('kiBild82').checked)body.bild=bild82();
@@ -1984,8 +1992,8 @@ async function frage82(art){
   eintrag82('ki',d.text||(d.aenderungen.length?'Hier ist mein Vorschlag.':'Keine Antwort.'),d.tokens);
   if(d.aenderungen.length){
    try{
-    const r=K82.wendeAn(S,d.aenderungen,opt82(ebene));pruef82(r.szene);
-    kiVor82={liste:d.aenderungen,ebene,zeilen:r.zeilen}
+    const v={liste:d.aenderungen,ebene,ersetzen},r=rechne82(v);
+    kiVor82={...v,zeilen:r.zeilen}
    }catch(e){eintrag82('fehler','Vorschlag abgelehnt, die Szene bleibt unverändert: '+e.message)}
   }
  }
@@ -2000,7 +2008,7 @@ function schau82(an){
  if(an===!!vor82||(an&&!kiVor82))return;
  if(an){
   let r;
-  try{r=K82.wendeAn(S,kiVor82.liste,opt82(kiVor82.ebene));pruef82(r.szene)}
+  try{r=rechne82(kiVor82)}
   catch(e){kiVor82=null;eintrag82('fehler','Der Vorschlag passt nicht mehr zur Szene: '+e.message);return}
   stop();vor82={alt:S};S=r.szene;sperre82(true);refresh();play52()
  }else{stop();S=vor82.alt;vor82=null;sperre82(false);refresh()}
@@ -2008,13 +2016,28 @@ function schau82(an){
 function ok82(){
  if(!kiVor82)return;if(vor82)schau82(false);
  let r;
- try{r=K82.wendeAn(S,kiVor82.liste,opt82(kiVor82.ebene));pruef82(r.szene)}
+ try{r=rechne82(kiVor82)}
  catch(e){kiVor82=null;eintrag82('fehler','Der Vorschlag passt nicht mehr zur Szene: '+e.message);speichern82();return}
- remember();S=r.szene;kiVor82=null;eintrag82('notiz','Vorschlag übernommen: '+r.zeilen.join(' · '));speichern82();refresh();note('KI-Vorschlag übernommen · Strg+Z macht ihn rückgängig')
+ remember();S=r.szene;seq=r.seq;kiVor82=null;eintrag82('notiz','Vorschlag übernommen: '+r.zeilen.join(' · '));speichern82();refresh();note('KI-Vorschlag übernommen · Strg+Z macht ihn rückgängig')
 }
 function nein82(){if(!kiVor82)return;if(vor82)schau82(false);kiVor82=null;eintrag82('notiz','Vorschlag verworfen');speichern82();note('KI-Vorschlag verworfen')}
 $('kiTab').onclick=()=>{stop();tabKi82();status82()};
 $('kiSenden82').onclick=()=>frage82('frei');$('kiAnalyse82').onclick=()=>frage82('analyse');$('kiEbene82').onclick=()=>frage82('ebene');$('kiAnim82').onclick=()=>frage82('animation');
+/** Fragt bei einer nicht leeren Szene, ob ergänzt oder ersetzt wird. Ergebnis: 'ergaenzen', 'ersetzen' oder null. */
+function frage83(){
+ const d=$('kiFrage83');
+ return new Promise(ok=>{
+  const zu=w=>{d.onclose=null;if(d.open)d.close();ok(w)};
+  $('kiDazu83').onclick=()=>zu('ergaenzen');$('kiErsetzen83').onclick=()=>zu('ersetzen');$('kiLassen83').onclick=()=>zu(null);d.onclose=()=>ok(null);
+  d.showModal()
+ })
+}
+$('kiSzene83').onclick=async()=>{
+ if(kiLauf82||vor82)return;
+ if(!$('kiText82').value.trim()){note('Zuerst beschreiben, was die Szene zeigen soll');$('kiText82').focus();return}
+ const modus=S.items.length?await frage83():'ergaenzen';
+ if(modus)frage82('erstellen',modus)
+};
 $('kiText82').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();frage82('frei')}};
 $('kiStopp82').onclick=()=>kiLauf82?.abort();
 $('kiSchau82').onclick=()=>schau82(!vor82);$('kiOk82').onclick=ok82;$('kiNein82').onclick=nein82;

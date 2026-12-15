@@ -12,9 +12,10 @@
  *        Kopfzeilen: Content-Type: application/json, X-Studio: 6
  *        Inhalt:     { prompt, system?, maxTokens? }
  *
- * Etappe 8.2 · KI-Assistent im Szeneneditor (Regeln in ki82.js)
+ * Etappe 8.2 und 8.3 · KI-Assistent im Szeneneditor (Regeln in ki82.js)
  *   POST /ki/szene   → { text, aenderungen, modell, stopp, tokens: { ein, aus } }
- *        Inhalt:     { art, anweisung, szene, verlauf, ebene, bild? }
+ *        Inhalt:     { art, anweisung, szene, verlauf, ebene, bild?, modus? }
+ *        art „erstellen“ (8.3) baut eine ganze Szene, modus = ergaenzen | ersetzen
  *        Die Antwort der KI ist eine geprüfte Änderungsliste, nie fertige Szenendaten.
  *   GET | PUT | DELETE /ki/verlauf/<Szenen-ID>   Gesprächsverlauf als Datei unter StudioDaten/KI
  *
@@ -40,6 +41,9 @@ const GRENZEN = Object.freeze({
   szeneInhalt: 1000000, // Bytes, mit Vorschaubild
   szeneTokens: 8000,
   szeneWartezeitMs: 120000,
+  // Etappe 8.3, nur für die Aufgabe „erstellen“ (ganze Szene aus Text)
+  erstellenTokens: 16000,
+  erstellenWartezeitMs: 180000,
   verlaufEintraege: 200,
 });
 const verlaufOrdner = () => path.join(process.env.KODINI_DATEN || path.join(__dirname, 'StudioDaten'), 'KI');
@@ -202,16 +206,16 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
    * Bei abgeschnittener oder abgelehnter Antwort bleibt die Liste leer, `stopp` nennt den Grund.
    */
   async function frageSzene(a, abbruch) {
-    const inhalt = [];
+    const inhalt = [], gross = a.art === 'erstellen';
     if (a.bild) inhalt.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: a.bild } });
     inhalt.push({ type: 'text', text: K82.nachricht({ ...a, bild: Boolean(a.bild) }) });
     const { daten, modell } = await sendeAnApi((m) => ({
       model: m,
-      max_tokens: GRENZEN.szeneTokens,
+      max_tokens: gross ? GRENZEN.erstellenTokens : GRENZEN.szeneTokens,
       system: [{ type: 'text', text: K82.systemText(), cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: inhalt }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: K82.SCHEMA } },
-    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
+    }), { wartezeit: wartezeitMs * ((gross ? GRENZEN.erstellenWartezeitMs : GRENZEN.szeneWartezeitMs) / GRENZEN.wartezeitMs), abbruch, genau: true });
     const u = daten.usage || {};
     const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
     const aus = { text: '', aenderungen: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
