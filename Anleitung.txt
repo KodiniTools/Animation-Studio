@@ -1,3 +1,80 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.1 · MATERIALIEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.1“.
+Geändert sind drei110.js, drei110.cjs, drei110-seite.js, szene.html,
+test/drei110.test.cjs und studio.html (nur Versionsanzeige). Enthält
+11.0 und 11.0.1 vollständig.
+
+Was ist neu
+Jedes Objekt einer 3D-Ebene hat jetzt ein Material. Rechts unter
+„Eigenschaften“ steht nach der Farbe der neue Abschnitt „Material“.
+
+Vorgaben (ein Klick)
+• Gold, Chrom, Metall gebürstet, Glas
+• Kunststoff matt, Kunststoff glänzend, Leuchtend
+Gold, Chrom, Metall und Glas setzen auch die Farbe. Die übrigen
+Vorgaben lassen die Farbe des Objekts stehen.
+
+Eigene Werte
+• Metall (0–1): 0 = Kunststoff, 1 = Metall.
+• Rauheit (0–1): 0 = spiegelglatt, 1 = matt.
+• Durchlässigkeit (0–1): 1 = Glas.
+• Brechung (1–2,33): 1,5 = Glas, 1,33 = Wasser, 2,33 = Diamant.
+• Leuchten (0–10) und Leuchtfarbe: eigenes Leuchten ohne Licht.
+• Deckkraft (0–1): macht das Objekt durchscheinend.
+Zahl eingeben und Enter drücken. Sobald du einen Wert von Hand
+änderst, steht die Vorgabe auf „Eigene Werte“. Die Farbe stellst du
+wie bisher über das Farbfeld ein, auch nach einer Vorgabe.
+
+Spiegelung
+Metall und Glas zeigen nur etwas, wenn sich etwas darin spiegelt. Dafür
+gibt es unter „Licht“ neben der Grundhelligkeit den Wert „Spiegelung“
+(0–5). Er schaltet eine eingebaute Studio-Umgebung zu, die sich in den
+Objekten spiegelt, selbst aber nicht im Bild erscheint.
+• Neue 3D-Ebenen haben Spiegelung 1.
+• 3D-Ebenen aus 11.0 behalten Spiegelung 0 und sehen genau aus wie
+  bisher. Stellst du dort Gold oder Chrom ein, erinnert ein Hinweis
+  daran, die Spiegelung auf 1 zu stellen.
+
+So probierst du es aus
+1. „3D-Ebene hinzufügen“, den Würfel wählen, Vorgabe „Gold“.
+2. Eine Kugel hinzufügen, Vorgabe „Chrom“. Sie spiegelt die Umgebung.
+3. Eine zweite Kugel vor ein farbiges Objekt stellen, Vorgabe „Glas“.
+   Das Objekt dahinter erscheint gebrochen im Glas.
+4. Spiegelung auf 0 und wieder auf 1 stellen: Chrom wird schwarz und
+   wieder hell.
+5. Vorschau und „MP4 exportieren“ zeigen dasselbe Bild.
+
+Gut zu wissen
+• Glas bricht, was in derselben 3D-Ebene dahinter liegt. Texte und
+  Bilder aus 2D-Ebenen hinter der 3D-Ebene zeigt es nicht. Soll eine
+  2D-Ebene durchscheinen, die Deckkraft des Objekts senken.
+• Glas rechnet spürbar länger als die anderen Materialien. Der Export
+  dauert mit viel Glas länger, das Ergebnis bleibt gleich.
+• Die Umgebung stammt aus deiner Three.js-Installation
+  (RoomEnvironment). Es wird nichts aus dem Internet geladen.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+• Materialien lassen sich in dieser Etappe noch nicht mit Keyframes
+  animieren. Das kommt mit 11.4.
+
+Prüfung
+npm test: alle Tests bestanden (vier neue zu Material und Spiegelung).
+Im Browser ohne Fenster geprüft: alle sieben Vorgaben, jeder Regler,
+Rückgängig, Verdoppeln, Speichern und Laden, Import mit ungültigem
+Material, Glas vor einem Objekt, gleiche Zeit ergibt gleiches Bild,
+MP4 zeigt Glas und Material wie die Vorschau, eine Szene aus 11.0
+ergibt dasselbe Bild wie in 11.0.1. Ein Bild mit Glas brauchte in der
+Prüfumgebung etwa 2,4-mal so lange wie ohne.
+Nicht geprüft: dein Rechner mit echter Grafikkarte.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.0.1 · BÜHNE BLEIBT IM BLICK
 
 Update unter Windows

@@ -502,8 +502,8 @@ test('Einbindung 8.2 und 8.3: Szeneneditor, Server, Version und Anleitung', () =
   assert.ok(!/ANTHROPIC_API_KEY=[A-Za-z0-9_-]{8,}|sk-ant-/.test(html + srv + fs.readFileSync(path.join(wurzel, 'ki82.js'), 'utf8')), 'kein Schlüssel im Code');
   assert.match(html, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(fs.readFileSync(path.join(wurzel, 'ki.cjs'), 'utf8'), /Authorization: 'Bearer ' \+ key/, 'Anmeldung unverändert');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.0/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.0.1');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.1.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.2/m);
   for (const id of ['kiSzene83', 'kiFrage83', 'kiDazu83', 'kiErsetzen83', 'kiLassen83']) assert.ok(html.includes('id=' + id), id);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.3/m);

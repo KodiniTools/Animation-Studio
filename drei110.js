@@ -1,4 +1,4 @@
-// Etappe 11.0 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Licht, Kamera).
+// Etappe 11.0 und 11.1 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Materialien, Licht, Kamera).
 // Die Datei läuft in Node und in der Seite und kennt Three.js nicht. Sie prüft die Daten, setzt die
 // Grenzen durch und liefert bei jeder Änderung eine neue, geprüfte Kopie. Gezeichnet wird in
 // drei110-seite.js; ausgeliefert wird Three.js von drei110.cjs.
@@ -15,7 +15,21 @@
   const MINDEST = '0.160.0';
   const GRENZEN = {
     ebenen: 2, objekte: 60, lichter: 8, name: 60,
-    lage: 1000, groesse: [0.01, 1000], brennweite: [10, 200], staerke: [0, 20], umgebung: [0, 5],
+    lage: 1000, groesse: [0.01, 1000], brennweite: [10, 200], staerke: [0, 20], umgebung: [0, 5], spiegelung: [0, 5],
+  };
+  // Etappe 11.1 · Materialien. Jeder Wert ist freiwillig; fehlt er, gilt die Vorgabe aus MATERIAL
+  // (so sehen Szenen aus 11.0 unverändert aus). Bereiche als [von, bis].
+  const MATERIAL = { metall: 0.1, rauheit: 0.45, durchlass: 0, brechung: 1.5, leuchten: 0, deckkraft: 1 };
+  const MATERIAL_BEREICH = { metall: [0, 1], rauheit: [0, 1], durchlass: [0, 1], brechung: [1, 2.33], leuchten: [0, 10], deckkraft: [0, 1] };
+  /** Fertige Materialien. Mit `farbe` setzt die Vorgabe auch die Farbe, sonst bleibt die Farbe des Objekts. */
+  const VORGABEN = {
+    gold: { label: 'Gold', farbe: '#ffc94d', metall: 1, rauheit: 0.22 },
+    chrom: { label: 'Chrom', farbe: '#ffffff', metall: 1, rauheit: 0.05 },
+    metall: { label: 'Metall gebürstet', farbe: '#b8bcc4', metall: 1, rauheit: 0.45 },
+    glas: { label: 'Glas', farbe: '#ffffff', metall: 0, rauheit: 0.05, durchlass: 1, brechung: 1.5 },
+    matt: { label: 'Kunststoff matt', metall: 0, rauheit: 0.9 },
+    glanz: { label: 'Kunststoff glänzend', metall: 0, rauheit: 0.15 },
+    leuchtend: { label: 'Leuchtend', metall: 0, rauheit: 0.5, leuchten: 2 },
   };
   const ARTEN = {
     wuerfel: { label: 'Würfel' }, kugel: { label: 'Kugel' }, zylinder: { label: 'Zylinder' },
@@ -39,7 +53,18 @@
       && drei(o.lage, -GRENZEN.lage, GRENZEN.lage)
       && drei(o.drehung, -3600, 3600)
       && drei(o.groesse, GRENZEN.groesse[0], GRENZEN.groesse[1])
-      && nurFelder(o.material, ['farbe']) && farbe(o.material.farbe);
+      && materialGueltig(o.material);
+  }
+  function materialGueltig(m) {
+    return nurFelder(m, ['farbe', 'vorgabe', 'leuchtfarbe', ...Object.keys(MATERIAL)]) && farbe(m.farbe)
+      && (m.vorgabe === undefined || Object.prototype.hasOwnProperty.call(VORGABEN, m.vorgabe))
+      && (m.leuchtfarbe === undefined || farbe(m.leuchtfarbe))
+      && Object.keys(MATERIAL).every((k) => m[k] === undefined || zwischen(m[k], MATERIAL_BEREICH[k][0], MATERIAL_BEREICH[k][1]));
+  }
+  /** Vollständige Materialwerte eines Objekts: gespeicherte Werte, ergänzt um die Vorgaben. */
+  function material(o) {
+    const m = o.material;
+    return { ...MATERIAL, ...m, leuchtfarbe: m.leuchtfarbe || m.farbe, vorgabe: m.vorgabe || '' };
   }
   function lichtGueltig(l) {
     return nurFelder(l, ['art', 'farbe', 'staerke', 'lage'])
@@ -62,7 +87,8 @@
     if (ids.size !== d.objekte.length || d.objekte.some((o) => o.id > d.seq)) return false;
     if (!Array.isArray(d.lichter) || d.lichter.length > GRENZEN.lichter || !d.lichter.every(lichtGueltig)) return false;
     if (!kameraGueltig(d.kamera)) return false;
-    return nurFelder(d.umgebung, ['staerke']) && zwischen(d.umgebung.staerke, GRENZEN.umgebung[0], GRENZEN.umgebung[1]);
+    return nurFelder(d.umgebung, ['staerke', 'spiegelung']) && zwischen(d.umgebung.staerke, GRENZEN.umgebung[0], GRENZEN.umgebung[1])
+      && (d.umgebung.spiegelung === undefined || zwischen(d.umgebung.spiegelung, GRENZEN.spiegelung[0], GRENZEN.spiegelung[1]));
   }
   const sicher = (d) => { if (!pruefe(d)) fehler('Die 3D-Ebene ist ungültig.'); return d; };
 
@@ -74,7 +100,7 @@
   /** Neue 3D-Ebene: ein Würfel, ein Richtungslicht, Kamera schräg von vorn. */
   function neu() {
     const d = { seq: 0, objekte: [], lichter: [{ art: 'richtung', farbe: '#ffffff', staerke: 3, lage: [3, 5, 4] }],
-      kamera: { lage: [4, 3, 7], ziel: [0, 0, 0], brennweite: 35 }, umgebung: { staerke: 1 } };
+      kamera: { lage: [4, 3, 7], ziel: [0, 0, 0], brennweite: 35 }, umgebung: { staerke: 1, spiegelung: 1 } };
     return hinzu(d, 'wuerfel').d;
   }
   /** Fügt einen Grundkörper hinzu. Liefert die neue Kopie und die Nummer des Objekts. */
@@ -111,6 +137,33 @@
     else fehler('Dieses Feld gibt es nicht.');
     if (!objektGueltig(o)) fehler(feld === 'name' ? 'Der Name darf nicht leer sein.' : 'Der Wert für «' + feld + '» ist ungültig.');
     return sicher(d);
+  }
+  /**
+   * Ändert einen Materialwert: farbe, leuchtfarbe, metall, rauheit, durchlass, brechung, leuchten, deckkraft.
+   * Eine von Hand geänderte Zahl löst das Material von seiner Vorgabe.
+   */
+  function setzeMaterial(alt, id, feld, wert) {
+    const d = kopie(alt), o = finde(d, id);
+    if (feld !== 'farbe' && feld !== 'leuchtfarbe' && !Object.prototype.hasOwnProperty.call(MATERIAL, feld)) fehler('Diesen Materialwert gibt es nicht.');
+    o.material[feld] = zahl(wert) ? rund(wert) : wert;
+    if (feld !== 'farbe' && feld !== 'leuchtfarbe') delete o.material.vorgabe;
+    if (!materialGueltig(o.material)) fehler('Der Wert für «' + feld + '» ist ungültig.');
+    return sicher(d);
+  }
+  /** Weist dem Objekt ein fertiges Material zu. Ohne eigene Farbe der Vorgabe bleibt die Farbe des Objekts. */
+  function vorgabe(alt, id, name) {
+    if (!Object.prototype.hasOwnProperty.call(VORGABEN, name)) fehler('Diese Materialvorgabe gibt es nicht.');
+    const d = kopie(alt), o = finde(d, id), v = VORGABEN[name], m = { farbe: v.farbe || o.material.farbe, vorgabe: name };
+    for (const k of Object.keys(MATERIAL)) if (v[k] !== undefined) m[k] = v[k];
+    o.material = m;
+    return sicher(d);
+  }
+  /** Stärke der Spiegelungen aus der Umgebung, 0 = keine. Szenen aus 11.0 haben keine. */
+  const spiegelung = (d) => (d.umgebung.spiegelung === undefined ? 0 : d.umgebung.spiegelung);
+  function setzeSpiegelung(alt, wert) {
+    const d = kopie(alt); d.umgebung.spiegelung = wert;
+    if (!pruefe(d)) fehler('Der Wert für die Spiegelung ist ungültig.');
+    return d;
   }
   /** Ändert die Filmkamera: lage, ziel oder brennweite. */
   function setzeKamera(alt, feld, wert) {
@@ -151,5 +204,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, LICHTARTEN, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });

@@ -1,5 +1,5 @@
 'use strict';
-// Etappe 11.0 · 3D-Ebene: Regeln (drei110.js) und Auslieferung von Three.js (drei110.cjs).
+// Etappe 11.0 und 11.1 · 3D-Ebene und Materialien: Regeln (drei110.js) und Auslieferung von Three.js (drei110.cjs).
 // Die Tests brauchen kein Three.js: Der Paketordner wird als Attrappe in einem Temp-Ordner angelegt.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -198,6 +198,83 @@ test('KI und Prüfungen kennen die 3D-Ebene und lassen ihren Inhalt in Ruhe', ()
   assert.equal(JSON.stringify(neu.d), vorher);
 });
 
+test('11.1 Material: Vorgabewerte, Bereiche und Kopien', () => {
+  const d = D.neu();
+  const id = d.objekte[0].id;
+  assert.deepEqual(Object.keys(d.objekte[0].material), ['farbe'], 'neue Objekte tragen nur die Farbe');
+  const m = D.material(d.objekte[0]);
+  assert.deepEqual([m.metall, m.rauheit, m.durchlass, m.brechung, m.leuchten, m.deckkraft, m.vorgabe], [0.1, 0.45, 0, 1.5, 0, 1, '']);
+  assert.equal(m.leuchtfarbe, m.farbe, 'Leuchtfarbe folgt der Farbe, solange sie nicht gesetzt ist');
+  for (const [feld, [von, bis]] of Object.entries(D.MATERIAL_BEREICH)) {
+    assert.equal(D.material(D.setzeMaterial(d, id, feld, von).objekte[0])[feld], von);
+    assert.equal(D.material(D.setzeMaterial(d, id, feld, bis).objekte[0])[feld], bis);
+    wirft(() => D.setzeMaterial(d, id, feld, bis + 0.01), /ungültig/);
+    wirft(() => D.setzeMaterial(d, id, feld, von - 0.01), /ungültig/);
+    wirft(() => D.setzeMaterial(d, id, feld, 'viel'), /ungültig/);
+  }
+  wirft(() => D.setzeMaterial(d, id, 'glanz', 1), /Materialwert gibt es nicht/);
+  wirft(() => D.setzeMaterial(d, 99, 'metall', 1), /gibt es nicht mehr/);
+  wirft(() => D.setzeMaterial(d, id, 'leuchtfarbe', 'rot'), /ungültig/);
+  assert.equal(D.setzeMaterial(d, id, 'leuchtfarbe', '#00ff00').objekte[0].material.leuchtfarbe, '#00ff00');
+  assert.deepEqual(Object.keys(d.objekte[0].material), ['farbe'], 'Ausgangsdaten bleiben unberührt');
+});
+
+test('11.1 Material: Vorgaben setzen Werte, eigene Werte lösen die Vorgabe', () => {
+  const d = D.neu();
+  const id = d.objekte[0].id;
+  assert.deepEqual(Object.keys(D.VORGABEN), ['gold', 'chrom', 'metall', 'glas', 'matt', 'glanz', 'leuchtend']);
+  for (const [name, v] of Object.entries(D.VORGABEN)) {
+    const n = D.vorgabe(d, id, name);
+    assert.equal(D.pruefe(n), true, name);
+    const m = D.material(n.objekte[0]);
+    assert.equal(m.vorgabe, name);
+    for (const feld of Object.keys(D.MATERIAL_BEREICH)) assert.equal(m[feld], feld in v ? v[feld] : D.MATERIAL[feld], name + ' ' + feld);
+    assert.equal(m.farbe, v.farbe || d.objekte[0].material.farbe, name + ': Vorgabe ohne Farbe lässt die Objektfarbe stehen');
+  }
+  const gold = D.vorgabe(d, id, 'gold');
+  const glas = D.vorgabe(gold, id, 'glas');
+  assert.deepEqual([D.material(glas.objekte[0]).metall, D.material(glas.objekte[0]).durchlass], [0, 1], 'ein Wechsel hinterlässt keine Reste der alten Vorgabe');
+  const eigen = D.setzeMaterial(gold, id, 'rauheit', 0.5);
+  assert.equal(D.material(eigen.objekte[0]).vorgabe, '', 'eigener Wert löst die Vorgabe');
+  assert.equal(D.material(eigen.objekte[0]).metall, 1, 'die übrigen Werte bleiben');
+  assert.equal(D.material(D.setzeMaterial(gold, id, 'leuchtfarbe', '#00ff00').objekte[0]).vorgabe, 'gold');
+  assert.equal(D.doppeln(gold, id).d.objekte[1].material.vorgabe, 'gold', 'Verdoppeln übernimmt das Material');
+  wirft(() => D.vorgabe(d, id, 'holz'), /Materialvorgabe gibt es nicht/);
+});
+
+test('11.1 Spiegelung: neue Ebenen 1, Szenen aus 11.0 bleiben ohne Spiegelung gültig', () => {
+  const d = D.neu();
+  assert.equal(D.spiegelung(d), 1);
+  const alt = JSON.parse(JSON.stringify(d));
+  delete alt.umgebung.spiegelung;
+  assert.equal(D.pruefe(alt), true, 'Daten aus 11.0 bleiben gültig');
+  assert.equal(D.spiegelung(alt), 0, 'und sehen aus wie bisher');
+  assert.equal(D.spiegelung(D.setzeSpiegelung(alt, 2)), 2);
+  assert.equal(D.spiegelung(D.setzeSpiegelung(d, 0)), 0);
+  wirft(() => D.setzeSpiegelung(d, D.GRENZEN.spiegelung[1] + 1), /Spiegelung/);
+  wirft(() => D.setzeSpiegelung(d, -1), /Spiegelung/);
+  const mit = (fn) => { const k = JSON.parse(JSON.stringify(d)); fn(k); return D.pruefe(k); };
+  assert.equal(mit((k) => { k.objekte[0].material.holz = 1; }), false, 'fremdes Feld');
+  assert.equal(mit((k) => { k.objekte[0].material.vorgabe = 'holz'; }), false, 'fremde Vorgabe');
+  assert.equal(mit((k) => { k.objekte[0].material.metall = '1'; }), false, 'Text statt Zahl');
+  assert.equal(mit((k) => { k.objekte[0].material.deckkraft = 1.5; }), false, 'ausserhalb des Bereichs');
+  assert.equal(mit((k) => { k.umgebung.spiegelung = -1; }), false);
+});
+
+test('11.1 Einbindung: Umgebung freigegeben, Bedienfeld und Zeichner', () => {
+  const wurzel = path.join(__dirname, '..');
+  assert.ok(drei110.FREI.some((r) => r.test('examples/jsm/environments/RoomEnvironment.js')));
+  assert.ok(!drei110.FREI.some((r) => r.test('examples/jsm/environments/DebugEnvironment.js') || r.test('examples/jsm/loaders/GLTFLoader.js')), 'nur was 11.1 braucht');
+  const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
+  for (const id of ['dVorgabe110', 'dSpiegel110', 'dGlas110', 'dOhneSpiegel110']) assert.ok(szene.includes('id=' + id), id);
+  for (const feld of Object.keys(D.MATERIAL_BEREICH)) assert.ok(szene.includes("z('" + feld + "',"), 'Feld für ' + feld);
+  assert.ok(szene.includes('data-m=leuchtfarbe'));
+  const seite = fs.readFileSync(path.join(wurzel, 'drei110-seite.js'), 'utf8');
+  assert.ok(seite.includes('MeshPhysicalMaterial') && seite.includes('RoomEnvironment') && seite.includes('D.material('));
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 11\.1 · MATERIALIEN/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Materialien \(11\.1\)/);
+});
+
 test('Einbindung 11.0: Server, Szeneneditor, Version und Anleitung', () => {
   const wurzel = path.join(__dirname, '..');
   const server = fs.readFileSync(path.join(wurzel, 'server.cjs'), 'utf8');
@@ -214,9 +291,9 @@ test('Einbindung 11.0: Server, Szeneneditor, Version und Anleitung', () => {
     const rel = m[1] === 'three' ? 'build/three.module.js' : m[1].replace('three/addons/', 'examples/jsm/');
     assert.ok(drei110.FREI.some((r) => r.test(rel)), rel + ' ist freigegeben');
   }
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.0.1');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.0/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.0/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.1.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.1/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.1/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /3D-Ebene im Szeneneditor \(11\.0\)/);
   // 11.0.1: rechte Spalte mit einer Scrollleiste, Bühne bleibt stehen
   assert.ok(szene.includes('id=rechts111') && /#rechts111\{position:sticky[^}]*overflow-y:auto/.test(szene) && /\.middle>section:first-child\{position:sticky/.test(szene));

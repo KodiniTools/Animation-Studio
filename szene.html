@@ -2105,11 +2105,22 @@ function panel110(o){
  '<div id=dListe110>'+o.d.objekte.map(x=>'<button data-o='+x.id+(w&&w.id===x.id?' class=activeBtn':'')+'>'+esc(x.name)+' · '+D110.ARTEN[x.art].label+'</button>').join('')+(o.d.objekte.length?'':'<small>Noch kein Objekt.</small>')+'</div>'+
  (w?'<div class=pair><label>Name<input id=dName110 maxlength='+D110.GRENZEN.name+' value="'+esc(w.name)+'"></label><label>Form<select id=dArt110>'+Object.entries(D110.ARTEN).map(([a,v])=>'<option value='+a+(a===w.art?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label></div>'+
  drei('lage','Lage',w.lage,-1000,1000,.1)+drei('drehung','Drehung (°)',w.drehung,-3600,3600,1)+drei('groesse','Grösse',w.groesse,.01,1000,.1)+
- '<div class=pair><label>Farbe<input type=color id=dFarbe110 value="'+w.material.farbe+'"></label></div><div class=pair><button id=dDoppel110>Verdoppeln</button><button id=dWeg110>Löschen</button></div>':'<small>Objekt in der Liste oder in der Arbeitsansicht anklicken.</small>')+
+ '<div class=pair><label>Farbe<input type=color id=dFarbe110 value="'+w.material.farbe+'"></label></div><div class=pair><button id=dDoppel110>Verdoppeln</button><button id=dWeg110>Löschen</button></div>'+material110(w):'<small>Objekt in der Liste oder in der Arbeitsansicht anklicken.</small>')+
  '<div class=cat>Filmkamera</div>'+drei('k_lage','Standort',k.lage,-1000,1000,.1)+drei('k_ziel','Blickziel',k.ziel,-1000,1000,.1)+
  '<div class=pair><label>Brennweite (mm)<input type=number id=dBrenn110 min=10 max=200 step=1 value="'+k.brennweite+'"></label></div><button id=dKamSicht110 title="Setzt die Filmkamera auf den Blick der Arbeitsansicht">Blick der Arbeitsansicht übernehmen</button>'+
  '<div class=cat>Licht</div>'+(l?'<div class=pair><label>Stärke<input type=number id=dLicht110 min=0 max=20 step=.1 value="'+l.staerke+'"></label><label>Lichtfarbe<input type=color id=dLichtFarbe110 value="'+l.farbe+'"></label></div>'+drei('l_lage','Lage des Lichts',l.lage,-1000,1000,.1):'')+
- '<label>Grundhelligkeit<input type=number id=dGrund110 min=0 max=5 step=.1 value="'+o.d.umgebung.staerke+'"></label><hr>'
+ '<div class=pair><label>Grundhelligkeit<input type=number id=dGrund110 min=0 max=5 step=.1 value="'+o.d.umgebung.staerke+'"></label><label title="Stärke der Spiegelungen auf Metall, Glas und Glanz · 0 = keine">Spiegelung<input type=number id=dSpiegel110 min=0 max=5 step=.1 value="'+D110.spiegelung(o.d)+'"></label></div><hr>'
+}
+/** Etappe 11.1 · Material des gewählten Objekts: Vorgabe und Regler. */
+function material110(w){
+ const m=D110.material(w),B=D110.MATERIAL_BEREICH,z=(k,titel,schritt,tipp)=>'<label title="'+tipp+'">'+titel+'<input type=number data-m='+k+' min='+B[k][0]+' max='+B[k][1]+' step='+schritt+' value="'+m[k]+'"></label>';
+ return '<div class=cat>Material</div><label>Vorgabe<select id=dVorgabe110><option value="">Eigene Werte</option>'+Object.entries(D110.VORGABEN).map(([k,v])=>'<option value='+k+(m.vorgabe===k?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
+ '<div class=pair>'+z('metall','Metall (0–1)',.05,'0 = Kunststoff, 1 = Metall')+z('rauheit','Rauheit (0–1)',.05,'0 = spiegelglatt, 1 = matt')+'</div>'+
+ '<div class=pair>'+z('durchlass','Durchlässigkeit (0–1)',.05,'1 = klares Glas')+z('brechung','Brechung',.01,'Glas 1,5 · Wasser 1,33 · Diamant 2,4')+'</div>'+
+ '<div class=pair>'+z('leuchten','Leuchten (0–10)',.1,'Eigenes Leuchten, unabhängig vom Licht')+'<label>Leuchtfarbe<input type=color data-m=leuchtfarbe value="'+m.leuchtfarbe+'"></label></div>'+
+ '<div class=pair>'+z('deckkraft','Deckkraft (0–1)',.05,'Unter 1 scheint alles dahinter durch, auch 2D-Ebenen')+'</div>'+
+ (m.durchlass>0?'<small id=dGlas110>Glas bricht, was in der 3D-Ebene dahinter liegt. 2D-Ebenen hinter der 3D-Ebene zeigt es nicht. Dafür die Deckkraft senken.</small>':'')+
+ (m.metall>.5&&!D110.spiegelung(selected().d)?'<small id=dOhneSpiegel110>Metall wirkt erst mit Spiegelung. Unten bei «Licht» die Spiegelung auf 1 stellen.</small>':'')
 }
 function binde110(o,p){
  const w=wahlObj110(o),jetzt=()=>wahlObj110(o),zahl=n=>n.value!==''&&Number.isFinite(+n.value)?+n.value:null;
@@ -2125,13 +2136,22 @@ function binde110(o,p){
   const ok=v!=null&&tu110(o,d=>feld==='k_lage'?D110.setzeKamera(d,'lage',neu):feld==='k_ziel'?D110.setzeKamera(d,'ziel',neu):feld==='l_lage'?D110.setzeLicht(d,0,'lage',neu):D110.setze(d,w.id,feld,neu),false);
   if(!ok){if(v==null)note('Bitte eine Zahl eingeben.');n.value=alt[i]}
  });
- const eins=(id,fn,alt)=>{const n=$(id);if(n)n.onchange=()=>{const v=n.type==='number'?zahl(n):n.value;if(v==null||!tu110(o,d=>fn(d,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');n.value=alt()}}};
+ const eins=(id,fn,alt,danach)=>{const n=$(id);if(n)n.onchange=()=>{const v=n.type==='number'?zahl(n):n.value;if(v==null||!tu110(o,d=>fn(d,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');n.value=alt();return}danach?.()}};
  if(w){
   eins('dName110',(d,v)=>D110.setze(d,w.id,'name',v),()=>jetzt().name);$('dName110').addEventListener('change',()=>props());
   eins('dArt110',(d,v)=>D110.setze(d,w.id,'art',v),()=>jetzt().art);$('dArt110').addEventListener('change',()=>props());
   let offen=false;const f=$('dFarbe110');
   f.oninput=()=>{try{const neu=D110.setze(o.d,w.id,'farbe',f.value);if(!offen)remember();offen=true;o.d=neu;draw(false,clock);mod110?.sichtNeu(o.d,w.id,modus110)}catch(e){note(e.message)}};
   f.onchange=()=>{offen=false;props()};
+  $('dVorgabe110').onchange=e=>{if(e.target.value&&tu110(o,d=>D110.vorgabe(d,w.id,e.target.value),false))props();else props()};
+  p.querySelectorAll('input[data-m]').forEach(n=>{
+   const k=n.dataset.m;
+   if(n.type==='color'){let offen=false;
+    n.oninput=()=>{try{const neu=D110.setzeMaterial(o.d,w.id,k,n.value);if(!offen)remember();offen=true;o.d=neu;draw(false,clock);mod110?.sichtNeu(o.d,w.id,modus110)}catch(e){note(e.message)}};
+    n.onchange=()=>{offen=false};return}
+   n.onchange=()=>{const v=zahl(n);if(v==null||!tu110(o,d=>D110.setzeMaterial(d,w.id,k,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');n.value=D110.material(jetzt())[k];return}
+    $('dVorgabe110').value=D110.material(jetzt()).vorgabe;if(k==='durchlass'||k==='metall')props()}
+  });
   $('dDoppel110').onclick=()=>{let id;if(tu110(o,d=>{const r=D110.doppeln(d,w.id);id=r.id;return r.d},false)){wahl110.set(o.id,id);refresh()}};
   $('dWeg110').onclick=weg110
  }
@@ -2139,6 +2159,7 @@ function binde110(o,p){
  eins('dLicht110',(d,v)=>D110.setzeLicht(d,0,'staerke',v),()=>o.d.lichter[0].staerke);
  eins('dLichtFarbe110',(d,v)=>D110.setzeLicht(d,0,'farbe',v),()=>o.d.lichter[0].farbe);
  eins('dGrund110',(d,v)=>D110.setzeUmgebung(d,v),()=>o.d.umgebung.staerke);
+ eins('dSpiegel110',(d,v)=>D110.setzeSpiegelung(d,v),()=>D110.spiegelung(o.d),props);
  $('dKamSicht110').disabled=!sicht110;
  $('dKamSicht110').onclick=()=>{const k=mod110?.kameraAusSicht();if(k&&tu110(o,d=>D110.setzeKamera(D110.setzeKamera(d,'lage',k.lage),'ziel',k.ziel)))note('Filmkamera auf den Blick der Arbeitsansicht gesetzt')}
 }

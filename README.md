@@ -42,7 +42,7 @@ C:\AnimationStudio\
 │  ├─ film94.cjs        Filmdateien und Verbinden mit FFmpeg (9.4)
 │  ├─ marke100.js       Regeln: Website auslesen, Farben, Schriften (10.0)
 │  ├─ web100.cjs        Website abrufen, Ablage in StudioDaten/Web (10.0)
-│  ├─ drei110.js        Regeln der 3D-Ebene (11.0)
+│  ├─ drei110.js        Regeln der 3D-Ebene (11.0, 11.1)
 │  ├─ drei110-seite.js  Zeichner der 3D-Ebene mit Three.js (11.0)
 │  ├─ drei110.cjs       Three.js aus der Remotion-Installation ausliefern (11.0)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
@@ -124,6 +124,14 @@ Der Szeneneditor kennt die Ebenenart «3D-Ebene»: Grundkörper (Würfel, Kugel,
 - `drei110.cjs`: liefert Three.js aus `../Remotion/node_modules/three` aus, nur eine feste Liste von Dateien. `GET /drei110/stand` meldet Version und Verfügbarkeit, `GET /drei110/three/<Datei>` die Dateien. Mindestversion 0.160.0. Der Ordner lässt sich über die Umgebungsvariable `KODINI_THREE` wählen.
 - Die Daten liegen in der Ebene unter `d` (Objekte, Lichter, Kamera, Umgebung). `szene.html` bindet Three.js über eine Import Map ein.
 - Grenzen: 2 3D-Ebenen je Szene, 60 Objekte je Ebene.
+
+### Materialien (11.1)
+
+Jedes Objekt trägt unter `material` neben `farbe` wahlweise `metall`, `rauheit`, `durchlass`, `brechung`, `leuchten`, `leuchtfarbe`, `deckkraft` und `vorgabe`. Fehlende Felder gelten als Vorgabewert (`Drei110.MATERIAL`), Szenen aus 11.0 bleiben gültig und sehen gleich aus.
+
+- `Drei110.VORGABEN`: Gold, Chrom, Metall gebürstet, Glas, Kunststoff matt und glänzend, Leuchtend. `vorgabe(d, id, name)` setzt die Werte, `setzeMaterial(d, id, feld, wert)` einen einzelnen Wert (löst die Vorgabe), `material(objekt)` liefert alle Werte ausgefüllt.
+- `umgebung.spiegelung` (0–5) schaltet die Umgebung für Spiegelungen zu (`RoomEnvironment` aus Three.js, als weitere freigegebene Datei). Fehlt das Feld, gilt 0.
+- Der Zeichner verwendet `MeshPhysicalMaterial`. Glas bricht nur Objekte derselben 3D-Ebene.
 
 ## Marke aus Website (10.0 und 10.1)
 

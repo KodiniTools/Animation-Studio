@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const GRAD = Math.PI / 180;
 const FORMEN = {
@@ -33,6 +34,31 @@ export function erstelle(D) {
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); verloren = true; });
   renderer.domElement.addEventListener('webglcontextrestored', () => { verloren = false; });
 
+  // Etappe 11.1 · Umgebung für Spiegelungen: ein neutraler Raum mit hellen Flächen, einmal berechnet und von
+  // allen 3D-Ebenen geteilt. Sie ist nicht sichtbar, nur Metall, Glas und Glanz spiegeln sie.
+  let raum = null;
+  function umgebung() {
+    if (raum) return raum;
+    const pm = new THREE.PMREMGenerator(renderer), quelle = new RoomEnvironment();
+    raum = pm.fromScene(quelle, 0.04).texture;
+    quelle.traverse?.((k) => { k.geometry?.dispose?.(); k.material?.dispose?.(); });
+    pm.dispose();
+    return raum;
+  }
+  /** Überträgt die Materialwerte eines Objekts auf sein Three.js-Material. */
+  function faerbe(n, o, spiegel) {
+    const m = D.material(o), mat = n.material;
+    mat.color.set(m.farbe);
+    mat.metalness = m.metall; mat.roughness = m.rauheit;
+    mat.transmission = m.durchlass; mat.ior = m.brechung; mat.thickness = m.durchlass > 0 ? 0.6 : 0;
+    mat.emissive.set(m.leuchtfarbe); mat.emissiveIntensity = m.leuchten;
+    mat.opacity = m.deckkraft; mat.transparent = m.deckkraft < 1;
+    mat.envMapIntensity = alteStaerke ? spiegel : 1;
+    mat.needsUpdate = true;
+  }
+  // Vor Three.js 0.163 gibt es scene.environmentIntensity nicht; dann trägt das Material die Stärke.
+  const alteStaerke = !('environmentIntensity' in new THREE.Scene());
+
   /** Zustand je 3D-Ebene, Schlüssel ist die Nummer der Ebene im Editor. */
   const welten = new Map();
 
@@ -58,20 +84,23 @@ export function erstelle(D) {
   function gleiche(id, d) {
     const w = welt(id), stand = JSON.stringify(d);
     if (w.stand === stand) return w;
+    const spiegel = D.spiegelung(d);
+    w.szene.environment = spiegel > 0 ? umgebung() : null;
+    if (!alteStaerke) w.szene.environmentIntensity = spiegel;
     const da = new Set();
     for (const o of d.objekte) {
       da.add(o.id);
       let n = w.netze.get(o.id);
       if (n && n.userData.art !== o.art) { w.objekte.remove(n); entsorge(n); w.netze.delete(o.id); n = null; }
       if (!n) {
-        n = new THREE.Mesh(FORMEN[o.art](), new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1, side: o.art === 'flaeche' ? THREE.DoubleSide : THREE.FrontSide }));
+        n = new THREE.Mesh(FORMEN[o.art](), new THREE.MeshPhysicalMaterial({ side: o.art === 'flaeche' ? THREE.DoubleSide : THREE.FrontSide }));
         n.userData = { art: o.art, id: o.id };
         w.netze.set(o.id, n); w.objekte.add(n);
       }
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
-      n.material.color.set(o.material.farbe);
+      faerbe(n, o, spiegel);
     }
     for (const [nr, n] of [...w.netze]) if (!da.has(nr)) { w.objekte.remove(n); entsorge(n); w.netze.delete(nr); }
     leere(w.lichter);

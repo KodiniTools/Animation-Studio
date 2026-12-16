@@ -12,6 +12,7 @@ const D = require('./drei110.js');
 const FREI = [
   /^build\/three\.(module|core)(\.min)?\.js$/,
   /^examples\/jsm\/controls\/(TransformControls|OrbitControls)\.js$/,
+  /^examples\/jsm\/environments\/RoomEnvironment\.js$/, // 11.1 · Umgebung für Spiegelungen
 ];
 const standardWurzel = () => process.env.KODINI_THREE || path.join(__dirname, '..', 'Remotion', 'node_modules', 'three');
 
