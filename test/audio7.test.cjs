@@ -201,7 +201,7 @@ test('Einbindung: Server liefert Seite und Modul, Studio hat den Einstieg', () =
   assert.match(seite, /src="?\/audio7\.js/);
   const studio = fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8');
   assert.match(studio, /id=visual70/);
-  assert.match(studio, /Lokal · Etappe 9\.5/);
+  assert.match(studio, /Lokal · Etappe 10\.0/);
 });
 
 test('Export mit Ton: Tonangaben werden geprüft, FFmpeg-Filter ist samplegenau', () => {
@@ -242,6 +242,6 @@ test('Etappe 9.5: Player im Audio Visualizer hat alle Steuerungen, getrennt von 
   assert.ok(seite.includes("PKEY95='kodini-visualizer-player95'") && !/remember\(\)[^\n]*P95/.test(seite), 'Lautstärke, Stumm und Wiederholen stehen nicht in den Einstellungen der Visualisierung');
   assert.ok(seite.includes("if(P95.schleife)play()"));
   assert.ok(seite.includes("'anfang95','rueck95','stopp95','vor95','schleife95','voll95'])$(id).disabled=!ok"), 'ohne Musik und während der Arbeit gesperrt');
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8').slice(0, 200), /ETAPPE 9\.5/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.5/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Player \(9\.5\)/);
 });

@@ -1,3 +1,83 @@
+KODINI ANIMATION STUDIO · ETAPPE 10.0 · MARKE AUS WEBSITE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.0“.
+Neu sind die Dateien web100.cjs und marke100.js; geändert sind
+server.cjs und szene.html. Szenen, Filme und Einstellungen bleiben
+erhalten. Rückweg zu 9.5: ohne Einschränkung, der Ordner
+StudioDaten\Web wird von 9.5 nicht gelesen.
+
+Neu in 10.0
+Erster Teil des autonomen KI-Regisseurs, noch ganz ohne KI: Das Studio
+holt Logo, Bilder, Farben und Schriften selbst von einer Website.
+Im Szeneneditor links in der Medienbibliothek: „Marke aus Website …“.
+1. Domain eintippen, zum Beispiel kodinitools.com. Ein ganzer Satz
+   geht auch, das Studio sucht die Domain heraus.
+2. „Website abrufen“. Das Studio liest die Startseite und zeigt:
+   • Name und Beschreibung der Website,
+   • das Logo mit Angabe, woher es stammt (ausgezeichnetes Logo,
+     Bild mit „logo“ im Kopfbereich, Touch-Icon, Vorschaubild, Favicon),
+   • bis 8 Farben, Markenfarben zuerst. Anklicken kopiert den Farbwert,
+   • die Schriften der Website (nur Namen zur Orientierung),
+   • bis 12 Bilder ab 240 Pixel Kantenlänge.
+3. Ankreuzen, was gebraucht wird, dann „Auswahl übernehmen“. Die
+   Bilder liegen danach in der Medienbibliothek wie selbst geladene
+   Bilder. Auf Wunsch setzt das Studio das Logo als Ebene in die Mitte
+   und färbt den Hintergrund in den Farben der Marke. Alles zusammen
+   ist ein Schritt, Strg+Z nimmt ihn zurück.
+
+Ablage
+• Jede abgerufene Website liegt als Ordner in
+  StudioDaten\Web\<domain>: marke.json, logo.* und bild-01.* bis
+  bild-12.*. Der zweite Aufruf derselben Domain kommt aus der Ablage
+  und braucht kein Internet. „Neu abrufen“ liest die Website noch
+  einmal und ersetzt die Ablage erst, wenn der Abruf gelungen ist.
+• „Ablage löschen“ entfernt den Ordner. Bereits übernommene Bilder
+  bleiben in der Szene.
+
+Wichtig
+• Der Abruf braucht Internet, aber keinen API-Schlüssel und kostet
+  nichts. Alle bisherigen Funktionen arbeiten ohne Internet wie zuvor.
+• Bitte nur Websites abrufen, deren Inhalte du verwenden darfst: die
+  eigene oder im Auftrag des Besitzers.
+• Schutzregeln: nur öffentliche Websites über http und https. Der
+  eigene Rechner und Geräte im Heimnetz werden nie abgerufen, auch
+  nicht über eine Weiterleitung. Nichts von der Seite wird ausgeführt,
+  SVG wird ohne Skripte gespeichert. Grenzen: Seite 5 MB, Bild 8 MB,
+  40 Dateien, 20 Sekunden je Datei, 90 Sekunden insgesamt.
+• Grenze: Das Studio liest den Quelltext der Startseite. Websites, die
+  ihren Inhalt erst im Browser aufbauen, liefern wenig; der Dialog
+  sagt das. Das Bildschirmfoto der Seite folgt in 10.1.
+• Formate: PNG, JPG, WebP, SVG. GIF, AVIF und ICO werden ausgelassen.
+
+Zwei-Minuten-Probe
+1. Szeneneditor öffnen, „Marke aus Website …“, eigene Domain
+   eintippen, „Website abrufen“.
+2. Logo, Farben und Bilder prüfen. „Hintergrund in den Farben der
+   Marke“ ankreuzen, „Auswahl übernehmen“.
+3. Das Logo steht in der Mitte, der Hintergrund trägt die Farben,
+   die Bilder liegen in der Medienbibliothek. Strg+Z nimmt es zurück.
+4. Dialog erneut öffnen: Die Website steht unter „Bereits abgerufen“.
+5. Im Explorer StudioDaten\Web\<domain> ansehen.
+
+Noch nicht in 10.0
+Bildschirmfoto und Markenprofil mit Claude (10.1), der Auftrag „Intro
+für Domain“ mit einem Feld und einem Knopf (10.2), die visuelle
+Kontrolle mit Selbstkorrektur (10.3).
+
+Prüfung
+npm test: alle Tests bestehen, neu test/web100.test.cjs (Regeln,
+Schutz vor Heimnetz-Adressen auch nach Weiterleitung, Grenzen, Ablage,
+Routen) gegen einen Prüfserver auf dem eigenen Rechner. Eine echte
+Website konnte in der Entwicklungsumgebung nicht abgerufen werden.
+
+────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 9.5 · PLAYER IM AUDIO VISUALIZER
 
 Update unter Windows

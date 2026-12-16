@@ -132,6 +132,13 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #movie54::backdrop{background:#020915b8}
 #film94,#filmFrage94{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(860px,94vw);max-height:90vh;font:14px Supreme,sans-serif}
 #filmFrage94{width:min(620px,94vw);padding:22px}#film94::backdrop,#filmFrage94::backdrop{background:#020915b8}
+#marke100{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(860px,94vw);max-height:90vh;font:14px Supreme,sans-serif}#marke100::backdrop{background:#020915b8}
+#marke100 .row{flex-wrap:wrap}#marke100 input[type=text],#marke100 #markeDomain100{min-width:200px}#markeMeld100.bad100{color:#ff897d}#markeMeld100:empty,#markeHinweise100:empty{display:none}
+#marke100 input[type=checkbox]{width:auto;flex:none;margin:0}#marke100 .row>label{display:inline-flex;align-items:center;gap:7px;width:auto}#markeBilder100 b{flex:1;min-width:0}
+#markeLogo100{width:96px;height:96px;object-fit:contain;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;padding:6px}
+#markeFarben100{display:flex;flex-wrap:wrap;gap:8px}#markeFarben100 button{display:grid;gap:4px;justify-items:center;padding:6px 8px;font-size:12px}#markeFarben100 i{display:block;width:54px;height:34px;border-radius:7px;border:1px solid #8886}
+#markeBilder100{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:34vh;overflow:auto}#markeBilder100 label{display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:12px}
+#markeBilder100 img{width:100%;height:92px;object-fit:contain;background:#0003;border-radius:6px}#markeBilder100 span{display:flex;gap:6px;align-items:center;min-width:0}#markeBilder100 b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#markeHinweise100{margin:8px 0;padding-left:18px;font-size:12.5px;opacity:.85}
 #film94 .row{flex-wrap:wrap}#film94 progress{width:100%;accent-color:#44cec4;height:10px}#film94 a{color:var(--gold)}#film94 select{min-width:0;max-width:100%}#film94 #filmFps94{width:auto;flex:none}
 #filmTeile94{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
 #filmTeile94 li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
@@ -218,8 +225,25 @@ header #save,header #mp54{white-space:nowrap}
 <p><small id=showInfo6 role=status></small></p>
 <div class=row><span class=grow></span><button class=primary id=showGo6>Ebenen anlegen</button></div>
 </dialog>
+<dialog id=marke100 aria-labelledby=markeTitel100>
+<div class=row><em class=grow id=markeTitel100>Marke aus Website · Logo, Bilder, Farben, Schriften</em><button id=markeZu100>Schliessen</button></div>
+<p><small>Das Studio ruft die Startseite selbst ab und legt Logo, Bilder, Farben und Schriften als Dateien in StudioDaten/Web ab. Ohne KI und ohne Kosten, braucht aber Internet. Es werden nur öffentliche Websites abgerufen und nichts von der Seite wird ausgeführt.</small></p>
+<div class=row><input id=markeDomain100 class=grow placeholder="Domain, zum Beispiel kodinitools.com" aria-label="Domain der Website" maxlength=300 spellcheck=false autocomplete=off><button id=markeHolen100 class=primary>Website abrufen</button><button id=markeNeu100 hidden title="Ruft die Website noch einmal ab und ersetzt die Ablage dieser Domain">Neu abrufen</button><button id=markeStopp100 hidden>Abbrechen</button></div>
+<div class=row id=markeAblageZeile100 hidden><select id=markeAblage100 class=grow aria-label="Bereits abgerufene Websites"></select><button id=markeWeg100>Ablage löschen</button></div>
+<p><small id=markeRecht100>Bitte nur Websites abrufen, deren Inhalte du verwenden darfst: die eigene oder im Auftrag des Besitzers. Logos und Bilder sind in der Regel geschützt.</small></p>
+<p id=markeMeld100 role=status></p>
+<div id=markeDa100 hidden>
+<div class=row><img id=markeLogo100 alt="Logo der Website" hidden><div class=grow><strong id=markeName100></strong><br><small id=markeText100></small><br><small id=markeQuelle100></small></div></div>
+<div class=cat>Farben · anklicken kopiert den Farbwert</div><div id=markeFarben100></div>
+<div class=cat>Schriften der Website</div><p style="margin:4px 0"><span id=markeSchriften100></span> <small>· nur zur Orientierung, Schriftdateien werden nicht übernommen</small></p>
+<div class=cat id=markeBildTitel100>Bilder</div><div id=markeBilder100></div>
+<ul id=markeHinweise100></ul>
+<div class=row><label><input type=checkbox id=markeSetz100 checked> Logo als Ebene in die Szene setzen</label><label><input type=checkbox id=markeBg100> Hintergrund in den Farben der Marke</label><span class=grow></span><button id=markeNehmen100 class=primary>Auswahl übernehmen</button></div>
+</div>
+</dialog>
 <main><section><div class=bar data-i=image>Medienbibliothek</div><div class="pad stack">
 <button class=drop id=upload data-i=up>Bilder hinzufügen<small>PNG · JPG · WebP · SVG</small></button>
+<button id=marke100btn data-i=image title="Logo, Bilder, Farben und Schriften von einer Website holen · ohne KI">Marke aus Website …</button>
 <button id=addText data-i=text>Text hinzufügen</button>
 <button id=addPart6 data-i=spark>Partikel hinzufügen</button>
 <div class=cat id=count></div><div id=library></div><div id=note>Bild anklicken oder auf die Arbeitsfläche ziehen. Du kannst auch mehrere Dateien direkt aus dem Explorer ablegen.</div>
@@ -326,6 +350,7 @@ header #save,header #mp54{white-space:nowrap}
 <script src=/effekte6.js></script>
 <script src=/ton80.js></script>
 <script src=/film94.js></script>
+<script src=/marke100.js></script>
 <script src=/regie90.js></script>
 <script src=/ki82.js></script>
 <script src=/pruef93.js></script>
@@ -1128,7 +1153,7 @@ art.onpointermove=e=>{
  for(const k of ['x','y','size','w','r'])if($('p_'+k))$('p_'+k).value=o[k];draw()
 };
 art.onlostpointercapture=()=>{canvasDrag=null;drag=null};
-document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55||$('kiFrage83').open||$('regFrage92').open)return;
+document.onkeydown=e=>{if(modal54.open||manager55.open||show6.open||busy55||$('kiFrage83').open||$('regFrage92').open||$('marke100').open)return;
  if(e.target.matches('input,textarea,select')||drag)return;
  if(vor82){if(e.key==='Escape')schau82(false);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play52()}return}
  const k=e.key.toLowerCase(),o=selected();
@@ -1152,10 +1177,8 @@ function attach55(data){
  b.onclick=()=>{remember();photo(i);refresh()};$('library').append(b);$('bgpic').add(new Option(name,i));$('count').textContent='Bilder · '+assets.length;return i
 }
 const read=f=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
-async function load(files,background,x=960,y=540){
- let added=0,failed=0;
- for(const f of files){
- try{
+// Bilddatei als Daten-Adresse; SVG nur ohne Skripte, mit festen Massen aus dem Bildausschnitt (seit 10.0 eigene Funktion, auch für «Marke aus Website»)
+async function quelle100(f){
  const ext=f.name.split('.').pop().toLowerCase();if(!['png','jpg','jpeg','webp','svg'].includes(ext))throw Error();
  let src=await read(f);
  if(ext==='svg'){
@@ -1165,7 +1188,13 @@ async function load(files,background,x=960,y=540){
  if(vb.width&&vb.height){svg.setAttribute('width',vb.width);svg.setAttribute('height',vb.height)}
  src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
  }
- const i=await asset(src,f.name);if(!added)remember();
+ return src
+}
+async function load(files,background,x=960,y=540){
+ let added=0,failed=0;
+ for(const f of files){
+ try{
+ const i=await asset(await quelle100(f),f.name);if(!added)remember();
  if(background){S.bg.mode='pic';S.bg.pic=i}else photo(i,clamp(x+added*32,0,1920),clamp(y+added*32,0,1080));added++
  }catch{failed++}
  }
@@ -2621,6 +2650,87 @@ async function oeffne94(id){
  try{await lade94(id)}catch(e){film94=null;filme94=[];zeig94();sag94(e.message)}
 }
 $('film94btn').onclick=()=>oeffne94();
+// ───── Etappe 10.0 · Marke aus Website: der Server ruft ab und legt ab (web100.cjs), Regeln in marke100.js ─────
+const M100=self.Marke100,dlg100=$('marke100');let marke100=null,lauf100=null,ablage100=[];
+const sag100=(t,schlecht)=>{const m=$('markeMeld100');m.textContent=t||'';m.classList.toggle('bad100',!!schlecht)};
+async function ruf100(pfad,method='GET',body,signal){
+ let r;try{r=await fetch('/web100/'+pfad,{method,signal,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined})}
+ catch(e){throw Error(e.name==='AbortError'?'Abgebrochen.':'Der Studio-Server antwortet nicht. Bitte das Studio über Start.cmd neu starten.')}
+ let d=null;try{d=await r.json()}catch{}
+ if(!r.ok)throw Error(d?.error||'Der Abruf ist fehlgeschlagen ('+r.status+').');return d
+}
+const datei100=(m,name)=>'/web100/datei/'+m.domain+'/'+name+'?t='+m.abruf;
+function zeig100(){
+ const m=marke100,zu=!!lauf100;
+ for(const id of ['markeHolen100','markeNeu100','markeWeg100','markeNehmen100','markeDomain100','markeAblage100'])$(id).disabled=zu;
+ $('markeStopp100').hidden=!zu;$('markeNeu100').hidden=!m||zu;$('markeZu100').disabled=false;
+ $('markeAblageZeile100').hidden=!ablage100.length;
+ const wahl=$('markeAblage100');wahl.replaceChildren(new Option('Bereits abgerufen … ('+ablage100.length+')',''),...ablage100.map(a=>new Option(a.name+' · '+a.domain+' · '+new Date(a.abruf).toLocaleDateString('de-CH'),a.domain)));
+ wahl.value=m&&ablage100.some(a=>a.domain===m.domain)?m.domain:'';$('markeWeg100').hidden=!wahl.value;
+ $('markeDa100').hidden=!m;if(!m)return;
+ $('markeName100').textContent=m.name;$('markeText100').textContent=[m.domain,m.beschreibung].filter(Boolean).join(' · ');
+ const logo=$('markeLogo100');logo.hidden=!m.logo;if(m.logo)logo.src=datei100(m,m.logo.datei);
+ $('markeQuelle100').textContent=m.logo?'Logo: '+m.logo.quelle+(m.logo.breite?' · '+m.logo.breite+' × '+m.logo.hoehe:''):'Kein Logo gefunden';
+ $('markeFarben100').replaceChildren(...m.farben.map(f=>{const b=document.createElement('button'),i=document.createElement('i');i.style.background=f.hex;b.append(i,f.hex);b.title=(f.rolle==='akzent'?'Markenfarbe':'Neutrale Farbe')+' · anklicken kopiert '+f.hex;b.onclick=()=>{navigator.clipboard?.writeText(f.hex).catch(()=>{});sag100(f.hex+' kopiert.')};return b}));
+ if(!m.farben.length)$('markeFarben100').textContent='Keine Farben gefunden.';
+ $('markeSchriften100').textContent=m.schriften.length?m.schriften.join(', '):'Keine eigenen Schriften gefunden';
+ const dateien=[...(m.logo?[{...m.logo,alt:'Logo',logo:true}]:[]),...m.bilder];
+ $('markeBildTitel100').textContent='Logo und Bilder · '+dateien.length+' gefunden, angekreuzte werden übernommen';
+ $('markeBilder100').replaceChildren(...dateien.map(d=>{
+  const l=document.createElement('label'),img=new Image(),z=document.createElement('span'),c=document.createElement('input'),t=document.createElement('b');
+  img.src=datei100(m,d.datei);img.alt=d.alt||d.datei;img.loading='lazy';c.type='checkbox';c.checked=true;c.value=d.datei;
+  t.textContent=(d.logo?'Logo':d.alt||d.datei)+(d.breite?' · '+d.breite+' × '+d.hoehe:' · SVG');t.title=t.textContent;z.append(c,t);l.append(img,z);return l}));
+ $('markeHinweise100').replaceChildren(...m.hinweise.map(h=>Object.assign(document.createElement('li'),{textContent:h})));
+ $('markeBg100').disabled=zu||!M100.hintergrund(m.farben);if($('markeBg100').disabled&&!zu)$('markeBg100').checked=false;
+ $('markeSetz100').disabled=zu||!m.logo;$('markeNehmen100').disabled=zu||!dateien.length&&!M100.hintergrund(m.farben);
+}
+async function liste100(){try{const l=await ruf100('liste');ablage100=Array.isArray(l)?l.filter(a=>a&&typeof a.domain==='string'&&M100.HOST.test(a.domain)).slice(0,200):[]}catch{ablage100=[]}zeig100()}
+async function hole100(neu,domain=$('markeDomain100').value){
+ if(lauf100)return;
+ const d=M100.domain(domain);
+ if(!d){sag100('Bitte eine Domain angeben, zum Beispiel kodinitools.com.',true);$('markeDomain100').focus();return}
+ const steuer=lauf100=new AbortController();sag100('Website '+d.host+' wird abgerufen … das dauert meist wenige Sekunden.');zeig100();
+ try{
+  const a=await ruf100('abruf','POST',{domain:d.host,neu:!!neu},steuer.signal),m=M100.pruefe(a);
+  marke100=m;$('markeDomain100').value=m.domain;
+  sag100(a.ablage?'Aus der Ablage vom '+new Date(m.abruf).toLocaleString('de-CH')+'. Mit „Neu abrufen“ wird die Website noch einmal gelesen.':'Abgerufen: '+(m.logo?'Logo, ':'kein Logo, ')+m.bilder.length+(m.bilder.length===1?' Bild, ':' Bilder, ')+m.farben.length+' Farben. Abgelegt in StudioDaten/Web/'+m.domain+'.')
+ }catch(e){sag100(e instanceof M100.MarkeFehler?'Die Antwort des Servers ist ungültig. Es wurde nichts übernommen.':e.message,true)}
+ finally{lauf100=null;zeig100();await liste100()}
+}
+async function nimm100(){
+ const m=marke100;if(!m||lauf100)return;
+ const namen=[...$('markeBilder100').querySelectorAll('input:checked')].map(c=>c.value),farben=$('markeBg100').checked?M100.hintergrund(m.farben):null;
+ if(!namen.length&&!farben){sag100('Nichts angekreuzt.',true);return}
+ lauf100={abort(){}};zeig100();sag100('Wird übernommen …');
+ let neu=0,da=0,fehl=0,logoIndex=-1,gemerkt=false;const merke=()=>{if(!gemerkt){remember();gemerkt=true}};
+ try{
+  for(const name of namen){
+   const titel=m.domain+'-'+name;let i=assets.findIndex(a=>a.name===titel);
+   if(i<0){
+    try{const r=await fetch(datei100(m,name));if(!r.ok)throw Error();i=await asset(await quelle100(new File([await r.blob()],titel)),titel);neu++}catch{fehl++;continue}
+   }else da++;
+   if(m.logo&&name===m.logo.datei)logoIndex=i
+  }
+  if(logoIndex>=0&&$('markeSetz100').checked){merke();photo(logoIndex,960,540,Math.min(520,520*assets[logoIndex].ratio))}
+  if(farben){merke();S.bg.mode='grad';S.bg.one=farben.one;S.bg.two=farben.two;bg()}
+  refresh();
+  const text=[neu?neu+(neu===1?' Bild':' Bilder')+' in der Medienbibliothek':'',da?da+' schon vorhanden':'',fehl?fehl+' nicht lesbar':'',logoIndex>=0&&$('markeSetz100').checked?'Logo als Ebene gesetzt':'',farben?'Hintergrund in Markenfarben':''].filter(Boolean).join(' · ');
+  lauf100=null;
+  if(fehl&&!neu&&!da&&!farben){zeig100();sag100('Die Bilder liessen sich nicht laden.',true);return}
+  dlg100.close();note('Marke '+m.name+': '+text+'. Rückgängig mit Strg+Z.')
+ }finally{lauf100=null;zeig100()}
+}
+$('marke100btn').onclick=()=>{if(kiLauf82||vor82)return;pause52();sag100('');if(!dlg100.open)dlg100.showModal();liste100();$('markeDomain100').focus()};
+$('markeZu100').onclick=()=>dlg100.close();
+dlg100.onclose=()=>{if(lauf100)lauf100.abort()};
+$('markeHolen100').onclick=()=>hole100(false);$('markeNeu100').onclick=()=>hole100(true);
+$('markeNehmen100').onclick=()=>nimm100().catch(e=>sag100('Übernehmen fehlgeschlagen: '+e.message,true));
+$('markeStopp100').onclick=()=>{if(lauf100)lauf100.abort()};
+$('markeDomain100').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hole100(false)}e.stopPropagation()};
+$('markeAblage100').onchange=async e=>{const d=e.target.value;if(!d||lauf100)return;try{marke100=M100.pruefe(await ruf100('marke/'+d));$('markeDomain100').value=d;sag100('Aus der Ablage vom '+new Date(marke100.abruf).toLocaleString('de-CH')+'.')}catch(f){sag100(f.message,true)}zeig100()};
+$('markeWeg100').onclick=async()=>{const d=$('markeAblage100').value;if(!d||lauf100||!confirm('Ablage von '+d+' löschen? Logo und Bilder dieser Website werden aus StudioDaten/Web entfernt. Bereits übernommene Bilder bleiben in der Szene.'))return;
+ try{await ruf100('marke/'+d,'DELETE');if(marke100?.domain===d)marke100=null;sag100('Ablage von '+d+' gelöscht.')}catch(e){sag100(e.message,true)}await liste100()};
+
 $('filmZu94').onclick=()=>{if(!lauf94)dlg94.close()};
 dlg94.oncancel=e=>{if(lauf94)e.preventDefault()};
 $('filmStopp94').onclick=()=>{if(lauf94){lauf94.abbruch=true;sag94('Wird abgebrochen …')}};
