@@ -120,7 +120,30 @@ test('11.3 Einbindung: Zeichner, Bedienfeld, Version und Anleitung', () => {
   for (const id of ['dLichtNeu110', 'dLichter110', 'dLicht110', 'dLichtFarbe110', 'dWinkel110', 'dRand110', 'dReich110', 'dLichtSchatten110', 'dLichtWeg110', 'dWeich110', 'dSchStaerke110', 'dSchatten110', 'dFaenger110', 'dOhneSchatten110', 'dKeinLicht110']) assert.ok(szene.includes('id=' + id), id);
   for (const teil of ['wahlLicht110', 'griffLicht110', 'sichtNeu110', 'waehleLicht110', 'aendereLicht110', 'D110.hinzuLicht', 'D110.entferneLicht', 'D110.setzeSchatten', 'value=faenger']) assert.ok(szene.includes(teil), teil);
   assert.doesNotMatch(szene, /lichter\[0\]/); // kein Feld hängt mehr am ersten Licht
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.1');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 11\.3 · LICHT UND SCHATTEN/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Licht und Schatten \(11\.3\)/);
+});
+
+test('11.4.1 Lichtstimmung: stellt Grundhelligkeit und Spiegelung zusammen ein', () => {
+  assert.deepEqual(Object.keys(D.STIMMUNGEN), ['hell', 'licht', 'dunkel']);
+  const d = D.neu();
+  assert.equal(D.stimmung(d), 'hell'); // neue Ebenen bleiben wie bisher
+  const vorher = JSON.stringify(d);
+  const e = D.setzeStimmung(d, 'licht');
+  assert.equal(JSON.stringify(d), vorher); // Eingabe bleibt unverändert
+  assert.equal(e.umgebung.staerke, 0.3);
+  assert.equal(D.spiegelung(e), 0.4);
+  assert.equal(D.stimmung(e), 'licht');
+  assert.ok(D.pruefe(e));
+  assert.equal(D.stimmung(D.setzeSpiegelung(e, 0.5)), ''); // eigene Werte
+  assert.equal(D.stimmung(D.setzeStimmung(e, 'dunkel')), 'dunkel');
+  wirft(() => D.setzeStimmung(d, 'gibtsnicht'));
+  wirft(() => D.setzeStimmung(d, 'constructor'));
+  const alt = JSON.parse(JSON.stringify(d)); delete alt.umgebung.spiegelung; // Szene aus 11.0
+  assert.equal(D.stimmung(alt), '');
+  const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
+  for (const id of ['dStimmung110', 'dZuHell110', 'dMetallLicht110']) assert.ok(szene.includes('id=' + id), id);
+  assert.ok(szene.includes('D110.setzeStimmung'));
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.4\.1 · LICHT WIRKT SICHTBAR/);
 });

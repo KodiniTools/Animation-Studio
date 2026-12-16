@@ -2142,7 +2142,10 @@ function panel110(o){
   '<div class=pair><button id=dLichtWeg110>Licht löschen</button></div><div class=kf110 data-z=licht></div>':'<small id=dKeinLicht110>Kein Licht. Die Objekte zeigen nur die Grundhelligkeit und die Spiegelung.</small>')+
  '<div class=pair><label title="0 = harte Kante">Schatten weich (0–'+G.weich[1]+')<input type=number id=dWeich110 min=0 max='+G.weich[1]+' step=.5 value="'+sch.weich+'"></label><label title="1 = voller Schatten">Schatten Stärke (0–1)<input type=number id=dSchStaerke110 min=0 max=1 step=.05 value="'+sch.staerke+'"></label></div>'+
  (o.d.lichter.some(x=>x.schatten)?'':'<small id=dOhneSchatten110>Noch wirft kein Licht Schatten. Ein Licht wählen und «Wirft Schatten» ankreuzen.</small>')+
- '<div class=pair><label>Grundhelligkeit<input type=number id=dGrund110 min=0 max=5 step=.1 value="'+o.d.umgebung.staerke+'"></label><label title="Stärke der Spiegelungen auf Metall, Glas und Glanz · 0 = keine">Spiegelung<input type=number id=dSpiegel110 min=0 max=5 step=.1 value="'+D110.spiegelung(o.d)+'"></label></div><hr>'
+ '<label title="Stellt Grundhelligkeit und Spiegelung zusammen ein · je dunkler die Umgebung, desto stärker wirken die Lichter">Lichtstimmung<select id=dStimmung110><option value=""'+(D110.stimmung(o.d)?'':' selected')+'>Eigene Werte</option>'+Object.entries(D110.STIMMUNGEN).map(([a,v])=>'<option value='+a+(D110.stimmung(o.d)===a?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
+ (o.d.lichter.length&&D110.spiegelung(o.d)>=.8?'<small id=dZuHell110>Die Umgebung beleuchtet die Objekte hier schon fast voll, Lichter ändern das Bild deshalb kaum. Für sichtbares Licht die Stimmung «Lichter bestimmen das Bild» wählen.</small>':'')+
+ (o.d.lichter.length&&w&&w.art!=='faenger'&&!D110.material(w).aus&&D110.material(w).metall>=.8?'<small id=dMetallLicht110>Reines Metall zeigt Licht nur als Glanzpunkt und spiegelt sonst die Umgebung. Damit «'+esc(w.name)+'» die Lichtfarbe annimmt, Metall auf etwa 0,6 und Rauheit auf etwa 0,4 stellen.</small>':'')+
+ '<div class=pair><label>Grundhelligkeit<input type=number id=dGrund110 min=0 max=5 step=.1 value="'+o.d.umgebung.staerke+'"></label><label title="Stärke der Umgebung: Spiegelungen auf Metall, Glas und Glanz, dazu ein gleichmässiges Licht auf allen Objekten · 0 = keine">Spiegelung<input type=number id=dSpiegel110 min=0 max=5 step=.1 value="'+D110.spiegelung(o.d)+'"></label></div><hr>'
 }
 /** Etappe 11.2 · Felder für 3D-Text und SVG-Logo: Text, Schrift, Tiefe, Fase. */
 let schriften110=null;
@@ -2272,7 +2275,8 @@ function binde110(o,p){
  $('dLichtNeu110').onchange=e=>{const art=e.target.value;if(!art)return;let nr;if(tu110(o,d=>{const r=D110.hinzuLicht(d,art);nr=r.nr;return r.d},false)){licht110.set(o.id,nr);if(art!=='grund')lichtGriff110.set(o.id,{teil:'lage',wahl:wahlObj110(o)?.id??null});refresh110();note(D110.LICHTARTEN[art].label+' hinzugefügt'+(art==='grund'?'':' · In der Arbeitsansicht an seiner Marke verschieben'))}else e.target.value=''};
  $('dLichter110').querySelectorAll('button').forEach(b=>b.onclick=()=>{const nr=+b.dataset.l;licht110.set(o.id,nr);if(o.d.lichter[nr].lage)lichtGriff110.set(o.id,{teil:'lage',wahl:wahlObj110(o)?.id??null});else lichtGriff110.delete(o.id);refresh110()});
  if($('dLichtWeg110'))$('dLichtWeg110').onclick=()=>{if(tu110(o,d=>D110.entferneLicht(d,ln),false)){lichtGriff110.delete(o.id);refresh110()}};
- eins('dGrund110',(d,v)=>D110.setzeUmgebung(d,v),()=>o.d.umgebung.staerke);
+ eins('dGrund110',(d,v)=>D110.setzeUmgebung(d,v),()=>o.d.umgebung.staerke,props);
+ $('dStimmung110').onchange=e=>{if(e.target.value)tu110(o,d=>D110.setzeStimmung(d,e.target.value),false);props()};
  eins('dSpiegel110',(d,v)=>D110.setzeSpiegelung(d,v),()=>D110.spiegelung(o.d),props);
  kf110(o);clip110(o);
  $('dKamSicht110').disabled=!sicht110;

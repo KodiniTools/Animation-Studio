@@ -489,6 +489,21 @@
     if (k.w.lage && k.w.ziel && !k.w.lage.some((n, i) => Math.abs(n - k.w.ziel[i]) > 1e-6)) fehler(z.typ === 'kamera' ? 'Standort und Blickziel dürfen nicht zusammenfallen.' : 'Lage und Ziel dürfen nicht zusammenfallen.');
     return sicher(d);
   }
+  // 11.4.1 · Lichtstimmung: Die Umgebung (Spiegelung) und die Grundhelligkeit beleuchten die Objekte auch ohne Lichter.
+  // Sind beide hoch, ändern Lichter das Bild kaum. Die Stimmungen stellen beides in einem Schritt ein.
+  const STIMMUNGEN = {
+    hell: { label: 'Hell und gleichmässig', staerke: 1, spiegelung: 1 },
+    licht: { label: 'Lichter bestimmen das Bild', staerke: 0.3, spiegelung: 0.4 },
+    dunkel: { label: 'Dunkel, fast nur Lichter', staerke: 0.05, spiegelung: 0.15 },
+  };
+  /** Name der Stimmung, die zu den Werten passt, sonst ''. */
+  const stimmung = (d) => Object.keys(STIMMUNGEN).find((k) => STIMMUNGEN[k].staerke === d.umgebung.staerke && STIMMUNGEN[k].spiegelung === spiegelung(d)) || '';
+  function setzeStimmung(alt, name) {
+    if (!Object.prototype.hasOwnProperty.call(STIMMUNGEN, name)) fehler('Diese Lichtstimmung gibt es nicht.');
+    const d = kopie(alt);
+    d.umgebung.staerke = STIMMUNGEN[name].staerke; d.umgebung.spiegelung = STIMMUNGEN[name].spiegelung;
+    return sicher(d);
+  }
   /** Bahn der Kamera zwischen den Keyframes: 'bogen' (ohne Knick, Vorgabe) oder 'gerade'. */
   function setzeBahn(alt, art) {
     if (art !== 'bogen' && art !== 'gerade') fehler('Diese Bahn gibt es nicht.');
@@ -523,5 +538,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, STIMMUNGEN, stimmung, setzeStimmung, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });

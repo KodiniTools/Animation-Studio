@@ -153,6 +153,10 @@ Drei weitere Objektarten tragen eine Datei: `modell` (`datei`, `quelle`), `text`
 - `drei110-seite.js`: `renderer.shadowMap.enabled`, `beleuchte(w, d, werfer)` baut `DirectionalLight`, `PointLight`, `SpotLight` (Stärke × `NAH`, Abnahme 2) und `AmbientLight`. Das Schattenbild eines Richtungslichts wird auf die Kugel um alle werfenden Objekte eingestellt (`huelle`). Der Fänger ist eine Fläche mit `ShadowMaterial`; sein Rand (`w.nurSicht`) ist nur in der Arbeitsansicht sichtbar. `sichtNeu(d, wahl, modus, licht)` hängt den Griff an eine Lichtmarke (`{nr, teil: 'lage'|'ziel'}`), `sichtAn` nimmt dazu `waehleLicht` und `aendereLicht`.
 - `szene.html`: `wahlLicht110`, `griffLicht110`, `sichtNeu110`, `waehleLicht110`, `aendereLicht110`; Felder `#dLichtNeu110`, `#dLichter110`, `#dLicht110`, `#dLichtFarbe110`, `input[data-d=l_lage|l_ziel]`, `#dWinkel110`, `#dRand110`, `#dReich110`, `#dLichtSchatten110`, `#dLichtWeg110`, `#dWeich110`, `#dSchStaerke110`, `#dSchatten110`.
 
+### Lichtstimmung (11.4.1)
+
+Die Umgebung (`umgebung.staerke`, `umgebung.spiegelung`) beleuchtet auch matte Flächen. Bei Spiegelung 1 fallen Lichter kaum auf, reines Metall zeigt sie nur als Glanzpunkt. `Drei110.STIMMUNGEN` (hell, licht, dunkel), `stimmung(d)` und `setzeStimmung(d, name)` stellen beide Werte zusammen ein. Im Bedienfeld: `#dStimmung110`, Hinweise `#dZuHell110` und `#dMetallLicht110`. Das Datenformat ist unverändert.
+
 ### Keyframes und Kamerafahrten (11.4)
 
 Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle zwischen Beginn (0) und Ende (1) der Ebene (wie `o.keys` der 2D-Ebenen), `e` = Kurve bis zum nächsten Keyframe (`Drei110.KURVEN`: `soft`, `linear`, `ein`, `aus`, `hold`), `w` = Werte (`Drei110.KEYFELDER`; je Feld zählen nur Keyframes, die es tragen). Ein Ziel heisst `{typ:'objekt', id}`, `{typ:'licht', nr}` oder `{typ:'kamera'}`.

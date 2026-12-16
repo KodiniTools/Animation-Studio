@@ -1,3 +1,64 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.4.1 · LICHT WIRKT SICHTBAR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.1“.
+Geändert sind drei110.js, szene.html, studio.html (nur Versionsanzeige)
+und die Tests. Enthält 11.0 bis 11.4 vollständig.
+
+Was war das Problem
+Ein 3D-Text reagierte kaum auf Lichtfarbe und Lichtstärke. Der Text
+selbst war in Ordnung. Zwei Dinge haben das Licht überdeckt:
+1. Die Umgebung. Mit Spiegelung 1 beleuchtet die Umgebung alle Objekte
+   schon fast voll. Ein Licht kommt nur noch obendrauf und fällt kaum
+   auf.
+2. Reines Metall. Gold und Chrom (Metall 1) nehmen keine Lichtfarbe an.
+   Sie spiegeln die Umgebung und zeigen ein Licht nur als Glanzpunkt.
+
+Was ist neu
+Im Abschnitt der 3D-Ebene steht über Grundhelligkeit und Spiegelung die
+Auswahl „Lichtstimmung“:
+- Hell und gleichmässig: Grundhelligkeit 1, Spiegelung 1 (wie bisher)
+- Lichter bestimmen das Bild: Grundhelligkeit 0,3, Spiegelung 0,4
+- Dunkel, fast nur Lichter: Grundhelligkeit 0,05, Spiegelung 0,15
+- Eigene Werte: erscheint, sobald die beiden Felder von Hand geändert
+  wurden
+Die Auswahl stellt nur diese beiden Felder ein und ist ein
+Rückgängig-Schritt. Bestehende Szenen und neue 3D-Ebenen bleiben
+unverändert, bis eine Stimmung gewählt wird.
+
+Zwei Hinweise erscheinen von selbst:
+- Wenn Lichter da sind und die Spiegelung 0,8 oder mehr beträgt: Die
+  Umgebung beleuchtet schon fast voll.
+- Wenn das gewählte Objekt fast reines Metall ist (Metall ab 0,8):
+  Metall zeigt Licht nur als Glanzpunkt.
+
+So nimmt ein goldener Text die Lichtfarbe an
+1. 3D-Ebene wählen, Lichtstimmung „Lichter bestimmen das Bild“.
+2. Text wählen, Metall auf etwa 0,6 und Rauheit auf etwa 0,4 stellen.
+3. Licht wählen, Farbe und Stärke ändern. Der Text ändert sich jetzt
+   deutlich.
+Soll das Gold voll spiegeln, Metall bei 1 lassen. Dann zeigt sich das
+Licht als Glanzpunkt, am besten mit Rauheit um 0,3 bis 0,5.
+
+Grenzen
+- Die Stimmung gilt für die ganze 3D-Ebene, nicht je Objekt.
+- Die Stimmung ist nicht animierbar.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: Stimmung wählen,
+Rückgängig, Hinweise, Wirkung eines roten Lichts auf einen 3D-Text,
+dazu die Prüfläufe der Etappen 11.0 bis 11.4.
+
+----------------------------------------------------------------------
+
 KODINI ANIMATION STUDIO · ETAPPE 11.4 · KEYFRAMES UND KAMERAFAHRTEN IN 3D
 
 Update unter Windows
