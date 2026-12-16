@@ -1,7 +1,8 @@
 /*
  * Kodini Animation Studio · Etappe 7.1 · Zeichenfunktionen des Audio-Visualizers
  *
- * bild(c, t, K) zeichnet ein vollständiges Bild 1920 × 1080 zur Zeit t
+ * bild(c, t, K) zeichnet ein vollständiges Bild zur Zeit t (Format aus K.S.format,
+ * Etappe 7.3: 1920 × 1080, 1080 × 1920 oder 1080 × 1080; K.q = 2 rechnet in 4K)
  * (Sekunden ab Beginn des Ausschnitts). Es gibt keinen Zustand zwischen den
  * Bildern: gleiche Zeit und gleiche Einstellungen ergeben dasselbe Bild.
  * Darauf beruhen Vorschau, Scrubben und MP4-Export.
@@ -26,7 +27,18 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const W = 1920, H = 1080, TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
+  /** Etappe 7.3 · Formate. Die kurze Seite misst immer 1080, deshalb gelten alle festen Masse der Arten weiter. */
+  const FORMATE = Object.freeze([
+    Object.freeze({ id: 'quer', name: 'Querformat 16:9', w: 1920, h: 1080 }),
+    Object.freeze({ id: 'hoch', name: 'Hochformat 9:16', w: 1080, h: 1920 }),
+    Object.freeze({ id: 'quadrat', name: 'Quadrat 1:1', w: 1080, h: 1080 }),
+  ]);
+  const format = (id) => FORMATE.find((f) => f.id === id) || FORMATE[0];
+  // Masse des Bildes, das gerade gezeichnet wird. bild() setzt sie zu Beginn jedes Bildes;
+  // zwischen zwei Bildern trägt das Modul keinen Zustand. Q ist der Massstab der Zeichenfläche
+  // (1 = Full HD, 2 = 4K). Schatten rechnet der Browser in Pixeln der Fläche, deshalb × Q.
+  let W = 1920, H = 1080, Q = 1;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   const ARTEN = Object.freeze([
@@ -108,18 +120,18 @@
     return [pos.endsWith('links') ? rand + w / 2 : W - rand - w / 2, pos.startsWith('oben') ? rand + h / 2 : H - rand - h / 2];
   }
 
-  /** Logo: ganzes Bild im Seitenverhältnis, grösste Seite = Anteil der Bildhöhe. */
+  /** Logo: ganzes Bild im Seitenverhältnis, grösste Seite = Anteil der kurzen Bildseite. */
   function logo(c, bild, pos, groesse, skala) {
-    const m = (H * groesse) / 100, f = m / Math.max(bild.width, bild.height), w = bild.width * f, h = bild.height * f;
+    const m = (Math.min(W, H) * groesse) / 100, f = m / Math.max(bild.width, bild.height), w = bild.width * f, h = bild.height * f;
     const [x, y] = ecke(pos, w, h);
     c.drawImage(bild, x - (w * skala) / 2, y - (h * skala) / 2, w * skala, h * skala);
   }
 
   /** Cover: Quadrat mit runden Ecken und Schatten. */
   function cover(c, bild, pos, groesse, skala) {
-    const s = (H * groesse) / 100, [x, y] = ecke(pos, s, s), k = s * skala;
+    const s = (Math.min(W, H) * groesse) / 100, [x, y] = ecke(pos, s, s), k = s * skala;
     c.save();
-    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40; c.shadowOffsetY = 14;
+    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = Q * 40; c.shadowOffsetY = Q * 14;
     c.beginPath(); c.roundRect(x - k / 2, y - k / 2, k, k, k * 0.045); c.fillStyle = '#000'; c.fill();
     c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
     c.clip(); fuellend(c, bild, x - k / 2, y - k / 2, k, k);
@@ -139,11 +151,11 @@
     if (!titel && !interpret) return;
     const alpha = S.textAb > 0 ? clamp((t - S.textAb) / 0.6, 0, 1) : 1;
     if (alpha <= 0) return;
-    const f = S.textSize / 100, rand = 110, breite = W - 2 * rand, mitte = S.textPos !== 'unten-links';
+    const f = S.textSize / 100, rand = W < 1920 ? 70 : 110, breite = W - 2 * rand, mitte = S.textPos !== 'unten-links';
     const x = mitte ? W / 2 : rand, oben = S.textPos === 'oben-mitte';
     c.save();
     c.globalAlpha = alpha; c.textAlign = mitte ? 'center' : 'left'; c.textBaseline = 'alphabetic';
-    c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 14; c.shadowOffsetY = 2; c.fillStyle = S.textFarbe;
+    c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = Q * 14; c.shadowOffsetY = Q * 2; c.fillStyle = S.textFarbe;
     const zeile = (inhalt, px, gewicht, y, deck) => {
       let p = px;
       c.font = gewicht + ' ' + p + 'px Supreme, Arial, sans-serif';
@@ -218,7 +230,7 @@
 
   /** Spectrum Bars (Etappe 7.0, unverändertes Bild bei abgeschalteten Regeln). */
   function balken(c, K, D) {
-    const S = K.S, basis = 770, maxH = 560, N = K.A.SPEKTRUM_N, k = D.k;
+    const S = K.S, basis = H / 2 + 230, maxH = 560, N = K.A.SPEKTRUM_N, k = D.k;
     const schein = clamp(0.1 + 0.5 * D.b[1] * k + 0.4 * D.puls, 0, 1);
     let g = c.createRadialGradient(W / 2, basis, 40, W / 2, basis, 900 * (1 + 0.12 * D.puls));
     g.addColorStop(0, css(D.c1, 0.5 * schein)); g.addColorStop(1, css(D.c1, 0));
@@ -232,7 +244,7 @@
     c.beginPath();
     for (let i = 0; i < n; i++) { const h = hoehe(i); c.roundRect(x0 + i * schritt + (schritt - bw) / 2, basis - h, bw, h, [r, r, 0, 0]); }
     g = c.createLinearGradient(0, basis, 0, basis - maxH); g.addColorStop(0, css(D.c1)); g.addColorStop(1, css(D.c2));
-    c.shadowColor = css(D.c1); c.shadowBlur = 14 + 26 * D.b[6] * k + 34 * D.puls + 30 * D.leucht; c.fillStyle = g; c.fill(); c.shadowBlur = 0;
+    c.shadowColor = css(D.c1); c.shadowBlur = Q * (14 + 26 * D.b[6] * k + 34 * D.puls + 30 * D.leucht); c.fillStyle = g; c.fill(); c.shadowBlur = 0;
     if (S.mirror) {
       c.beginPath();
       for (let i = 0; i < n; i++) { const h = hoehe(i) * 0.34; c.roundRect(x0 + i * schritt + (schritt - bw) / 2, basis + 10, bw, h, [0, 0, r, r]); }
@@ -264,7 +276,7 @@
     c.save();
     c.lineCap = 'round'; c.lineWidth = Math.max(2, ((TAU * (r0 + 18)) / n) * 0.55);
     g = c.createRadialGradient(x, y, r0 + 10, x, y, r0 + 330); g.addColorStop(0, css(D.c1)); g.addColorStop(1, css(D.c2));
-    c.strokeStyle = g; c.shadowColor = css(D.c1); c.shadowBlur = 12 + 22 * D.b[6] * k + 28 * D.puls + 30 * D.leucht;
+    c.strokeStyle = g; c.shadowColor = css(D.c1); c.shadowBlur = Q * (12 + 22 * D.b[6] * k + 28 * D.puls + 30 * D.leucht);
     c.beginPath();
     for (let i = 0; i < n; i++) {
       // gespiegelt: tiefe Frequenzen unten, hohe oben, links wie rechts
@@ -317,7 +329,7 @@
     c.strokeStyle = verlauf;
     linie(D.T - 0.06, 0.22, 3, false);
     linie(D.T - 0.03, 0.4, 3, false);
-    c.shadowColor = css(D.c1); c.shadowBlur = 16 + 24 * D.b[6] * k + 26 * D.puls + 30 * D.leucht;
+    c.shadowColor = css(D.c1); c.shadowBlur = Q * (16 + 24 * D.b[6] * k + 26 * D.puls + 30 * D.leucht);
     linie(D.T, 1, 5, true);
     c.restore();
   }
@@ -330,7 +342,7 @@
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // kurzer Spektrumkranz aussen
     c.save();
-    c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = css(D.c2, 0.85); c.shadowColor = css(D.c1); c.shadowBlur = 10 + 26 * D.leucht + 20 * D.puls;
+    c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = css(D.c2, 0.85); c.shadowColor = css(D.c1); c.shadowBlur = Q * (10 + 26 * D.leucht + 20 * D.puls);
     c.beginPath();
     for (let i = 0; i < 96; i++) {
       const h = i < 48 ? i : 95 - i, v = D.sp[Math.min(N - 1, Math.round((h / 47) * (N - 1)))];
@@ -418,7 +430,7 @@
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (let lage = 0; lage < 3; lage++) {
-      const spalten = 54 - lage * 12, b = W / spalten, tempo = 1.5 + lage * 0.5;
+      const spalten = Math.round(((54 - lage * 12) * W) / 1920), b = W / spalten, tempo = 1.5 + lage * 0.5;
       const farbe = lage === 2 ? mische(D.c2, [255, 255, 255], 0.35) : lage === 1 ? D.c2 : D.c1;
       for (let i = -1; i <= spalten; i++) {
         const mitte = (i + 0.5) * b, v = D.sp[clamp(Math.round((Math.abs(mitte - W / 2) / (W / 2)) * (N - 1) * 0.7), 0, N - 1)];
@@ -459,7 +471,7 @@
       return band;
     };
     // Leuchten für alle Vielecke in einem Zug, die farbigen Linien danach ohne Schatten
-    c.shadowColor = css(D.c1); c.shadowBlur = 12 + 20 * D.b[6] * k + 26 * D.puls + 30 * D.leucht;
+    c.shadowColor = css(D.c1); c.shadowBlur = Q * (12 + 20 * D.b[6] * k + 26 * D.puls + 30 * D.leucht);
     c.strokeStyle = css(D.c1, 0.5); c.lineWidth = 5;
     c.beginPath(); ecken.forEach(vieleck); c.stroke();
     c.shadowBlur = 0; c.shadowColor = 'transparent';
@@ -469,7 +481,7 @@
       c.strokeStyle = css(mische(D.c1, D.c2, i / (ecken.length - 1)), 0.55 + 0.45 * clamp(band, 0, 1)); c.lineWidth = 3 + 7 * clamp(band, 0, 1);
       c.stroke();
     });
-    c.shadowColor = css(D.c1); c.shadowBlur = 10;
+    c.shadowColor = css(D.c1); c.shadowBlur = Q * 10;
     // Punkte auf einer äusseren Bahn, Grösse aus dem Spektrum
     const bahn = 500 * (1 + 0.06 * mitten);
     for (let j = 0; j < 24; j++) {
@@ -488,7 +500,7 @@
 
   /**
    * Zeichnet das vollständige Bild zur Zeit t.
-   * @param {CanvasRenderingContext2D} c Zeichenfläche 1920 × 1080
+   * @param {CanvasRenderingContext2D} c Zeichenfläche in der Grösse des Formats mal K.q
    * @param {number} t Sekunden ab Beginn des Ausschnitts
    * @param {object} K siehe Dateikopf
    */
@@ -505,7 +517,9 @@
     const mitte = MIT_MITTE.includes(art) ? (bilder.cover ? 'cover' : bilder.logo ? 'logo' : null) : null;
     const skala = 1 + 0.12 * Math.min(1.5, vPuls);
 
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    const fm = format(S.format);
+    W = fm.w; H = fm.h; Q = K.q === 2 ? 2 : 1;
+    c.setTransform(Q, 0, 0, Q, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.shadowOffsetX = 0; c.shadowOffsetY = 0;
     let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, S.bg1); g.addColorStop(1, S.bg2);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -525,7 +539,7 @@
       if (S.bgDim > 0) { c.fillStyle = 'rgba(0,0,0,' + S.bgDim / 100 + ')'; c.fillRect(-60, -60, W + 120, H + 120); }
     } else if (vHintergrund > 0.004) {
       // ohne Bild: ein weiches Licht wandert im Hintergrund
-      const x = W / 2 + R.wackeln(T * 0.11, 3) * 520, y = H * 0.38 + R.wackeln(T * 0.09, 4) * 180;
+      const x = W / 2 + R.wackeln(T * 0.11, 3) * 520 * (W / 1920), y = H * 0.38 + R.wackeln(T * 0.09, 4) * 180;
       g = c.createRadialGradient(x, y, 0, x, y, 760);
       g.addColorStop(0, css(c1, 0.16 * Math.min(1.5, vHintergrund))); g.addColorStop(1, css(c1, 0));
       c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -541,7 +555,7 @@
     };
     // Etappe 7.2 · GPU-Art: Bild von der Grafikkarte holen. Ist sie nicht verfügbar,
     // zeigt die Seite Spectrum Bars und merkt sich das in K.gpuFehlt.
-    const ebene = gpuArt && K.gpu && K.G ? K.gpu.zeichne(S.art, K.G.eingaben(K, D, K.gpuSpeicher), !!K.halb) : null;
+    const ebene = gpuArt && K.gpu && K.G ? K.gpu.zeichne(S.art, K.G.eingaben(K, D, K.gpuSpeicher), !!K.halb, W * Q, H * Q) : null;
     if (ebene) c.drawImage(ebene, 0, 0, W, H);
     else {
       if (gpuArt) K.gpuFehlt = true;
@@ -568,5 +582,5 @@
     }
   }
 
-  return { W, H, ARTEN, VORLAGEN, BILD_POSITIONEN, TEXT_POSITIONEN, KAMERAS, MIT_MITTE, palette, bild };
+  return { W: 1920, H: 1080, FORMATE, format, ARTEN, VORLAGEN, BILD_POSITIONEN, TEXT_POSITIONEN, KAMERAS, MIT_MITTE, palette, bild };
 });

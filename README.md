@@ -2,7 +2,7 @@
 
 Lokales Studio für Videoschnitt mit Ton, eigene Szenen mit Keyframes und Animationen aus Vorlagen. Läuft auf dem eigenen PC unter `http://127.0.0.1:17480` und ist von aussen nicht erreichbar.
 
-Stand: **Etappe 7.2** (Audio Visualizer mit Grafikkarte: sieben klassische Visualisierungen und sieben WebGL2-Arten, Hintergrundbild, Logo, Cover, Text, Farbvorlagen, Funken, Lichtreflexe, Kamera und acht Reaktionsregeln; MP4 1920 × 1080 mit Ton).
+Stand: **Etappe 9.1** (KI-Regisseur im Szeneneditor: einklappbares Bedienfeld mit den Stufen Assistent und Co-Regisseur, Ideen, Storyboard, Text-, Kamera- und Übergangsassistent für das Drehbuch. Drehbuch im Szeneneditor: Abschnitte mit Zeit, Text, Kamera und Übergang als lokale Funktion ohne Internet. KI-Assistent im Szeneneditor, seit 9.1 im Bedienfeld „KI-Regisseur“: Gespräch, Vorschlag, Vorschau, Übernehmen und Verwerfen, seit 8.3 auch ganze Szenen aus einer Beschreibung. Musikspur im Szeneneditor: Musik laden, Wellenform in der Zeitleiste, Vorschau mit Ton, MP4 mit Musik, Takterkennung, Marker und Einrasten am Rhythmus. Dazu der Audio Visualizer aus 7.0 bis 7.3 mit 14 Arten, Formaten und 4K).
 
 ## Voraussetzungen
 
@@ -38,6 +38,15 @@ C:\AnimationStudio\
 │  ├─ arten71.js        Zeichenfunktionen der Visualisierungen (7.1)
 │  ├─ gpu72.js          WebGL2-Fläche und Eingaben je Bild (7.2)
 │  ├─ shader72.js       Shader der sieben GPU-Arten (7.2)
+│  ├─ film94.js         Regeln für Filme aus mehreren Szenen (9.4)
+│  ├─ film94.cjs        Filmdateien und Verbinden mit FFmpeg (9.4)
+│  ├─ marke100.js       Regeln: Website auslesen, Farben, Schriften (10.0)
+│  ├─ web100.cjs        Website abrufen, Ablage in StudioDaten/Web (10.0)
+│  ├─ drei110.js        Regeln der 3D-Ebene (11.0 bis 11.2)
+│  ├─ drei110-seite.js  Zeichner der 3D-Ebene mit Three.js (11.0)
+│  ├─ schrift110.js     TrueType-Leser für 3D-Text (11.2)
+│  ├─ modell110.cjs     Ablage für Modelle, SVG-Logos und Schriften (11.2)
+│  ├─ drei110.cjs       Three.js aus der Remotion-Installation ausliefern (11.0)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -82,9 +91,293 @@ fetch('/ki/text', {
 
 Grenzen: Text bis 20 000 Zeichen, Vorgabe (`system`) bis 8 000 Zeichen, Antwort bis 4 096 Tokens, eine Anfrage gleichzeitig, Wartezeit 60 Sekunden. Jede Anfrage verbraucht Guthaben im Claude-Konto.
 
-Etappe 6.0 enthält nur das Grundgerüst. Die Oberfläche bietet noch keine KI-Schaltflächen.
+`/ki/text` wird seit 8.2 vom Knopf „Verbindung testen“ benutzt und bleibt unverändert.
 
-## Audio Visualizer (7.0 bis 7.2)
+## KI-Assistent im Szeneneditor (8.2 und 8.3)
+
+Claude schreibt nie direkt in die Szene. Es bekommt eine knappe Beschreibung der Szene und liefert über die strukturierte Ausgabe der API eine Änderungsliste. Das Studio prüft jeden Eintrag mit den vorhandenen Regeln, wendet die Liste auf eine Kopie an, zeigt sie als Vorschau und übernimmt sie erst auf „Übernehmen“ als einen Rückgängig-Schritt.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `ki82.js` | Gemeinsame Regeln ohne Browser: Szene beschreiben (`beschreibe`), Vorgabetext und Schema (`systemText`, `SCHEMA`), Anfrage prüfen, Antwort lesen (`leseAntwort`), Änderungsliste prüfen und auf eine Kopie anwenden (`wendeAn`), Kostenschätzung. Läuft in Node und in der Seite (`window.KI82`). |
+| `ki.cjs` | Neue Routen `POST /ki/szene` und `/ki/verlauf/<Szenen-ID>`. Die Anmeldung an der API ist unverändert. |
+| `szene.html` | Reiter „KI-Assistent“, Vorschlag, Vorschau mit Bearbeitungssperre, Übernehmen und Verwerfen. |
+| `effekte6.js` | Gibt zusätzlich `feldGueltig` und `FX_FELDER` heraus, damit der Assistent dieselben Grenzen verwendet wie der Editor. |
+
+| Route | Inhalt | Antwort |
+| --- | --- | --- |
+| `POST /ki/szene` | `{ art, anweisung, szene, verlauf, ebene, bild?, modus? }` mit `art` = `frei`, `analyse`, `ebene`, `animation` oder `erstellen` (8.3, `modus` = `ergaenzen` oder `ersetzen`) | `{ text, aenderungen, modell, stopp, tokens: { ein, aus } }` oder `{ error }` |
+| `GET /ki/verlauf/<ID>` | – | `{ eintraege }` |
+| `PUT /ki/verlauf/<ID>` | `{ eintraege }` | `{ gespeichert }` |
+| `DELETE /ki/verlauf/<ID>` | – | `{ eintraege: [] }` |
+
+Eine Änderung hat die Form `{ art, ebene, felder: [{ name, wert }], schluessel: [{ t, x, y, s, r, a, e }], vorlage }`. `art` ist `aendern` (Lage, Drehung, Deckkraft, Beginn, Ende, Text, Grösse, Farbe, Breite), `effekt` (Felder aus `effekte6.js`), `schluessel` (ersetzt die Keyframes, Zeiten in Sekunden) oder `vorlage`. Schlägt ein Eintrag fehl, gilt der ganze Vorschlag als abgelehnt.
+
+Grenzen für `/ki/szene`: Anweisung bis 4 000 Zeichen, die letzten 12 Einträge des Verlaufs, Antwort bis 8 000 Tokens, Wartezeit 2 Minuten, Anfrage bis 1 MB (mit Vorschaubild). Bei `stopp` = `max_tokens` oder `refusal` bleibt die Änderungsliste leer. Bricht die Oberfläche ab, endet auch die Anfrage an die API. Der Gesprächsverlauf liegt als `StudioDaten/KI/<Szenen-ID>.json`.
+
+Seit 8.3 kommen sieben Arten dazu: `text_neu`, `bild_neu`, `partikel_neu` (legen eine Ebene an, `ebene` ist eine neue freie Nummer, auf die sich spätere Einträge derselben Liste beziehen), `entfernen`, `reihenfolge`, `szene` (Dauer und Hintergrund, `ebene` = 0) und `kamera` (Kamerapunkte in `schluessel`, `s` = Zoom, `ebene` = 0). Bilder werden über ihren Dateinamen gewählt und müssen im Editor geladen sein. Claude erzeugt keine Bilder. Die Aufgabe `erstellen` bekommt eine Antwort bis 16 000 Tokens und 3 Minuten Wartezeit. Bei `modus` = `ersetzen` rechnet das Studio auf einer geleerten Kopie (`KI82.leere`: keine Ebenen, keine Kamerafahrt, Format und Musik bleiben). Höchstens 80 Änderungen je Vorschlag und 200 Ebenen je Szene.
+
+## 3D-Ebene im Szeneneditor (11.0)
+
+Der Szeneneditor kennt die Ebenenart «3D-Ebene»: Grundkörper (Würfel, Kugel, Zylinder, Kegel, Ring, Fläche), ein Richtungslicht und eine Filmkamera, gezeichnet mit Three.js und wie jede Ebene mit 2D-Ebenen gemischt. Die Funktion ist lokal und braucht weder Internet noch KI.
+
+- `drei110.js`: Regeln für Node und Seite (prüfen, Grenzen, Änderungen als geprüfte Kopien). Kennt Three.js nicht und wird mit `npm test` geprüft.
+- `drei110-seite.js`: Zeichner (ES-Modul). Baut aus den Daten die Three.js-Szene, zeichnet das Filmbild und die Arbeitsansicht mit Griffen. Wird erst geladen, wenn eine 3D-Ebene vorhanden ist.
+- `drei110.cjs`: liefert Three.js aus `../Remotion/node_modules/three` aus, nur eine feste Liste von Dateien. `GET /drei110/stand` meldet Version und Verfügbarkeit, `GET /drei110/three/<Datei>` die Dateien. Mindestversion 0.160.0. Der Ordner lässt sich über die Umgebungsvariable `KODINI_THREE` wählen.
+- Die Daten liegen in der Ebene unter `d` (Objekte, Lichter, Kamera, Umgebung). `szene.html` bindet Three.js über eine Import Map ein.
+- Grenzen: 2 3D-Ebenen je Szene, 60 Objekte je Ebene.
+
+### Materialien (11.1)
+
+Jedes Objekt trägt unter `material` neben `farbe` wahlweise `metall`, `rauheit`, `durchlass`, `brechung`, `leuchten`, `leuchtfarbe`, `deckkraft` und `vorgabe`. Fehlende Felder gelten als Vorgabewert (`Drei110.MATERIAL`), Szenen aus 11.0 bleiben gültig und sehen gleich aus.
+
+- `Drei110.VORGABEN`: Gold, Chrom, Metall gebürstet, Glas, Kunststoff matt und glänzend, Leuchtend. `vorgabe(d, id, name)` setzt die Werte, `setzeMaterial(d, id, feld, wert)` einen einzelnen Wert (löst die Vorgabe), `material(objekt)` liefert alle Werte ausgefüllt.
+- `umgebung.spiegelung` (0–5) schaltet die Umgebung für Spiegelungen zu (`RoomEnvironment` aus Three.js, als weitere freigegebene Datei). Fehlt das Feld, gilt 0.
+- Der Zeichner verwendet `MeshPhysicalMaterial`. Glas bricht nur Objekte derselben 3D-Ebene.
+
+### Modelle, 3D-Text und SVG-Logos (11.2)
+
+Drei weitere Objektarten tragen eine Datei: `modell` (`datei`, `quelle`), `text` (`text`, `schrift`, `quelle`, `tiefe`, `fase`) und `svg` (`datei`, `quelle`, `tiefe`, `fase`). `Drei110.hinzuDatei(d, art, {datei, quelle, text})` legt sie an, `dateien(d)` nennt alle gebrauchten Dateien, `wieDatei(d, id)` setzt `material.aus = 'datei'` (Modell behält sein Material, Logo seine Farben).
+
+- `modell110.cjs`: Ablage nach Inhalt in `StudioDaten/Modelle` (`.glb`, `.gltf`, `.svg`) und `StudioDaten/Schriften` (`.ttf`). `POST /modell110/import` (Kopf `x-name`, nur vom Studio selbst), `GET /modell110/datei/<datei>`, `GET /modell110/schriften`, `POST /modell110/schrift` (`{id}`, übernimmt eine Schrift des Rechners), `GET /modell110/umriss/<schrift>?text=…`. Grenzen: Modell 100 MB, SVG 2 MB, Schrift 30 MB.
+- Ein Modell darf nur eingebettete Daten enthalten. `pruefeGltf` weist Verweise auf Dateien und Adressen ab, ebenso unbekannte `extensionsRequired` und KTX2. Im Zeichner lässt ein `LoadingManager` nur `data:` und `blob:` zu. SVG läuft durch `Marke100.svgSauber`.
+- `schrift110.js`: eigener TrueType-Leser (head, hhea, maxp, hmtx, cmap 4 und 12, loca, glyf mit zusammengesetzten Glyphen, name). `umriss(schrift, text)` liefert Konturen als `M`/`L`/`Q` mit Schrifthöhe 1. Er läuft im Server, die Seite lädt ihn nicht. Die Schriftordner des Rechners lassen sich mit `KODINI_SCHRIFTEN` ersetzen.
+- `drei110-seite.js` lädt `GLTFLoader`, `DRACOLoader`, `SVGLoader`, `SkeletonUtils` und den Meshopt-Dekoder erst bei Bedarf. Formen liegen einmal im Vorrat, Objekte teilen sie. `zustand(d)` meldet, was lädt oder fehlt, `bereit(id, d)` wartet vor dem Export.
+
+### Licht und Schatten (11.3)
+
+`lichter[]` trägt vier Arten (`Drei110.LICHTARTEN`): `richtung` (`lage`, `ziel`, `schatten`), `punkt` (`lage`, `reichweite`, `schatten`), `spot` (`lage`, `ziel`, `winkel`, `rand`, `reichweite`, `schatten`) und `grund` (nur `farbe`, `staerke`). Alle Felder ausser `art`, `farbe`, `staerke` und `lage` sind optional; `Drei110.licht(l)` ergänzt die Vorgaben, deshalb bleiben Lichter aus 11.0 gültig und sehen gleich aus. `hinzuLicht(d, art)` → `{d, nr}`, `entferneLicht(d, nr)`, `setzeLicht(d, nr, feld, wert)`. Lage und Ziel dürfen nicht zusammenfallen. Höchstens `GRENZEN.schattenlichter` (2) Lichter tragen `schatten: true`; `pruefe` weist mehr ab.
+
+- Ebene: optionales `schatten: {weich 0–10, staerke 0–1}` (`Drei110.schatten(d)`, `setzeSchatten`). Objekt: optionales `schatten` (`wirft`, `faengt`, `aus`; fehlt = beides, `Drei110.SCHATTEN`).
+- Objektart `faenger` (Schattenfänger, `ARTEN.faenger.fest`): nicht in `GRUNDFORMEN`, Material nur `farbe` und `deckkraft`, kein Formwechsel, kein Feld `schatten`.
+- `drei110-seite.js`: `renderer.shadowMap.enabled`, `beleuchte(w, d, werfer)` baut `DirectionalLight`, `PointLight`, `SpotLight` (Stärke × `NAH`, Abnahme 2) und `AmbientLight`. Das Schattenbild eines Richtungslichts wird auf die Kugel um alle werfenden Objekte eingestellt (`huelle`). Der Fänger ist eine Fläche mit `ShadowMaterial`; sein Rand (`w.nurSicht`) ist nur in der Arbeitsansicht sichtbar. `sichtNeu(d, wahl, modus, licht)` hängt den Griff an eine Lichtmarke (`{nr, teil: 'lage'|'ziel'}`), `sichtAn` nimmt dazu `waehleLicht` und `aendereLicht`.
+- `szene.html`: `wahlLicht110`, `griffLicht110`, `sichtNeu110`, `waehleLicht110`, `aendereLicht110`; Felder `#dLichtNeu110`, `#dLichter110`, `#dLicht110`, `#dLichtFarbe110`, `input[data-d=l_lage|l_ziel]`, `#dWinkel110`, `#dRand110`, `#dReich110`, `#dLichtSchatten110`, `#dLichtWeg110`, `#dWeich110`, `#dSchStaerke110`, `#dSchatten110`.
+
+### Was der KI-Regisseur sieht (11.4.4)
+
+`Ki82.beschreibe` gibt je 3D-Ebene `inhalt` mit (bis 30 Objekte: Art, Name, Text, Farbe, Material, bewegt, Buchstaben), je Bild `aufBuehne` (Bildebene oder Hintergrundbild) und bei einer Szene ohne Ebenen `leer: true`. `bestand` nimmt 3D-Texte in `texte` auf. `systemText` und `systemRegie` nennen die Szene der Nachricht als massgeblich vor dem Gespräch. Anzeige im Bedienfeld: `#kiBlick1144`.
+
+### Buchstaben-Animation für 3D-Text (11.4.2)
+
+Optionales Feld `buchstaben` am 3D-Text: `{ effekt, folge, beginn, versatz, dauer, hoehe, tempo }`, dünn besetzt (Vorgaben in `Drei110.BUCHSTABEN_VORGABE`). `buchstabenBei(o, t, anzahl)` liefert je Zeichen `{a, dx, dy, dz, s, rx, ry, rz}` in Schrifthöhen und Bogenmass, `buchstabenDauer(o)`, `setzeBuchstaben(d, id, feld, wert)`. `Schrift110.umriss` meldet zusätzlich `zeichen` (`[Nummer, erster Pfad, Zahl der Pfade]`) und `anzahl`. Der Zeichner baut bei aktivem Effekt ein Netz je Buchstabe (Vorrat-Schlüssel `b|…`), sonst wie bisher eines. `zeichne(id, d, zeit, ruhe)`: `ruhe` zeigt den fertigen Text, solange der Editor still steht. Seit 11.4.3 auch das Verschwinden: Felder `ab` (`Drei110.ABGAENGE`), `abFolge`, `abVersatz`, `abDauer`; `buchstabenBei(o, t, anzahl, laenge)` braucht dafür die Dauer der Ebene, das Verschwinden endet mit ihr (`abgangDauer(o)`). Bedienfelder: `buchst110(w, titel)` und `bindeBuchst110(wurzel, o)` in `szene.html`, in den Eigenschaften des Textes und im Reiter Animation (`#fxBuch110`).
+
+### Lichtstimmung (11.4.1)
+
+Die Umgebung (`umgebung.staerke`, `umgebung.spiegelung`) beleuchtet auch matte Flächen. Bei Spiegelung 1 fallen Lichter kaum auf, reines Metall zeigt sie nur als Glanzpunkt. `Drei110.STIMMUNGEN` (hell, licht, dunkel), `stimmung(d)` und `setzeStimmung(d, name)` stellen beide Werte zusammen ein. Im Bedienfeld: `#dStimmung110`, Hinweise `#dZuHell110` und `#dMetallLicht110`. Das Datenformat ist unverändert.
+
+### Keyframes und Kamerafahrten (11.4)
+
+Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle zwischen Beginn (0) und Ende (1) der Ebene (wie `o.keys` der 2D-Ebenen), `e` = Kurve bis zum nächsten Keyframe (`Drei110.KURVEN`: `soft`, `linear`, `ein`, `aus`, `hold`), `w` = Werte (`Drei110.KEYFELDER`; je Feld zählen nur Keyframes, die es tragen). Ein Ziel heisst `{typ:'objekt', id}`, `{typ:'licht', nr}` oder `{typ:'kamera'}`.
+
+- `stand(d, u)` liefert die Ebene für einen Augenblick als Daten ohne Keyframes (ohne Keyframes dasselbe Objekt). Zeichner, Bedienfeld und Arbeitsansicht arbeiten nur mit diesem Stand.
+- `keySetzen`, `keyEntfernen` (der letzte hinterlässt seine Werte als Grundwerte), `keysLoeschen(d, z, u)`, `keyKurve`, `keyZeit`, `setzeBei(d, z, u, feld, wert)` (schreibt in den Keyframe an der Stelle, legt ihn bei Bedarf an; ohne Keyframes oder bei festen Feldern wie bisher `setze`/`setzeMaterial`/`setzeLicht`/`setzeKamera`), `keys`, `keyBei`, `zeiten(d)`, `animiert(d)`, `pfad(d, z, n)`. Grenze `GRENZEN.keys` (40).
+- Kamera: `bahn` (`'gerade'`, fehlt = Bogen, Catmull-Rom durch die Punkte), `setzeBahn`, `bahn(d)`.
+- Modell: optionale Felder `clip` (Nummer der Animation), `tempo` (0,1–5, fehlt = 1), `schleife` (`false`, fehlt = wiederholen) über `setze`.
+- `drei110-seite.js`: `zeichne(id, stand, zeit)` und `sichtNeu(stand, wahl, modus, licht, zeit, wege)`; `zeit` = Sekunden seit Beginn der Ebene. `bewege` stellt einen `AnimationMixer` mit `setTime` auf den Augenblick, es läuft keine Uhr. `clips(o)` nennt Name und Dauer. Lichter werden nur neu gebaut, wenn sich Zahl, Art oder `schatten` ändern (`w.lichtSig`).
+- `szene.html`: `zeit110` (Zeit des Bildes in `draw`), `u110`, `sek110`, `zeitVon110`, `auge110(o)` (Stand an der Zeitmarke), `refresh110()` (behält die Zeitmarke), `kf110(o)` füllt `.kf110[data-z=objekt|kamera|licht]`, `clip110(o)` füllt `#dClipBox110` (`#dClip110`, `#dTempo110`, `#dSchleife110`), `sync110()` aus `sync53()`, Marken `.dia.drei` in `timeline53()`.
+
+## Blender-Arbeitsfläche (12.0 bis 12.3)
+
+Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Seit 12.1 rendert sie den Bereich mit Fortschritt, Abbrechen, Fortsetzen und Import (siehe unten). Seit 12.2 gibt es die Warteschlange, seit 12.3 Ton, Speicherplatzprüfung und Aufräumen.
+
+- `blender120.js`: Regeln ohne Blender (Einstellungen prüfen, Auflösungen, Blenders Ausgabe lesen), in Node getestet.
+- `blender120.cjs`: sucht Blender (`KODINI_BLENDER`, `Program Files\Blender Foundation\Blender <Version>`, PATH, mindestens 4.2), startet es ohne Shell als `blender --background --disable-autoexec <Datei> --python blender120.py -- <Auftrag.json>`, immer nur ein Renderprozess (das Lesen einer Datei darf daneben laufen). Routen unter `/blender120/`, schreibende nur mit passender `Origin`.
+- `blender120.py`: läuft in Blender, liefert Szenendaten und rendert das Vorschaubild. Die `.blend`-Datei wird nie gespeichert.
+- Daten: `StudioDaten/Blender` (letztes Vorschaubild, zuletzt geöffnete Projekte).
+- Tests ohne Blender: `testhilfe/attrappe-blender120.cjs` bildet Blenders Kommandozeile nach.
+
+### Bereich rendern (12.1)
+
+„Bereich rendern“ lässt Blender die Bilder von Start- bis Endbild als PNG-Folge nach `StudioDaten/Blender/Folgen/<Auftrag>` schreiben (vorhandene Bilder werden übersprungen, deshalb ist ein Auftrag nach Abbruch, Absturz oder Neustart fortsetzbar). Der Server liest Blenders Ausgabe mit (Bildzähler, Zeit je Bild, Restzeit aus den letzten zehn Bildern), reicht die fertige Folge über die Standardeingabe an FFmpeg und legt `Blender-<Projekt>-<Kennung>.mp4` in `Videos`. Routen: `render`, `fortsetzen`, `verwerfen`, `abbrechen`, `folge/<id>/<Bild>.png`; die Aufträge stehen in `StudioDaten/Blender/auftraege.json`. „Im Studio öffnen“ meldet den Dateinamen an `studio.html`, das den Clip in der Videothek zeigt.
+
+### Warteschlange (12.2)
+
+`blender120.cjs` führt eine Liste von Aufträgen (höchstens 40) mit den Zuständen `wartet`, `laeuft`, `fertig`, `abgebrochen`, `unterbrochen`, `fehler`. „In die Warteschlange“ legt einen Auftrag nur an (`render` mit `warten: true`), „Bereich rendern“ startet ihn sofort oder reiht ihn ein, wenn Blender arbeitet. „Warteschlange starten“ (`schlange` mit `an: true`) nimmt wartende und unterbrochene Aufträge in Listenreihenfolge, immer einen gleichzeitig. Ein Fehler lässt den nächsten starten, ein Abbruch von Hand hält die Schlange an. Weitere Routen: `verschieben` (`um` -1 oder 1), `aufraeumen` (fertige entfernen). `stand` liefert `auftraege`, `schlange` und für die grosse Anzeige `auftrag`. Nach einem Neustart wird ein laufender Auftrag `unterbrochen`, die Schlange steht still. Vor jedem Start prüft der Server, ob die `.blend`-Datei noch dieselbe ist. Je Datei merkt `zuletzt.json` die Einstellungen des letzten Auftrags.
+
+### Ton, Speicherplatz, Aufräumen (12.3)
+
+- Ton: `blender120.py` meldet je Szene `ton` (nicht stumme Tonspuren im Sequencer oder Lautsprecher mit Klang) und mischt im Lauf `folge` vor dem Rendern den Bereich mit `bpy.ops.sound.mixdown` als `ton.wav` in den Ordner der Einzelbilder. FFmpeg bekommt das WAV als zweite Eingabe (AAC 192 kbit/s, auf `Bilder / Bildrate` begrenzt). Scheitert das Mischen, entsteht das Video ohne Ton und der Auftrag trägt einen `hinweis`. Ton gibt es nur bei Bildschritt 1.
+- Speicherplatz: `freierPlatz()` fragt die Laufwerke von `StudioDaten` und `Videos` ab (`fs.statfsSync`). Unter 500 MB (`MINDEST_FREI`) startet kein Auftrag, unter 250 MB hält der Server den laufenden Auftrag an (geprüft nach jedem fünften Bild); beides stoppt auch die Warteschlange. `platzBedarf()` schätzt Einzelbilder und Video, ab dem ersten fertigen Bild mit der gemessenen Grösse. `stand` liefert `frei`, `ffmpeg`, `belegt`, `ordner`; je Auftrag `bedarf`, `belegt`, `ton`, `hinweis`. Die Umgebungsvariable `KODINI_BLENDER_FREI` (Bytes) ersetzt den gemessenen Wert in Tests.
+- Aufräumen: Route `bilderweg` löscht behaltene Einzelbilder fertiger Aufträge. Beim Laden der Aufträge entfernt `raeumeReste()` Bildordner ohne Auftrag (nur bei lesbarer Auftragsliste), `auftrag-<uuid>.json` und `<uuid>.part`, die älter als eine Stunde sind.
+
+## Marke aus Website (10.0 und 10.1)
+
+Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite einer Domain ab, `marke100.js` (Node und Oberfläche) liest daraus Name, Beschreibung, Überschriften, Logo-Kandidaten, Bilder, Farben und Schriften. Ergebnis als Dateien: `StudioDaten/Web/<domain>/marke.json`, `logo.<ext>`, `bild-NN.<ext>`.
+
+| Route | Zweck |
+|---|---|
+| `POST /web100/abruf` `{domain, neu}` | Markendatei, aus der Ablage ausser bei `neu: true` |
+| `GET /web100/liste` | abgelegte Websites |
+| `GET /web100/marke/<domain>`, `DELETE …` | Markendatei lesen, Ablage löschen |
+| `GET /web100/datei/<domain>/<name>` | Logo oder Bild, nur in `marke.json` genannte Dateien |
+
+Schutzregeln, auch nach jeder Weiterleitung (höchstens 5): nur `http`/`https`, nur Anschlüsse 80 und 443, keine Zugangsdaten in der Adresse, nur öffentliche Adressen. Geprüft wird in der Namensauflösung der Verbindung selbst (`lookup`) und noch einmal an der verbundenen Adresse; damit greift die Sperre auch, wenn ein Name auf den eigenen Rechner oder ins Heimnetz zeigt. Grenzen: Seite 5 MB, Stilblatt 1 MB, Bild 8 MB, 40 Dateien, 20 s je Datei, 90 s insgesamt, ein Abruf zur selben Zeit. Inhalte der Website sind Daten: nichts wird ausgeführt, SVG wird bereinigt gespeichert (`svgSauber`), ausgeliefert mit `Content-Security-Policy: default-src 'none'; sandbox`. Die Ablage wird erst nach gelungenem Abruf ersetzt. Die Angaben von `web100.erstelle({...})` dienen nur den Tests; keine Anfrage und keine Umgebungsvariable lockert die Regeln.
+
+**Bildschirmfoto (10.1).** Beim Abruf startet `web100.cjs` einen Browser ohne Fenster (`KODINI_BROWSER`, sonst `chrome-headless-shell` aus `../Remotion/node_modules/.remotion`, sonst Edge oder Chrome) mit leerem Profil und `--screenshot`, Ergebnis `seite.png` (1280 × 800). Der Browser bekommt `--proxy-server` auf einen Sperr-Proxy im Studio (`sperrProxy`, `--proxy-bypass-list=<-loopback>`), der jede Verbindung wie der Abruf prüft. Damit erreichen auch Skripte der Seite weder den eigenen Rechner noch das Heimnetz. Grenzen: 30 s, 60 MB, 300 Verbindungen. Ohne Browser bleibt der Abruf gültig, `foto` ist dann `null`.
+
+**Markenprofil (10.1).** `POST /ki/marke` `{domain, foto?}` sendet die Angaben der Markendatei als JSON unter `daten` und, wenn vorhanden, das Bildschirmfoto an die Claude API (`output_config.format` = `Marke100.SCHEMA_PROFIL`). `Marke100.leseProfil` prüft die Antwort (vier Hex-Farben, Tempo, Dauer 3 bis 60 s, Listen gekürzt), `web100.speichereProfil` schreibt sie nach `marke.json`. Antwort: `{text, profil, mitFoto, modell, stopp, tokens}`. Bei `refusal`, `max_tokens` oder ungültiger Antwort wird nichts gespeichert.
+
+Im Szeneneditor: Knopf „Marke aus Website …“ in der Medienbibliothek (`#marke100`). Übernommene Bilder laufen durch denselben Weg wie selbst geladene (`quelle100` → `asset`). Folgeetappen: 10.2 Auftrag „Intro für Domain“, 10.3 visuelle Kontrolle und Selbstkorrektur.
+
+## KI-Regisseur: Filme aus mehreren Szenen (9.4)
+
+Etappe 9.4 reiht Szenen und Videos zu einem Film und ergänzt „Neues Projekt erstellen“. Das Zusammenstellen und Erstellen braucht weder Netz noch Schlüssel. Eine einzelne Szene bleibt bei höchstens 60 Sekunden.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `film94.js` | Reine Rechenregeln, läuft in Node und in der Seite (`Film94`). `pruefe`, `neu`, `hinzu`, `entfernen`, `verschieben`, `setzen`, `blenden`, `dauer`, `zeiten`, `zustand`, `abdruck`, `dauerText`, `ffmpeg`. Dazu `GRENZEN`, `UEBERGAENGE`, `XFADE`, `BILDRATEN`. Kein Netz, keine Dateien, kein Zugriff auf die Seite. |
+| `film94.cjs` | Servermodul: hält jeden Film als Datei unter `StudioDaten/Filme/<id>.json` und verbindet die Videos der Teile mit FFmpeg zu `Videos/Kodini-Film-<zeit>-<id6>.mp4`. |
+| `ki82.js` | `FILM_GRENZEN`, `SCHEMA_FILM`, `systemFilm`, `nachrichtFilm`, `pruefeFilmAnfrage`, `leseFilm`, `filmSzene`, `filmAuftrag`, `filmPlan`. |
+| `ki.cjs` | `POST /ki/film` mit eigener Vorgabe und eigenem Schema. In der Stufe `assistent` leert der Server den Plan. |
+| `server.cjs` | Bindet `film94.cjs` ein und liefert `/film94.js` aus. |
+| `szene.html` | Knopf „Film“ (`#film94btn`), Dialog `#film94`, Dialog `#filmFrage94`, Gruppe „Film · mehrere Szenen“ im Bedienfeld (`#regProjekt94`, `#regFilm94`). Funktionen `lade94`, `tu94`, `zeig94`, `baue94`, `rendere94`, `lege94`, `neuesProjekt94`. Der Ablauf von „Regie übernehmen“ steht seit 9.4 in `ablauf92(o)` und wird von `regie92` und `neuesProjekt94` verwendet. |
+| `studio.html` | Der Videoschnitt nimmt neben `Kodini-Szene-….mp4` auch `Kodini-Film-….mp4` aus dem Szeneneditor entgegen. |
+
+Ein Film hat die Form `{ format: 1, id, name, erstellt, geaendert, teile, ausgabe }`. Ein Teil ist `{ id, szene, name, video, stand, dauer, uebergang, blende }`. `szene` ist die Kennung einer Szene aus „Meine Szenen“ oder `null` für ein reines Video. `video` ist ein Dateiname im Ordner `Videos` ohne Pfad, `stand` die Revision der Szene beim Export. `ausgabe` ist `null` oder `{ datei, zeit, dauer, abdruck }` und wird nur vom Server gesetzt. Die Filmdatei enthält keine Medien.
+
+| Route | Zweck |
+| --- | --- |
+| `GET /film94/liste` | Alle Filme, neuester zuerst |
+| `GET`, `PUT`, `DELETE /film94/film/<id>` | Lesen, speichern, löschen. Löschen entfernt nur die Filmdatei. |
+| `POST /film94/bauen/<id>/<fps>` | Startet das Verbinden. Es läuft immer nur ein Auftrag (sonst 409). |
+| `GET /film94/stand` | `{ laeuft, film, anteil, datei, dauer, fehler }` |
+| `POST /film94/stopp` | Bricht das Verbinden ab |
+
+Schreibende Anfragen nimmt der Server nur mit dem eigenen `Origin` an. Grenzen (`Film94.GRENZEN`): 24 Teile, 30 Minuten je Film, 10 Minuten je Teil, Blende 0,2 bis 2 s, 200 Filme.
+
+Zustand eines Teils (`Film94.zustand`): `bereit`, wenn das Video vorliegt und `stand` der Revision der Szene entspricht. `export`, wenn die Szene (neu) exportiert werden muss. `fehlt`, wenn weder Szene noch Video vorhanden sind. Ob der fertige Film noch aktuell ist, entscheidet `Film94.abdruck`: Bildrate, Videos, Stände und Übergänge in ihrer Reihenfolge.
+
+Erstellen: Die Seite exportiert jede Szene im Zustand `export` über `export54` (wie „MP4 exportieren“) und trägt `video`, `stand` und `dauer` in den Film ein. Danach baut `Film94.ffmpeg` den Aufruf. Alle Teile werden auf Grösse des ersten Teils und die gewählte Bildrate gebracht, Teile ohne Ton bekommen Stille. Übergänge sind `xfade` und `acrossfade`, harte Schnitte `concat`. Gerechnet wird mit den gemessenen Längen der Videos. FFmpeg schreibt in eine `.part`-Datei, die erst nach Erfolg umbenannt wird. Für `xfade` ist FFmpeg ab 4.3 nötig.
+
+Neues Projekt erstellen: Eine Anfrage an `/ki/film` mit `{ stufe, anweisung, bilder }`. Die Antwort trägt `{ text, titel, szenen }` mit höchstens sechs Szenen `{ name, dauer, absicht, text, uebergang, blende }`, Dauer in ganzen Sekunden von 3 bis 60. Server und Seite prüfen den Plan mit `leseFilm`. Die Stufe `co` legt je Szene ein Gerüst an (`filmSzene`: leere Szene mit Dauer und einem Abschnitt im Drehbuch). Die Stufe `regisseur` kann zusätzlich jede Szene mit `ablauf92` ausarbeiten (höchstens vier Abschnitte je Szene, höchstens sechs Wiederholungen insgesamt). Nach einem Halt wird das Erreichte als „Titel (unvollständig)“ angelegt, nach einem Abbruch nichts.
+
+Tests: `test/film94.test.cjs`.
+
+## KI-Regisseur: Prüfen und Verbessern (9.3)
+
+Etappe 9.3 ergänzt zwei lokale Prüfungen und die Aufgabe „Szene verbessern“. Die Prüfungen brauchen weder Netz noch Schlüssel und liefern mit und ohne Netz dieselben Befunde.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `pruef93.js` | Reine Rechenregeln, läuft in Node und in der Seite (`Pruef93`). `qualitaet(szene, info)` liefert Befunde, `leistung(szene, info)` liefert `{ befunde, kennzahlen }`. Dazu `GRENZEN`, `mass`, `wortzahl`, `kennzeile`, `dauerText`, `zeilen`. Kein Netz, keine Dateien, kein Zugriff auf die Seite. |
+| `ki82.js` | Aufgabe `verbessern`, `SCHEMA_BESSER`, `DRINGLICH`, `leseBesser`, `leseListe`, `abdruck`. `pruefeAnfrage` nimmt `befunde` an. |
+| `ki.cjs` | `POST /ki/szene` mit `art: 'verbessern'` verwendet `SCHEMA_BESSER` und den grossen Rahmen (16000 Tokens, 3 min). |
+| `server.cjs` | Liefert `/pruef93.js` aus. |
+| `szene.html` | Gruppe „Prüfen · Verbessern“ im Bedienfeld (`#pruefQ93`, `#pruefL93`, `#regBesser93`, `#kenn93`, `#befunde93`), Zustand `liste93`, Funktionen `pruefe93`, `setze93`, `veraltet93`, `geh93`, `nimm93`, `zeig93`. |
+
+Ein Befund hat die Form `{ regel, stufe, titel, text, ebene, abschnitt, zeit, abhilfe }`. `stufe` ist `warnung` oder `hinweis`. `ebene` und `abschnitt` sind Nummern oder `null`. `abhilfe` ist `null` oder `{ titel, liste }` mit einer Änderungsliste in der Form aus 8.2. Eine Abhilfe läuft deshalb durch denselben Weg wie jeder Vorschlag: `KI82.wendeAn` auf eine Kopie, Vorschau, Übernehmen als ein Schritt.
+
+| Regel | Prüfung | Schwelle (`GRENZEN`) |
+| --- | --- | --- |
+| `ohne_wirkung` | Ebene ausgeblendet, leer, Deckkraft 0, zu kurz oder ganz ausserhalb | `kurz` 0,1 s |
+| `text_aussen` | Text ragt über den Bildrand (nicht bei Keyframes oder Pfad) | `rand` 40 px für die Abhilfe |
+| `schrift_klein` | Schriftgrösse | `schrift` 28 px bei 1080 px Höhe |
+| `lesezeit` | Ruhige Standzeit eines Texts | `leseSockel` 0,8 s, `leseJeWort` 0,3 s, mindestens 1 s |
+| `sprung` | Erscheinen oder Verschwinden ohne Auftritt oder Abgang | Abhilfe blendet über 0,4 s |
+| `abschnitt_leer` | Abschnitt des Drehbuchs ohne sichtbare Ebene | |
+| `partikel_gleich`, `partikel` | Teilchen gleichzeitig und je Ebene | `partikelGleich` 600, `partikelEbene` 300 |
+| `bild_gross` | Bild viel grösser als gezeigt | `bildPixel` 4 Megapixel, `bildFaktor` 2 |
+| `masken`, `licht` | Gleichzeitige Masken und Lichteffekte | `masken` 3, `licht` 4 |
+
+`info` ist freiwillig. Die Seite gibt gemessene Masse der Ebenen (`masse`), die Bildgrössen (`bilder`) und für die Exportzeit die gemessene Zeit je Bild (`bildMs`) mit. Ohne `masse` schätzt `mass` die Textbreite, ohne `bildMs` gibt es keine Exportzeit.
+
+Szene verbessern: Die Seite sendet die Befunde beider Prüfungen als Textzeilen (`Pruef93.zeilen`, höchstens 40) im Feld `befunde` mit. Die Antwort trägt statt `aenderungen` das Feld `vorschlaege` mit höchstens zehn Einträgen `{ titel, grund, abschnitt, dringlichkeit, aenderungen }`. In der Stufe `assistent` leert der Server alle Listen. Die Seite prüft jede Liste sofort mit `wendeAn`. Abgelehnte Vorschläge bleiben als Hinweis mit Grund stehen.
+
+Veraltete Einträge: Beim Anlegen merkt sich die Seite `KI82.abdruck(szene, liste)`. Der Abdruck umfasst die Szenendauer, die Ebenen, auf die sich die Liste stützt, und je nach Art Hintergrund, Kamera oder Reihenfolge. Weicht er später ab, zeigt die Liste „veraltet“, und `rechne82` lehnt das Anwenden ab. Der Vergleich geschieht bei jeder Anzeige neu, deshalb gilt ein Eintrag nach Strg+Z wieder.
+
+Tests: `test/pruef93.test.cjs`.
+
+## KI-Regisseur: Regie übernehmen (9.2)
+
+Etappe 9.2 schaltet die Stufe `regisseur` frei und ergänzt Aufgaben, die Ebenen ändern. Alle laufen über `POST /ki/szene` und dieselbe Änderungsliste wie in 8.2 und 8.3. Neu sind Einschränkungen, die `KI82.wendeAn` lokal durchsetzt.
+
+| Aufgabe (`art`) | Knopf | Einschränkung in `wendeAn` |
+| --- | --- | --- |
+| `abschnitt` | Abschnitt umsetzen | `nurAbschnitt: id`. Nur Ebenen mit `abschnitt === id` und neue Ebenen, die zugeordnet werden. Keine Änderung an Szene oder Kamera. Ebenen liegen höchstens 1,5 s ausserhalb des Abschnitts. |
+| `animation` mit `abschnitt` | Animationsassistent | `nurAbschnitt` und `nurAnimation`: nur `effekt`, `schluessel`, `vorlage`. |
+| `abstimmen` | Timeline optimieren | `nurZeit`: nur `aendern` mit `start`/`ende`, `effekt` mit `tin`/`tout`, `schluessel`. |
+| `takt` | Audioassistent | Zuerst lokal `Regie90.aufMarker` (Grenzen auf Marker, höchstens 0,5 s), dann `nurZeit`. Verlangt `szene.marker`. |
+
+`/ki/szene` nimmt dafür `abschnitt` (Nummer aus `szene.drehbuch`) an. `abschnitt` bekommt denselben Rahmen wie `erstellen` (16000 Tokens, 3 min).
+
+Regie übernehmen (`regie92` in `szene.html`) reiht diese Aufgaben zu einem Entwurf:
+
+1. `KI82.regiePlan(szene, modell)` liefert Schritte, Zahl der Anfragen, Obergrenze (`hoechstens`) und Kostenschätzung. Die Oberfläche zeigt sie vor dem Start (`#regFrage92`).
+2. Ohne Drehbuch: `POST /ki/regie` mit `storyboard`, höchstens 12 Abschnitte (`REGIE_GRENZEN`).
+3. Je Abschnitt `art: 'abschnitt'`, angewendet mit `nurAbschnitt` auf eine Arbeitskopie.
+4. `KI82.regieLokal`: Kamerafahrt und Übergänge aus dem Drehbuch, ohne KI.
+5. `art: 'abstimmen'` mit `nurZeit`.
+6. Prüfen (`inspect56`) und Speichern als neue Szene «Entwurf · Name» in „Meine Szenen“ (`sichere92`). Die offene Szene `S` wird nie beschrieben.
+
+Lehnt das Studio einen Teilschritt ab (`KiRegelFehler`, Antwort ohne gültiges JSON, Abbruch bei `max_tokens`), wird er einmal mit `KI82.regieNochmal(anweisung, grund)` wiederholt, höchstens dreimal je Auftrag. Scheitert er erneut, hält der Auftrag an. Fehler der API und Ablehnungen halten sofort an. Abbruch speichert nichts. Ein Halt nach mindestens einem fertigen Abschnitt speichert «… (unvollständig)».
+
+Tests: `test/regie92.test.cjs`.
+
+## KI-Regisseur im Szeneneditor (9.1)
+
+Der KI-Regisseur ist ein einklappbares Bedienfeld (`#regisseur91`) oben in der rechten Spalte von `szene.html`. Der Reiter „KI-Assistent“ aus 8.2 ist darin aufgegangen, seine Abläufe sind unverändert. Die KI bleibt wahlfrei: Ohne Schlüssel, Netz oder Guthaben sind nur die Knöpfe des Bedienfelds gesperrt, das Drehbuch (9.0) und der Editor arbeiten vollständig lokal. Solange das Bedienfeld eingeklappt ist, ruft die Seite keine Route unter `/ki/` auf.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `ki82.js` | `STUFEN`, `REGIE_AUFGABEN`, `SCHEMA_REGIE`, `systemRegie`, `nachrichtRegie`, `pruefeRegieAnfrage`, `leseRegie`, `wendeRegieAn`. `beschreibe` gibt das Drehbuch (`drehbuch`) und die Zuordnung der Ebenen (`abschnitt`) mit. |
+| `ki.cjs` | Neue Route `POST /ki/regie`. `/ki/szene` nimmt zusätzlich `stufe` an. Anmeldung an der API unverändert. |
+| `szene.html` | Bedienfeld, Stufenwahl, fünf Knöpfe „Planen · Drehbuch“. Vorschlag, Vorschau, Übernehmen und Verwerfen sind dieselben wie in 8.2. |
+
+| Route | Anfrage | Antwort |
+| --- | --- | --- |
+| `POST /ki/regie` | `{ aufgabe, stufe?, anweisung?, szene, verlauf? }` mit `aufgabe` = `ideen`, `storyboard`, `texte`, `kamera` oder `uebergaenge` und `stufe` = `assistent` oder `co` (Vorgabe). `texte`, `kamera` und `uebergaenge` verlangen `szene.drehbuch`. | `{ text, abschnitte, modell, stopp, tokens }` |
+
+Ein Abschnitt hat die Form `{ nr, name, start, ende, absicht, text, kamera, uebergang, blende }`. `wendeRegieAn(szene, aufgabe, abschnitte)` prüft und rechnet auf einer Kopie:
+
+- `storyboard` ersetzt das Drehbuch. Die Zeiten müssen bis auf 0,25 s lückenlos von 0 bis zur Szenendauer reichen und werden dann eingepasst. Ebenen, die ganz in einem Abschnitt liegen, werden zugeordnet.
+- `texte` setzt nur Name, Absicht und Text vorhandener Abschnitte (`nr` = `id`). Ein leeres Feld lässt den Inhalt stehen.
+- `kamera` setzt die Vorgabe und über `Regie90.kameraAnwenden` die Kamerafahrt der genannten Abschnitte.
+- `uebergaenge` merkt Übergang und Dauer vor. Die Ebenen ändert erst „Übergang anwenden“ im Reiter „Drehbuch“.
+- `ideen` liefert nur Text.
+
+Keine dieser Aufgaben ändert eine Ebene. Unbekannte Abschnitte, Kamera- oder Übergangsarten und Vorschläge ohne Wirkung werden mit `KiRegelFehler` abgelehnt, zu lange Texte gekürzt und im Vorschlag genannt.
+
+Stufen: In der Stufe `assistent` bittet die Nachricht um reine Beratung. Server und Oberfläche verwerfen beide eine trotzdem gelieferte Liste, für `/ki/regie` wie für `/ki/szene`. Die Stufe `regisseur` ist seit Etappe 9.2 aktiv (siehe oben), in Etappe 9.1 wurde sie mit Status 400 abgelehnt. Offen und Stufe merkt sich die Oberfläche unter `kodini-regisseur91` (Einstellung der Oberfläche, keine Szenendaten).
+
+## Drehbuch im Szeneneditor (9.0)
+
+Das Drehbuch teilt eine Szene in Abschnitte und ist die Grundlage des KI-Regisseurs (9.1 bis 9.3). Es ist eine lokale Funktion: `regie90.js` enthält nur reine Rechenregeln, läuft in Node und in der Seite und ruft weder den Server noch die KI.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `regie90.js` | Regeln: prüfen (`pruefe`, `pruefeZuordnung`, `bereinige`), anlegen, teilen, verbinden, löschen, Grenze verschieben, tauschen, an die Szenendauer anpassen, Ebenen zuordnen, Übergang und Kameravorgabe in Ebenen- und Kamerawerte umrechnen. |
+| `szene.html` | Zeile „Drehbuch“ in der Zeitleiste, Reiter „Drehbuch“, Wiedergabe eines Abschnitts. |
+| `ki82.js` | Ändert eine Änderungsliste die Szenendauer, wird das Drehbuch mitgeführt. |
+
+Datenformat, beides wahlfrei: `S.regie = { abschnitte: [{ id, name, start, ende, absicht, text, kamera, uebergang, blende }] }` und `o.abschnitt` je Ebene. Die Abschnitte liegen lückenlos von 0 bis zur Szenendauer, höchstens 20. Szenen ohne diese Felder sind Szenen ohne Drehbuch. `inspect56` lehnt ein ungültiges Drehbuch beim Speichern und Exportieren ab. Beim Öffnen und beim Import entfernt `bereinige` ein beschädigtes Drehbuch und behält die Szene.
+
+## Musik im Szeneneditor (8.0 und 8.1)
+
+Grundsatz ab Etappe 8: Das Studio soll am Ende eine reine PC-Anwendung sein. Daten liegen deshalb als Dateien unter `StudioDaten`, gerechnet wird im Node-Teil. Die Oberfläche zeigt an, nimmt Eingaben entgegen und spielt zur Vorschau ab.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `ton80.js` | Gemeinsame Rechenregeln ohne Browser und ohne Dateizugriff: Prüfung der Musikangaben, Lautstärke über die Zeit, Tonangaben für den Export, Spitzenwerte und Ausschnitt der Wellenform. Läuft in Node und in der Seite (`window.Ton80`). |
+| `ton80.cjs` | Servermodul: nimmt die Musikdatei an, wandelt sie mit FFmpeg in WAV 48 kHz Stereo, legt sie mit einer Wellenform-Datei unter `StudioDaten/Ton` ab und liefert sie zur Wiedergabe aus. |
+| `export54.cjs` | Mischt die Musik der Szene ins MP4: Ausschnitt, Blenden, danach Lautstärke (`quelle: 'szene'`, `lautstaerke` 0 bis 1,5). |
+| `szene.html` | Zeile „Musik“ in der Zeitleiste, Felder im Reiter „Szene“, Vorschau über ein Audio-Element. |
+
+Die Szene speichert nur `S.audio = { ton, name, start, gain, ein, aus, stumm }`. `ton` ist der Dateiname unter `StudioDaten/Ton`, gebildet aus dem SHA-256 des hochgeladenen Inhalts: gleicher Inhalt ergibt dieselbe Datei. Szenen ohne Musik haben das Feld nicht und verhalten sich wie in 7.3. Die IndexedDB bleibt bei Version 2.
+
+| Route | Antwort |
+| --- | --- |
+| `POST /ton80/import` (Rumpf = Datei, Kopf `x-name` URI-kodiert) | `{ ton, name, dauer }`; 415 falscher Typ, 413 über 100 MB oder über 10 Minuten, 422 kein lesbarer Ton |
+| `GET /ton80/info/<ton>` | `{ ton, name, dauer, rate: 100, spitzen: [0…255] }` oder 404 `{ error: 'Musikdatei fehlt.' }` |
+| `GET /ton80/datei/<ton>` | WAV, unterstützt `Range` |
+| `POST /export54/start/<fps>/<sekunden>` mit `{ ton, startSample, ein, aus, lautstaerke, quelle: 'szene' }` | Export mit Musik; ohne Rumpf stumm wie bisher |
+
+Vorschau: Das Bild folgt der Uhr des Tons. Abweichungen bis 0,25 s werden je Bild zu einem Zehntel ausgeglichen, grössere durch Springen im Stück. Über 100 % Lautstärke verstärkt ein GainNode die Wiedergabe; die Mischung für das MP4 rechnet immer FFmpeg.
+
+**Takt und Marker (8.1):** Beim Import liest `ton80.cjs` die WAV-Datei als Mono, lässt `audio7.js` Anschläge und Tempo rechnen (in Portionen, der Server antwortet währenddessen) und legt mit `Ton80.raster()` ein gleichmässiges Raster dazu. Das Ergebnis steht als `takt = { bpm, periode, phase, schlaege: [[t, stärke], …] }` in der Wellenform-Datei und in `GET /ton80/info/<ton>`. Für Stücke aus 8.0 wird es beim ersten Abruf nachgerechnet. `Ton80.raster()` führt die Periode an den Schlägen nach (Ausgleichsgerade über die Schlagnummern, Fenster wächst von 20 s an), damit das Raster über Minuten nicht wegläuft. Die Szene speichert freiwillige Felder in `S.audio`: `marker` (`aus`, `schlag`, `takt`), `teil` (0.5, 1, 2, 4), `rasten`, `eigene` (Stellen im Stück). `Ton80.marken()` liefert die Marker in Szenenzeit, `Ton80.rasten()` das Einrasten; `szene.html` ruft es beim Ziehen von Zeitposition, Ebenen, Keyframes und Kamerapunkten auf (Toleranz 10 Bildpunkte, Alt zieht frei).
+
+Grenzen in 8.0: ein Stück je Szene, Dateien bis 10 Minuten und 100 MB, kein Aufräumen des Ordners `StudioDaten/Ton` (Entfernen löscht die Datei nicht), `.kodini`-Sicherungen enthalten den Verweis, nicht die Musikdatei.
+
+## Audio Visualizer (7.0 bis 7.3)
 
 Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffnet. Sie nutzt den Tonimport des Schnitts (`POST /ton`, WAV 48 kHz Stereo in `StudioDaten/Schnitt`).
 
@@ -99,7 +392,13 @@ Eigene Seite unter `/visualizer`, im Studio über „Audio Visualizer“ geöffn
 - **Fehlerfälle (7.2):** Ohne WebGL2 ist die Gruppe gesperrt, ein Shader mit Übersetzungsfehler sperrt nur seine Art. Nach `webglcontextlost` baut `Gpu72.flaeche` die Fläche beim nächsten Zeichnen neu auf, höchstens einmal je Sekunde und nie während eines Exports. Der Export bricht dann mit Meldung ab. Eine nicht rechenbare GPU-Art zeigt in der Vorschau Spectrum Bars.
 - **Herkunft der Shader:** `shader72.js` portiert Vorlagen aus `KodiniTools/Visualizer` (`src/lib/visualizers/gl/presets`, MIT). Der Lizenzhinweis steht im Kopf der Datei.
 
-Grenzen in 7.2: nur 1920 × 1080, Dauer in ganzen Sekunden von 1 bis 60, kein eigener Projektspeicher. Die GPU-Arten brauchen WebGL2 (aktuelles Chrome oder Edge mit Hardwarebeschleunigung).
+- **Formate und 4K (7.3):** `Arten71.FORMATE` kennt Querformat 1920 × 1080, Hochformat 1080 × 1920 und Quadrat 1080 × 1080. Die kurze Seite misst immer 1080, deshalb gelten die festen Masse der Arten in jedem Format. `bild()` liest das Format aus `K.S.format` und den Massstab aus `K.q` (2 = 4K) und zeichnet dann mit `setTransform(2, …)`; Schatten werden mitskaliert, weil der Browser sie in Pixeln der Fläche rechnet. Die Vorschau läuft immer mit `K.q = 1`, nur der Export stellt die Zeichenfläche auf die doppelte Grösse und danach zurück. Die Shader messen an der kurzen Bildseite (`kurz()`). `POST /export54/start` nimmt im JSON-Rumpf zusätzlich `breite` und `hoehe` (sechs erlaubte Grössen, `export54.GROESSEN`) und meldet die Grösse zurück. Ohne Angabe bleibt es bei 1920 × 1080.
+
+Grenzen in 7.3: Dauer in ganzen Sekunden von 1 bis 60, kein eigener Projektspeicher, 4K nur im Export. Die GPU-Arten brauchen WebGL2 (aktuelles Chrome oder Edge mit Hardwarebeschleunigung).
+
+### Player (9.5)
+
+Die Leiste `#transport` in `visualizer.html` trägt neben Abspielen, Zeit und Positionsregler die Knöpfe `#anfang95`, `#rueck95`, `#stopp95`, `#vor95`, `#schleife95`, `#stumm95`, den Regler `#laut95` und `#voll95`. `springe95(t)` setzt die Position im Ausschnitt und setzt eine laufende Wiedergabe dort fort. Lautstärke, Stumm und Wiederholen stehen in `P95` und in `localStorage` unter `kodini-visualizer-player95`, getrennt von den Einstellungen der Visualisierung (`kodini-visualizer70`). Sie wirken über einen eigenen GainNode (`ausgang95`) nur auf die Vorschau, der Export ist davon unabhängig. Tasten: Leertaste, Pfeile (5 s, mit Umschalt 1 s), Pos1, L, M, F.
 
 ## Sicherung und Versionen (6.2)
 
@@ -125,7 +424,7 @@ Die IndexedDB steigt von Version 1 auf 2. Etappe 6.1 kann sie danach nicht mehr 
 npm test
 ```
 
-Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung).
+Die Tests laufen ohne Internet und ohne API-Schlüssel. Sie prüfen `ki.cjs`, die ausgelagerten Beispielvideos und das Effektmodul `effekte6.js` (Kamera, Partikel, Licht, Buchstaben, Übergänge, Vorlagenprüfung). Seit 6.2 auch `versionen62.js` (Aufbewahrung, Zerlegen und Zusammensetzen), `sicherung62.cjs` und die Schnittversionen in `schnitt.cjs`. Diese Tests arbeiten über `KODINI_DATEN` in einem temporären Ordner und lassen `StudioDaten` unberührt. Seit 7.0 prüft `test/audio7.test.cjs` das Analysemodul mit künstlichen Signalen (Sinustöne je Bereich, Klicktrack für Beats und Tempo, Stille, Übersteuerung). Seit 7.1 prüft `test/reaktion71.test.cjs` die Regeln (Voreinstellung, Prüfung gespeicherter Regeln, Stärke, Schwelle, Abklingen, Farbwechsel im Bild des Beats) und zeichnet alle sieben Arten auf eine nachgebaute Zeichenfläche: gleiche Zeit ergibt dieselben Zeichenbefehle, Bilder bleiben unverzerrt, Stärke 0 wirkt wie ausgeschaltet. Seit 7.2 prüft `test/gpu72.test.cjs` die Eingaben der GPU-Arten ohne Browser (Bandwerte, Spektrum-Textur mit Vergangenheit, Blitze je Beat, Ruhe bei Stille, Schrittweite des Wegs) und die Shader-Texte (nur bekannte Eingaben, keine eigene Zeitrechnung). Seit 7.3 prüft `test/format73.test.cjs` die Formate und 4K: jede Art füllt jedes Format, Einstellungen ohne Format zeichnen wie Querformat, 4K ergibt dieselben Zeichenbefehle im doppelten Massstab, der Export nimmt nur die sechs erlaubten Grössen an. Seit 8.0 prüft `test/ton80.test.cjs` die Rechenregeln der Musikspur, die Tonangaben für den Export und das Servermodul `ton80.cjs` (Import mit FFmpeg, gleiche Datei bei gleichem Inhalt, Fehlerfälle ohne Teildateien, Auslieferung mit `Range`). Seit 8.2 `test/ki82.test.cjs`: Regeln des KI-Assistenten (Szenenbeschreibung, Schema, Lesen und Anwenden der Änderungsliste mit allen Ablehnungsgründen), die Route `/ki/szene` mit nachgestellter API (Schema, Verlauf, Stoppgründe, Fehler, Abbruch) und der Verlauf als Datei. Seit 8.3 prüft dieselbe Datei die neuen Änderungsarten am Logo-Beispiel (Ebenen anlegen, entfernen, ordnen, Hintergrund, Dauer, Kamera, Partikel, fehlendes Bild) und die höheren Grenzen der Aufgabe `erstellen`. Seit 9.0 prüft `test/regie90.test.cjs` die Regeln des Drehbuchs (Teilen, Verbinden, Löschen, Tauschen mit Ebenen, Dauer, Zuordnung, Übergänge, Kamera, beschädigte Daten) und dass das Modul ohne Netz und ohne KI auskommt. Seit 9.1 prüft `test/regisseur91.test.cjs` die Stufen, das Schema und die fünf planenden Aufgaben des KI-Regisseurs (Storyboard einpassen und ablehnen, Texte, Kamera, Übergänge, keine Ebene ändert sich), die Route `/ki/regie` mit nachgestellter API und dass die Stufe Assistent nie eine Liste weitergibt. Seit 9.2 prüft `test/regie92.test.cjs` die Einschränkungen je Aufgabe und den Ablauf von „Regie übernehmen“. Seit 9.3 prüft `test/pruef93.test.cjs` jede Regel der Qualitäts- und Leistungsprüfung samt Abhilfe, die Aufgabe `verbessern` mit nachgestellter API und den Abdruck für veraltete Vorschläge. Seit 9.4 prüft `test/film94.test.cjs` die Regeln für Filme (Blenden, Dauer, Zustand, Abdruck, Prüfung der Filmdatei, FFmpeg-Aufruf), das Servermodul `film94.cjs` in einem temporären Ordner samt Verbinden mit echtem FFmpeg (wird ohne FFmpeg übersprungen), den Filmplan (`leseFilm`, Gerüstszene, Auftrag je Szene) und die Route `/ki/film` mit nachgestellter API. Seit 9.5 prüft `test/audio7.test.cjs` die Einbindung der Player-Steuerung im Audio Visualizer. Seit 10.0 prüft `test/web100.test.cjs` das Auslesen einer Website, die Schutzregeln des Abrufs (gesperrte Adressbereiche, Weiterleitungen, Grenzen), die Ablage und die Routen gegen einen Prüfserver auf dem eigenen Rechner.
 
 ## Arbeiten mit Git
 

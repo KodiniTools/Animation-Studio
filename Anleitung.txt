@@ -1,3 +1,2502 @@
+KODINI ANIMATION STUDIO · ETAPPE 12.3 · BLENDER: TON, SPEICHERPLATZ, AUFRÄUMEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.3“.
+Neu ist test/blender123.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, blender120.py, medien.cjs (eine Zeile,
+„Programme prüfen“), studio.html (Versionsanzeige),
+testhilfe/attrappe-blender120.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0 bis 12.2 und 11.0 bis 11.4.4 vollständig. Keine
+npm-Installation. Die Aufträge der Warteschlange bleiben erhalten.
+Damit ist die Blender-Integration (Etappe 12) vollständig.
+
+Was ist neu
+- Ton: Enthält die Szene Ton, kommt er mit ins Video. Der Haken „Ton
+  der Szene ins Video übernehmen“ steht unter Einstellungen.
+- Speicherplatz: Unter dem Bildbereich steht der geschätzte Platzbedarf
+  und der freie Platz. Reicht er nicht, warnt das Studio vor dem Start
+  und hält einen laufenden Auftrag an, bevor das Laufwerk voll ist.
+- Aufräumen: Die Liste „Warteschlange“ zeigt, wie viel Platz behaltene
+  Einzelbilder belegen, und löscht sie auf Knopfdruck. Reste früherer
+  Sitzungen räumt das Studio beim Start selbst weg.
+- Programme prüfen: Fehlt FFmpeg, steht das oben auf der Blender-Seite.
+  „Programme prüfen“ im Studio meldet ein zu altes Blender.
+
+Ton
+- Als Ton gilt, was Blender selbst abspielt: Tonspuren im Video-Editor
+  (Sequencer) der Szene und Lautsprecher-Objekte. Unter „Angaben der
+  Datei“ steht „Ton: ja“ oder „nein“.
+- Mit Ton ist der Haken beim Öffnen gesetzt. Blender mischt den Ton des
+  Bereichs (Start- bis Endbild) als WAV, das Studio legt ihn als AAC
+  ins MP4. Das dauert nur Sekunden.
+- Ohne Ton in der Szene ist der Haken gesperrt, mit einer Erklärung.
+- Rendert die Szene nur jedes zweite oder dritte Bild (Bildschritt in
+  Blender grösser als 1), bleibt der Ton weg, weil er nicht zum Video
+  passen würde.
+- Lässt sich der Ton nicht mischen, entsteht das Video trotzdem. Beim
+  Auftrag steht dann „Das Video hat keinen Ton“ mit Blenders Meldung.
+- Lautstärke, Schnitt und Mischung bleiben wie in Blender eingestellt.
+
+Speicherplatz
+- Die Schätzung rechnet mit PNG-Einzelbildern (Full HD etwa 3 MB,
+  4K etwa 12 MB je Bild) und dem Video. Sie ist grob. Sobald Bilder
+  fertig sind, rechnet das Studio mit ihrer wirklichen Grösse weiter.
+- Reicht der Platz voraussichtlich nicht, fragt das Studio vor dem
+  Start nach. Du kannst trotzdem starten.
+- Unter 500 MB freiem Platz startet kein Auftrag. Fällt der freie
+  Platz während des Renderns unter 250 MB, hält das Studio den Auftrag
+  an. Fertige Bilder bleiben, nach dem Platzschaffen geht es mit
+  „Fortsetzen“ weiter. Die Warteschlange steht dann ebenfalls.
+- Geprüft werden die Laufwerke von StudioDaten und Videos.
+
+Aufräumen
+- „Einzelbilder löschen“ (in der Liste „Warteschlange“, nur sichtbar,
+  wenn es behaltene Einzelbilder gibt) löscht die Einzelbilder fertiger
+  Aufträge. Aufträge und Videos bleiben. Der Ordner steht als Hinweis
+  am Text „Behaltene Einzelbilder belegen …“ (Maus darauf halten).
+- Beim Start entfernt das Studio von selbst: Einzelbilder ohne Auftrag,
+  liegen gebliebene Auftragsdateien und halbe Videos (.part), jeweils
+  nur seine eigenen und nur, wenn sie älter als eine Stunde sind.
+
+Ausprobieren
+1. Ein Projekt mit Ton öffnen (oder in Blender im Video-Editor eine
+   Tonspur hinzufügen und speichern). „Angaben der Datei“ zeigt „Ton:
+   ja“, der Haken „Ton der Szene ins Video übernehmen“ ist gesetzt.
+2. Einen kurzen Bereich rendern. Die Meldung endet mit „liegt in der
+   Videothek des Studios, mit Ton.“ Das Video auf der Bühne abspielen.
+3. Auflösung 4K und einen langen Bereich wählen: Unter dem Bildbereich
+   steht der Platzbedarf und der freie Platz.
+4. Einen Auftrag mit „Einzelbilder nach dem Video behalten“ rendern.
+   Danach zeigt die Liste „Behaltene Einzelbilder belegen …“ und den
+   Knopf „Einzelbilder löschen“.
+
+Selbst prüfen
+- npm test (Node 22 oder neuer): 324 Tests, davon 6 neue für Ton,
+  Speicherplatz und Aufräumen. Sie laufen ohne installiertes Blender.
+
+Gesamtprüfung der Etappe 12 (alle zehn Funktionen)
+- Öffnen, Vorschau, Auflösung, Renderbereich, Engine, Fortschritt,
+  Restzeit, Warteschlange, Abbrechen und Import sind mit den Tests und
+  im Browser geprüft, dazu mit echtem Blender 4.5 und Cycles.
+
+Nur unter Windows prüfbar (hier nicht getestet)
+- blender.exe und taskkill beim Abbrechen, Eevee und Grafikkarte,
+  4K-Läufe, Blender 5, Ton aus Lautsprecher-Objekten.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 12.2 · BLENDER: WARTESCHLANGE FÜR MEHRERE PROJEKTE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.2“.
+Neu ist test/blender122.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, studio.html (Versionsanzeige),
+test/blender121.test.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0, 12.1 und 11.0 bis 11.4.4 vollständig. Keine
+npm-Installation. Ein Auftrag aus 12.1 wird übernommen.
+
+Was ist neu
+Mehrere Blender-Projekte lassen sich vorbereiten und nacheinander
+rendern:
+- „In die Warteschlange“ (links unter dem Bild, neben „Bereich
+  rendern“) merkt den eingestellten Bereich als Auftrag vor
+- „Warteschlange starten“ rendert alle wartenden Aufträge der Reihe
+  nach, immer nur einen gleichzeitig
+- Liste „Warteschlange“ rechts: Stand jedes Auftrags, Reihenfolge
+  ändern (↑ ↓), Auftrag entfernen (×), „Erledigte entfernen“
+- „Warteschlange anhalten“: der laufende Auftrag rendert zu Ende,
+  danach startet kein weiterer
+- Öffnen und Einstellen bleiben während des Renderns frei, damit
+  weitere Aufträge dazukommen können
+- Beim Öffnen einer Datei stehen die Einstellungen ihres letzten
+  Auftrags wieder da (Auflösung, Bereich, Engine, „Einzelbilder
+  behalten“)
+
+Ausprobieren
+1. Erstes Projekt öffnen, einen kurzen Bereich einstellen (zum Beispiel
+   1 bis 10) und „In die Warteschlange“ wählen. Rechts erscheint die
+   Liste „Warteschlange“ mit „Wartet · Platz 1“.
+2. Zweites Projekt öffnen (oder dasselbe mit anderem Bereich) und
+   wieder „In die Warteschlange“ wählen.
+3. Mit ↑ und ↓ die Reihenfolge ändern, wenn nötig.
+4. „Warteschlange starten“ wählen. Der erste Auftrag läuft, links steht
+   wie bisher der Fortschritt mit Restzeit. Danach startet der nächste
+   von selbst. Jedes fertige Video liegt in der Videothek.
+5. Ein Klick auf einen Auftrag in der Liste zeigt ihn links, mit
+   „Fortsetzen“, „Verwerfen“ oder „Im Studio öffnen“. Ein zweiter Klick
+   zeigt wieder den laufenden Auftrag.
+
+Wichtig zu wissen
+- „Bereich rendern“ startet wie in 12.1 sofort und rendert nur diesen
+  einen Auftrag. Arbeitet Blender schon, reiht sich der Auftrag hinten
+  ein und startet danach von selbst.
+- Ein Fehler in einem Auftrag hält die Warteschlange nicht auf, der
+  nächste startet. Der fehlerhafte Auftrag bleibt in der Liste und
+  lässt sich fortsetzen.
+- „Rendern abbrechen“ beendet den laufenden Auftrag und hält die
+  Warteschlange an. Die übrigen Aufträge warten weiter.
+- Nach einem Neustart des Studios stehen alle Aufträge wieder da. Ein
+  Auftrag, der beim Beenden lief, ist „Unterbrochen“ und steht vorn.
+  Es rendert nichts von selbst: „Warteschlange starten“ macht weiter,
+  fertige Bilder werden nicht noch einmal gerendert.
+- Wurde eine .blend-Datei nach dem Einreihen in Blender neu
+  gespeichert, endet ihr Auftrag mit einer Meldung. Dann das Projekt
+  neu öffnen und neu einreihen.
+- Die Einstellungen eines Auftrags gelten ab dem Einreihen. Spätere
+  Änderungen rechts wirken erst auf den nächsten Auftrag.
+- „Erledigte entfernen“ und × nehmen Aufträge aus der Liste. Die Videos
+  bleiben in der Videothek. Behaltene Einzelbilder des Auftrags werden
+  dabei gelöscht (mit Rückfrage).
+- Die Vorschau eines Einzelbilds geht nur, solange Blender nicht
+  rendert.
+- „Skripte dieser Datei erlauben“ ist nach jedem Öffnen aus und wird
+  nicht gemerkt.
+- Höchstens 40 Aufträge stehen in der Liste.
+- Die Videos haben noch keinen Ton. Ton, Speicherplatzprüfung und
+  Aufräumen folgen mit 12.3.
+
+Selbst prüfen
+- npm test (Node 22 oder neuer): 318 Tests, davon 6 neue für die
+  Warteschlange. Sie laufen ohne installiertes Blender.
+
+Nur unter Windows prüfbar (hier nicht getestet)
+- Zwei echte Projekte nacheinander mit blender.exe, Abbrechen während
+  der Warteschlange, Eevee und Grafikkarte.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 12.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.1“.
+Neu ist test/blender121.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, blender120.py, server.cjs (eine Zeile),
+studio.html (Übernahme des fertigen Videos, Versionsanzeige),
+testhilfe/attrappe-blender120.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0 und 11.0 bis 11.4.4 vollständig. Keine npm-Installation.
+FFmpeg muss wie bisher über PATH erreichbar sein.
+
+Was ist neu
+Die Blender-Arbeitsfläche rendert jetzt den ganzen Bildbereich und legt
+das fertige Video in die Videothek des Studios:
+- „Bereich rendern“ (links unter dem Bild, neben „Vorschau rendern“)
+- Fortschritt: Bild x von y, Balken, zuletzt fertiges Bild auf der Bühne
+- Zeitberechnung: Zeit je Bild und geschätzte Restzeit
+- „Rendern abbrechen“ und „Fortsetzen“ (nur fehlende Bilder)
+- Import: MP4 im Ordner Videos, Knopf „Im Studio öffnen“
+Die Warteschlange für mehrere Projekte folgt mit 12.2.
+
+Ausprobieren
+1. Im Studio „Blender“ wählen, Projekt öffnen, Auflösung, Start- und
+   Endbild und Engine einstellen. Für einen ersten Versuch einen kurzen
+   Bereich wählen, zum Beispiel 1 bis 30.
+2. „Bereich rendern“ wählen. Unter dem Bild erscheint „Rendern“ mit
+   dem Stand: „Bild 12 von 30 wird gerendert“, darunter fertige Bilder
+   in Prozent, Laufzeit, Zeit je Bild und Restzeit. Auf der Bühne steht
+   jeweils das zuletzt fertige Bild.
+3. Nach dem letzten Bild baut FFmpeg das MP4 (H.264, Bildrate der
+   Datei). Das fertige Video spielt auf der Bühne.
+4. „Im Studio öffnen“ schliesst die Blender-Seite und zeigt den Clip in
+   der Videothek. Er heisst „Blender-<Projektname>-<Kennung>.mp4“ und
+   liegt in KodiniStudio\Videos.
+5. Zum Testen einmal „Rendern abbrechen“ wählen. Die fertigen Bilder
+   bleiben erhalten. „Fortsetzen“ rendert nur die fehlenden.
+
+Wichtig zu wissen
+- Blender schreibt zuerst Einzelbilder (PNG) nach
+  StudioDaten\Blender\Folgen. Erst daraus entsteht das Video. Deshalb
+  geht bei einem Abbruch, einem Absturz von Blender oder beim Beenden
+  des Studios kein fertiges Bild verloren.
+- Nach dem fertigen Video werden die Einzelbilder gelöscht. Der Haken
+  „Einzelbilder nach dem Video behalten“ (unter Einstellungen) lässt
+  sie liegen. Einzelbilder in 4K brauchen viel Platz, grob 10 bis 25 MB
+  je Bild.
+- Die Restzeit erscheint ab dem zweiten fertigen Bild. Das erste Bild
+  zählt nicht mit, weil Blender dabei lädt. Gemittelt werden die
+  letzten zehn Bilder.
+- Wird das Studio während des Renderns beendet, endet auch Blender. Nach
+  dem nächsten Start steht der Auftrag als „Unterbrochen“ da und lässt
+  sich fortsetzen. Die Seite darf während des Renderns geschlossen oder
+  neu geladen werden, der Server rendert weiter.
+- Während des Renderns sind Vorschau, Öffnen und die Einstellungen
+  gesperrt. Es läuft immer nur ein Blender-Vorgang.
+- Diese Etappe kennt einen Auftrag. Ein neuer Start ersetzt den
+  vorigen. Liegen noch unfertige oder behaltene Einzelbilder da, fragt
+  die Seite vorher nach. Fertige Videos bleiben immer erhalten.
+- „Verwerfen“ entfernt den Auftrag und seine Einzelbilder, nicht das
+  Video.
+- Wurde die .blend-Datei nach dem Start in Blender neu gespeichert,
+  lässt sich der Auftrag nicht fortsetzen, weil die fertigen Bilder
+  nicht mehr dazu passen. Dann das Projekt neu öffnen und neu rendern.
+- Das Video hat keinen Ton. Ton aus der Blender-Szene folgt mit 12.3.
+- Hat die Szene eine Bildschrittweite grösser als 1, rendert das Studio
+  dieselben Bilder wie Blender und setzt sie mit der Bildrate der Datei
+  zusammen.
+
+Meldungen
+- „Blender endete vorzeitig nach x von y Bildern“: Blender ist
+  abgestürzt oder wurde von aussen beendet. Darunter stehen die letzten
+  Zeilen von Blender. „Fortsetzen“ macht bei den fehlenden Bildern
+  weiter.
+- „FFmpeg wurde nicht gefunden“: Die Bilder sind fertig. FFmpeg
+  installieren, Studio neu starten, „Fortsetzen“ wählen.
+- „FFmpeg konnte das Video nicht schreiben“: meist ist der Datenträger
+  voll. Platz schaffen und „Fortsetzen“ wählen.
+
+Prüfen
+   npm test
+erwartet 312 bestandene Tests. Die neuen Tests verwenden die
+Blender-Attrappe und das echte FFmpeg.
+In der Entwicklung geprüft mit Blender 4.5.18 LTS und Cycles auf dem
+Prozessor, einschliesslich Abbrechen und Fortsetzen. Nicht geprüft
+werden konnten das Abbrechen unter Windows (dort beendet das Studio
+Blender über taskkill), Eevee, Rendern auf der Grafikkarte, 4K-Läufe
+und Blender 5.x. Bitte dazu Rückmeldung geben.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 12.0 · BLENDER: PROJEKT ÖFFNEN UND VORSCHAU
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.0“.
+Neu sind blender.html, blender120.js, blender120.cjs, blender120.py,
+test/blender120.test.cjs und testhilfe/attrappe-blender120.cjs. Geändert sind
+server.cjs (eine Zeile), medien.cjs (Blender-Suche), studio.html (Knopf
+„Blender“, Versionsanzeige) und die Versionsprüfungen der Tests.
+Enthält 11.0 bis 11.4.4 vollständig. Keine npm-Installation.
+
+Was ist neu
+Im Studio gibt es links den Knopf „Blender“. Er öffnet eine eigene
+Arbeitsfläche für vorhandene .blend-Dateien. Dieser erste Teil (12.0)
+kann ein Projekt öffnen, Auflösung, Renderbereich und Renderengine
+einstellen und ein einzelnes Bild als Vorschau rendern. Das Rendern des
+ganzen Bereichs mit Fortschritt, Abbrechen und Import folgt mit 12.1,
+die Warteschlange mit 12.2.
+
+Voraussetzung
+Blender 4.2 oder neuer ist installiert. Das Studio sucht blender.exe
+1. in der Umgebungsvariable KODINI_BLENDER (voller Pfad zu blender.exe),
+2. unter C:\Program Files\Blender Foundation\Blender <Version>
+   (die neueste Version zuerst),
+3. über PATH.
+Die gefundene Version steht oben rechts auf der Blender-Seite und unter
+„Programme prüfen“. Nach einer Installation „Blender neu suchen“ wählen.
+Liegt Blender an einem anderen Ort, vor dem Start in PowerShell:
+   $env:KODINI_BLENDER = "D:\Programme\Blender\blender.exe"
+   .\Start.cmd
+
+Ausprobieren
+1. Im Studio „Blender“ wählen.
+2. „Durchsuchen …“ öffnet einen Ordnerdialog des Studios. Er zeigt nur
+   Ordner und .blend-Dateien. Ein Klick auf eine .blend-Datei öffnet
+   sie. Alternativ den Pfad einfügen und „Öffnen“ wählen (Enter geht
+   auch, Anführungszeichen aus „Als Pfad kopieren“ stören nicht).
+3. „Angaben der Datei“ zeigt Bildbereich, Bildrate, Auflösung, Engine,
+   Samples und Kamera so, wie sie in der Datei stehen.
+4. Unter „Einstellungen“ Auflösung (Wie in der Datei, HD, Full HD, 4K),
+   Start- und Endbild und die Engine (Eevee oder Cycles) wählen. Die
+   Zeile darunter nennt Bildzahl, Dauer und Bildgrösse.
+5. Links das gewünschte Bild eintragen und „Vorschau rendern“ wählen.
+   Während Blender rechnet, steht der Stand unter dem Bild, bei Cycles
+   mit Samples und Balken. „Abbrechen“ beendet Blender sofort.
+6. „Halbe Auflösung“ ist für schnelle Kontrollen eingeschaltet. Ohne
+   Haken rendert die Vorschau in der vollen gewählten Grösse.
+7. „← Studio“ führt zurück. „Zuletzt geöffnet“ merkt sich zwölf
+   Projekte, auch über einen Neustart hinweg.
+
+Wichtig zu wissen
+- Die .blend-Datei bleibt an ihrem Ort und wird nie gespeichert oder
+  verändert. Verknüpfte Texturen bleiben deshalb gültig. Alle
+  Einstellungen der Arbeitsfläche gelten nur für das Rendern aus dem
+  Studio.
+- Samples, Kamera, Farbeinstellungen und Rechengerät (Prozessor oder
+  Grafikkarte) bleiben wie in der Datei.
+- Eine feste Auflösung (HD, Full HD, 4K) wird genau gesetzt. Hat die
+  Datei ein anderes Seitenverhältnis, ändert sich der Bildausschnitt.
+  Die Seite weist dann darauf hin. „Wie in der Datei“ ändert nichts.
+- Python-Skripte, die in einer .blend-Datei stecken, werden nicht
+  ausgeführt. Der Haken „Skripte dieser Datei erlauben“ schaltet sie für
+  dieses Projekt ein. Nur bei eigenen Dateien verwenden, die Skripte
+  brauchen (bestimmte Rigs oder Treiber).
+- Es läuft immer nur ein Blender-Vorgang. Die erste Vorschau nach dem
+  Start dauert länger, weil Blender lädt.
+- Das Vorschaubild liegt unter StudioDaten\Blender\Vorschau, es bleibt
+  jeweils nur das letzte. Die Liste der zuletzt geöffneten Projekte
+  liegt in StudioDaten\Blender\zuletzt.json.
+- Alles arbeitet lokal, ohne Internet und ohne KI.
+
+Meldungen
+- „Blender nicht gefunden“: Blender installieren oder KODINI_BLENDER
+  setzen, dann „Blender neu suchen“.
+- „… braucht Blender 4.2 oder neuer“: Die gefundene Version ist zu alt.
+- „Blender konnte die Datei nicht öffnen“: Die Datei ist beschädigt
+  oder mit einem deutlich neueren Blender gespeichert.
+- „Die Szene … hat keine Kamera“: In Blender eine aktive Kamera setzen
+  und die Datei speichern, dann im Studio neu öffnen.
+- „Die Datei wurde geändert …“: Nach dem Speichern in Blender das
+  Projekt im Studio neu öffnen.
+
+Prüfen
+   npm test
+erwartet 306 bestandene Tests. Die neuen Tests brauchen kein
+installiertes Blender, sie verwenden eine Attrappe.
+In der Entwicklung geprüft mit Blender 4.5.18 LTS und Cycles auf dem
+Prozessor. Nicht geprüft werden konnten blender.exe unter Windows,
+Eevee, Rendern auf der Grafikkarte, das Abbrechen unter Windows und
+Blender 5.x. Bitte dazu Rückmeldung geben.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 11.4.4 · REGISSEUR BETRACHTET DIE GEÖFFNETE SZENE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten, weil sich die
+   Vorgaben für Claude geändert haben), Strg+F5 drücken. Oben rechts
+   steht „Lokal · Etappe 11.4.4“.
+Neu ist test/blick1144.test.cjs. Geändert sind ki82.js, szene.html,
+studio.html (nur Versionsanzeige) und die Tests. Enthält 11.0 bis
+11.4.3 vollständig.
+
+Was war das Problem
+Der Regisseur schien immer an derselben Szene zu hängen. Die Prüfung
+zeigt: Die Ebenen der Bühne wurden bei jeder Anfrage richtig und frisch
+gesendet. Drei andere Dinge haben Claude aber immer wieder auf dasselbe
+gelenkt:
+1. 3D-Ebenen waren für Claude leer. Gesendet wurde nur „3D-Ebene mit n
+   Objekten“, nicht der 3D-Text und nicht die Körper. Eine Bühne, die
+   nur aus 3D besteht, sah für Claude aus wie eine leere Szene.
+2. Die Medienbibliothek galt als Teil der Szene. Die vier mitgelieferten
+   Bilder (Kodini Logo, Lichtwellen, Sternenstaub, Orbit) gingen bei
+   jeder Anfrage als „Bilder der Szene“ mit, auch bei leerer Bühne.
+   Claude hat seine Ideen deshalb immer um dieselben Bilder gebaut.
+3. Das Gespräch einer gespeicherten Szene geht bei jeder Anfrage mit.
+   Frühere Antworten zu einem älteren Stand haben neue Antworten
+   mitgeprägt.
+
+Was ist neu
+- Claude sieht den Inhalt der 3D-Ebenen: je Objekt Art, Name, bei
+  3D-Text den Text, Farbe, Material, ob es sich bewegt und welche
+  Buchstaben-Animation läuft. Ändern kann der Regisseur den 3D-Inhalt
+  weiterhin nicht.
+- Jedes Bild trägt die Angabe, ob es auf der Bühne liegt oder nur in der
+  Medienbibliothek. Bibliotheksbilder sind für Claude nur verfügbares
+  Material, kein Thema.
+- Eine leere Bühne ist als leer gekennzeichnet. Claude beschreibt dann
+  nichts und verbessert nichts, sondern bringt eine eigene Idee. Ohne
+  Anweisung schlägt er von sich aus ein Thema vor.
+- Claude bekommt die feste Regel: Massgeblich ist die Szene, die jetzt
+  auf der Bühne liegt. Wo das frühere Gespräch dem widerspricht, gilt
+  die Szene.
+- Im Bedienfeld des Regisseurs steht neu die Zeile „Claude betrachtet:
+  «Name der Szene» · n Ebenen“ oder „Bühne leer, bereit für eine eigene
+  Idee“, dazu wie viele Einträge das Gespräch dieser Szene hat.
+
+So prüfst du es
+1. „Neue Szene“ wählen. Im Bedienfeld steht „Bühne leer, bereit für
+   eine eigene Idee“. „Ideen“ anklicken: Claude bringt neue Konzepte,
+   ohne die Beispielbilder als Thema zu nehmen.
+2. Eine 3D-Ebene mit 3D-Text anlegen, den Text ändern, „Szene
+   analysieren“: Claude nennt den 3D-Text.
+3. Eine andere Szene öffnen: Die Zeile „Claude betrachtet“ wechselt mit.
+
+Gut zu wissen
+- Jede gespeicherte Szene hat ihr eigenes Gespräch. „Neue Szene“ beginnt
+  ohne Gespräch. „Verlauf leeren“ löscht das Gespräch der offenen Szene.
+- „Regie übernehmen“ und „Szene erstellen“ brauchen bei leerer Bühne
+  weiterhin einen Satz, was entstehen soll. „Ideen“ geht ohne.
+
+Grenzen
+- Ob die Ideen jetzt wirklich abwechslungsreich sind, zeigt nur ein
+  Lauf mit echtem Schlüssel. In der Prüfumgebung gibt es keinen
+  Schlüssel; geprüft ist, was an Claude gesendet wird.
+- Der Regisseur kann den 3D-Inhalt nur lesen, nicht ändern.
+- Von einer 3D-Ebene gehen höchstens 30 Objekte in die Beschreibung.
+
+Prüfung
+npm test: alle Tests grün. Im Browser mit nachgestellten Antworten
+geprüft: gesendeter Stand bei Beispielszene, neuer Szene, 3D-Ebene,
+Szenenwechsel und nach dem Speichern.
+
+----------------------------------------------------------------------
+
+KODINI ANIMATION STUDIO · ETAPPE 11.4.3 · BUCHSTABENWEISES VERSCHWINDEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.3“.
+Geändert sind drei110.js, drei110-seite.js, szene.html, studio.html
+(nur Versionsanzeige) und die Tests. Enthält 11.0 bis 11.4.2
+vollständig.
+
+Was ist neu
+3D-Texte können jetzt auch Buchstabe für Buchstabe verschwinden. Im
+Abschnitt „Buchstaben-Animation“ (Eigenschaften des 3D-Textes und Reiter
+„Animation“) heisst die bisherige Auswahl „Erscheinen“, darunter steht
+neu „Verschwinden“:
+- Löschen (Schreibmaschine): Buchstabe für Buchstabe weg
+- Ausblenden
+- Absinken, Aufsteigen
+- Schrumpfen, Wegdrehen
+- Umkippen (3D), Wegwirbeln (3D), Abflug nach vorn (3D)
+Dazu eine eigene Reihenfolge (Vorwärts, Rückwärts, Von der Mitte,
+Zufällig), ein eigener Versatz und eine eigene Dauer.
+
+Wann der Text verschwindet
+Das Verschwinden endet immer mit der 3D-Ebene. Unter den Feldern steht,
+wie viele Sekunden vor dem Ende es beginnt. Soll der Text früher
+verschwinden, das Ende der Ebene in der Zeitleiste nach vorn ziehen.
+Wird die Ebene verlängert oder gekürzt, rückt das Verschwinden mit.
+
+Gut zu wissen
+- Erscheinen und Verschwinden lassen sich frei mischen, zum Beispiel
+  „Schreibmaschine“ herein und „Abflug nach vorn“ hinaus. Auch die Welle
+  kann am Ende buchstabenweise verschwinden.
+- Ist die Ebene kürzer als Erscheinen und Verschwinden zusammen,
+  überlagern sich beide. Dann die Ebene verlängern oder Versatz und
+  Dauer kleiner stellen.
+- Solange die Bühne ruht (■), ist der ganze Text zu sehen.
+- Szenen aus 11.4.2 bleiben unverändert.
+
+Grenzen
+- Der Zeitpunkt des Verschwindens ist an das Ende der Ebene gebunden,
+  ein freier Zeitpunkt lässt sich nicht eintragen.
+- Die Werte haben keine eigenen Keyframes.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: jeder Abgang beginnt beim
+fertigen Text und endet unsichtbar, Reihenfolge, kürzere Ebene, beide
+Bedienfelder, MP4-Export, dazu die Prüfläufe der Etappen 11.0 bis
+11.4.2.
+
+----------------------------------------------------------------------
+
+KODINI ANIMATION STUDIO · ETAPPE 11.4.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.2“.
+Neu ist test/buchstaben1142.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, schrift110.js, szene.html, studio.html (nur
+Versionsanzeige) und die Tests. Enthält 11.0 bis 11.4.1 vollständig.
+
+Was ist neu
+3D-Texte lassen sich Buchstabe für Buchstabe animieren, mit denselben
+Effekten wie 2D-Texte und drei zusätzlichen, die nur in 3D gehen:
+- Schreibmaschine, Einblenden, Aufsteigen, Fallen, Zoomen, Drehen, Welle
+- Kippen (3D): jeder Buchstabe klappt aus der Waagrechten hoch
+- Wirbeln (3D): jeder Buchstabe dreht sich einmal um die senkrechte
+  Achse
+- Anflug aus der Tiefe (3D): jeder Buchstabe fliegt von vorn an seinen
+  Platz
+Jeder Buchstabe bleibt ein echter 3D-Körper: Licht, Schatten, Material
+und Spiegelung wirken während der Bewegung weiter.
+
+Bisher zeigte der Reiter „Animation“ bei einer 3D-Ebene die Felder der
+2D-Buchstaben an, sie hatten dort aber keine Wirkung. Jetzt stehen dort
+die Felder des 3D-Textes.
+
+So geht es
+1. 3D-Ebene wählen, 3D-Text wählen (oder hinzufügen).
+2. Im Reiter „Eigenschaften“ unter Tiefe und Fase den Abschnitt
+   „Buchstaben-Animation“ öffnen, oder im Reiter „Animation“ den
+   Abschnitt „Buchstaben · 3D-Text“. Beide zeigen dieselben Werte.
+3. Effekt wählen, zum Beispiel „Schreibmaschine“.
+4. „Vorschau“ spielt die Bewegung.
+
+Die Felder
+- Effekt: siehe oben. „Ohne“ schaltet die Animation aus.
+- Reihenfolge: Vorwärts, Rückwärts, Von der Mitte, Zufällig.
+- Beginn (s): Sekunden nach dem Beginn der 3D-Ebene.
+- Versatz (s): Abstand von Buchstabe zu Buchstabe. Leerzeichen zählen
+  als Schritt.
+- Dauer (s): so lange braucht ein einzelner Buchstabe (nicht bei
+  Schreibmaschine).
+- Wellenhöhe (%) und Tempo (Hz): nur bei „Welle“. Die Welle läuft über
+  die ganze Dauer der Ebene.
+Unter den Feldern steht, nach wie vielen Sekunden der Text fertig ist.
+
+Gut zu wissen
+- Jeder 3D-Text hat seine eigene Buchstaben-Animation. Zwei Texte in
+  derselben Ebene können verschieden laufen.
+- Solange die Bühne ruht (■), ist der ganze Text zu sehen. Steht die
+  Zeitmarke in der Zeitleiste vor dem Beginn, ist der Text noch nicht
+  da. Das ist kein Fehler: ■ zeigt ihn wieder ganz.
+- Keyframes des Objekts (Lage, Drehung, Grösse, Material) und die
+  Buchstaben-Animation laufen zusammen. So kann der Text hereinfahren,
+  während er geschrieben wird.
+- Auftritt und Abgang der Ebene (Reiter „Animation“ oben) wirken
+  weiter auf das ganze 3D-Bild.
+- PNG-Export zeigt den fertigen Text.
+- Bestehende Szenen bleiben unverändert. Ohne Effekt wird der Text wie
+  bisher als ein Stück gezeichnet.
+
+Grenzen
+- Die Werte der Buchstaben-Animation haben keine eigenen Keyframes.
+- Es gibt nur das Erscheinen, kein buchstabenweises Verschwinden.
+- Beim Einblenden sind die Buchstaben kurz halb durchsichtig. Bei
+  dicken Körpern kann man dabei durch die Vorderseite auf die
+  Rückseite sehen.
+- Der KI-Regisseur lässt 3D-Ebenen weiterhin unverändert.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: jeder Effekt beginnt
+verändert und endet im fertigen Text, Reihenfolgen, Beginn, mehrzeiliger
+Text, beide Bedienfelder, Rückgängig, MP4-Export, dazu die Prüfläufe der
+Etappen 11.0 bis 11.4.1.
+
+----------------------------------------------------------------------
+
+KODINI ANIMATION STUDIO · ETAPPE 11.4.1 · LICHT WIRKT SICHTBAR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.1“.
+Geändert sind drei110.js, szene.html, studio.html (nur Versionsanzeige)
+und die Tests. Enthält 11.0 bis 11.4 vollständig.
+
+Was war das Problem
+Ein 3D-Text reagierte kaum auf Lichtfarbe und Lichtstärke. Der Text
+selbst war in Ordnung. Zwei Dinge haben das Licht überdeckt:
+1. Die Umgebung. Mit Spiegelung 1 beleuchtet die Umgebung alle Objekte
+   schon fast voll. Ein Licht kommt nur noch obendrauf und fällt kaum
+   auf.
+2. Reines Metall. Gold und Chrom (Metall 1) nehmen keine Lichtfarbe an.
+   Sie spiegeln die Umgebung und zeigen ein Licht nur als Glanzpunkt.
+
+Was ist neu
+Im Abschnitt der 3D-Ebene steht über Grundhelligkeit und Spiegelung die
+Auswahl „Lichtstimmung“:
+- Hell und gleichmässig: Grundhelligkeit 1, Spiegelung 1 (wie bisher)
+- Lichter bestimmen das Bild: Grundhelligkeit 0,3, Spiegelung 0,4
+- Dunkel, fast nur Lichter: Grundhelligkeit 0,05, Spiegelung 0,15
+- Eigene Werte: erscheint, sobald die beiden Felder von Hand geändert
+  wurden
+Die Auswahl stellt nur diese beiden Felder ein und ist ein
+Rückgängig-Schritt. Bestehende Szenen und neue 3D-Ebenen bleiben
+unverändert, bis eine Stimmung gewählt wird.
+
+Zwei Hinweise erscheinen von selbst:
+- Wenn Lichter da sind und die Spiegelung 0,8 oder mehr beträgt: Die
+  Umgebung beleuchtet schon fast voll.
+- Wenn das gewählte Objekt fast reines Metall ist (Metall ab 0,8):
+  Metall zeigt Licht nur als Glanzpunkt.
+
+So nimmt ein goldener Text die Lichtfarbe an
+1. 3D-Ebene wählen, Lichtstimmung „Lichter bestimmen das Bild“.
+2. Text wählen, Metall auf etwa 0,6 und Rauheit auf etwa 0,4 stellen.
+3. Licht wählen, Farbe und Stärke ändern. Der Text ändert sich jetzt
+   deutlich.
+Soll das Gold voll spiegeln, Metall bei 1 lassen. Dann zeigt sich das
+Licht als Glanzpunkt, am besten mit Rauheit um 0,3 bis 0,5.
+
+Grenzen
+- Die Stimmung gilt für die ganze 3D-Ebene, nicht je Objekt.
+- Die Stimmung ist nicht animierbar.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: Stimmung wählen,
+Rückgängig, Hinweise, Wirkung eines roten Lichts auf einen 3D-Text,
+dazu die Prüfläufe der Etappen 11.0 bis 11.4.
+
+----------------------------------------------------------------------
+
+KODINI ANIMATION STUDIO · ETAPPE 11.4 · KEYFRAMES UND KAMERAFAHRTEN IN 3D
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.4“.
+Neu ist test/keys114.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 bis 11.3 vollständig.
+
+Was ist neu
+In der 3D-Ebene lassen sich Objekte, Lichter und die Filmkamera mit
+Keyframes bewegen. Modelle mit eingebauter Animation spielen sie ab.
+Bestehende Szenen bleiben unverändert: Ohne Keyframes steht alles still
+wie bisher.
+
+So entsteht eine Bewegung
+1. 3D-Ebene wählen. Zeitmarke an den Anfang stellen (Regler unter der
+   Bühne oder Klick in die Zeitleiste).
+2. Objekt wählen, im Abschnitt „Animation des Objekts“ auf
+   „◆ Keyframe setzen“ klicken. Der Keyframe hält alle Werte des
+   Objekts fest: Lage, Drehung, Grösse, Farbe und Material.
+3. Zeitmarke verschieben, zum Beispiel auf 4 s.
+4. Einen Wert ändern: Lage eintippen, in der Arbeitsansicht am Griff
+   ziehen, Farbe wählen. Das Studio legt an der Zeitmarke von selbst
+   einen Keyframe an.
+5. „Vorschau“ zeigt die Bewegung.
+Merke: Hat ein Objekt Keyframes, wird jede Änderung an der Zeitmarke zu
+einem Keyframe. Ohne Keyframes ändert sich wie bisher der feste Wert.
+
+Der Keyframe-Block (bei Objekt, Kamera und Licht gleich)
+• „◆ Keyframe setzen“ und „Keyframe löschen“ wirken an der Zeitmarke.
+• Darunter stehen die Zeiten aller Keyframes. Ein Klick springt hin.
+• Steht die Zeitmarke auf einem Keyframe, erscheinen zwei Felder:
+  „Kurve bis zum nächsten“: weich (Vorgabe), gleichmässig, anfahren,
+  abbremsen, halten (bleibt stehen und springt beim nächsten Keyframe).
+  „Zeit (s)“: verschiebt den Keyframe.
+• „Alle Keyframes löschen“: Das Objekt bleibt stehen, wie es an der
+  Zeitmarke aussieht.
+• In der Zeitleiste zeigt die Spur der 3D-Ebene violette Rauten für
+  alle Keyframes der Ebene.
+• Die Felder rechts zeigen immer die Werte an der Zeitmarke.
+
+Was Keyframes tragen
+• Objekt: Lage, Drehung, Grösse, Farbe, Leuchtfarbe, Metall, Rauheit,
+  Durchlässigkeit, Brechung, Leuchten, Deckkraft. Damit geht auch:
+  einblenden über Deckkraft, Farbwechsel, von matt zu Chrom.
+  Drehung reicht bis 3600 Grad, also zehn Umdrehungen.
+• Licht: Stärke, Farbe, Lage, je nach Art Ziel, Kegel, Rand und
+  Reichweite. „Wirft Schatten“ bleibt ein fester Wert.
+• Kamera: Standort, Blickziel, Brennweite.
+• Fest bleiben: Name, Form, Text, Schrift, Tiefe, Fase, Schatten je
+  Objekt, Grundhelligkeit, Spiegelung, Weichheit der Schatten.
+
+Kamerafahrt
+• Abschnitt „Kamerafahrt“ unter der Filmkamera. Ablauf wie beim Objekt:
+  Keyframe setzen, Zeitmarke verschieben, Standort oder Blickziel
+  ändern.
+• Bequemer in der Arbeitsansicht: Zeitmarke setzen, Ansicht drehen und
+  zoomen, dann „Blick der Arbeitsansicht übernehmen“. Mit Keyframes
+  entsteht so an der Zeitmarke ein Kamerapunkt.
+• „Bahn der Kamera“: Bogen (Vorgabe) führt die Kamera ohne Knick durch
+  alle Punkte. Gerade verbindet die Punkte direkt.
+• Für eine Fahrt ohne Halt an den Zwischenpunkten die Kurve der
+  Keyframes auf „gleichmässig“ stellen, beim ersten auf „anfahren“,
+  beim vorletzten auf „abbremsen“.
+• Die Arbeitsansicht zeigt die Kamerafahrt als gelbe Linie, den Weg des
+  gewählten Objekts als türkise Linie.
+• Die 2D-Kamera der Szene (Reiter „Szene“) bleibt, wie sie ist. Sie
+  bewegt das fertige Bild, die 3D-Kamera den Blick in den Raum.
+
+Animation eines Modells
+• Enthält ein GLB- oder GLTF-Modell Animationen, erscheint beim Modell
+  der Abschnitt „Animation des Modells“: Auswahl der Animation mit
+  Dauer, Tempo (0,1 bis 5) und „Wiederholen“.
+• Die Animation beginnt mit der 3D-Ebene. Ohne „Wiederholen“ bleibt das
+  Modell am Ende stehen.
+• Keyframes und Modell-Animation wirken zusammen: Eine Figur kann
+  laufen und dabei durch den Raum bewegt werden.
+
+Zeit und Ebene
+• Keyframes hängen an der 3D-Ebene, nicht an der Szene. Verschiebst
+  oder kürzt du die Ebene in der Zeitleiste, wandern sie mit (wie bei
+  den Keyframes der 2D-Ebenen).
+• Beim Bearbeiten der 3D-Ebene bleibt die Zeitmarke jetzt stehen.
+  Bisher sprang sie nach jeder grösseren Änderung zurück.
+
+Meine Entscheidungen in dieser Etappe
+• Ein Keyframe hält alle Werte eines Objekts fest, nicht einzelne.
+  Das ist einfacher zu bedienen als eine Spur je Wert.
+• Automatischer Keyframe bei jeder Änderung, sobald ein Ziel Keyframes
+  hat.
+• Eine Materialvorgabe (Gold, Glas …) oder „Wie in der Datei“ gilt für
+  die ganze Dauer und nimmt Materialwerte aus den Keyframes.
+• Bogen nur für die Kamera. Objekte und Lichter fahren gerade von
+  Keyframe zu Keyframe.
+• Keyframes lassen sich in der Zeitleiste noch nicht mit der Maus
+  ziehen, nur über das Feld „Zeit (s)“.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Grenzen
+• 40 Keyframes je Objekt, Licht und Kamera.
+• Eine Animation je Modell gleichzeitig, bis 64 Animationen je Datei.
+• Rückgängig und der Wechsel zu einer anderen Ebene setzen die
+  Zeitmarke wie bisher zurück.
+
+Prüfung
+npm test: alle Tests bestanden (10 neue in test/keys114.test.cjs).
+Im Browser ohne Fenster mit Three.js 0.187 geprüft: Keyframes für
+Objekt, Material, Licht und Kamera, Kurven, Verschieben, Löschen,
+Griff in der Arbeitsansicht, Blick übernehmen, Bogen und Gerade,
+Ebene verschieben, Modell-Animation mit Tempo und Wiederholen,
+Speichern und Neuladen, Rückgängig, MP4-Export. Gleiche Zeit ergibt
+gleiches Bild. Szenen aus 11.0 bis 11.3 ergeben dasselbe Bild wie
+vorher.
+Nicht geprüft: Windows mit deiner Grafikkarte, Modelle mit Skelett
+(Figuren) und Morph-Animationen. Geprüft ist ein Modell mit bewegtem
+Knoten.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.3 · LICHT UND SCHATTEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.3“.
+Neu ist test/licht113.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 bis 11.2.1 vollständig.
+
+Was ist neu
+Eine 3D-Ebene hat jetzt bis zu 8 Lichter in vier Arten, Schatten und
+einen Schattenfänger. Alles steht rechts in den Eigenschaften der
+3D-Ebene im Abschnitt „Licht“. Bestehende Szenen sehen aus wie vorher:
+Ihr Licht ist ein Richtungslicht ohne Schatten.
+
+Lichter
+• „Licht hinzufügen“ bietet vier Arten:
+  Richtungslicht  gleichmässig aus einer Richtung, wie die Sonne.
+                  Felder: Lage und Ziel (zusammen die Richtung).
+  Punktlicht      strahlt von einem Ort in alle Richtungen, wie eine
+                  Glühbirne. Wird mit dem Abstand schwächer.
+  Spotlicht       Lichtkegel von einem Ort auf ein Ziel. Felder: Kegel
+                  in Grad (halber Öffnungswinkel, 1 bis 89), weicher
+                  Rand (0 hart, 1 weich auslaufend).
+  Grundlicht      hellt alles gleichmässig in einer Farbe auf. Kein
+                  Ort, kein Schatten.
+• Die Liste darunter zeigt alle Lichter. Ein Klick wählt ein Licht,
+  darunter stehen seine Felder: Stärke, Lichtfarbe, Lage, je nach Art
+  Ziel, Kegel, Rand und Reichweite. „Licht löschen“ entfernt es.
+• Reichweite (Punkt- und Spotlicht): Ab diesem Abstand kommt kein Licht
+  mehr an. 0 bedeutet unbegrenzt.
+• Punkt- und Spotlicht sind so abgestimmt, dass Stärke 3 in etwa
+  3,5 Einheiten Abstand ungefähr so hell ist wie ein Richtungslicht der
+  Stärke 3. Näher am Objekt wird es schnell heller.
+• Eine 3D-Ebene darf auch gar kein Licht haben. Dann wirken nur
+  Grundhelligkeit und Spiegelung.
+
+Lichter in der Arbeitsansicht
+• Jedes Licht mit Ort hat eine Marke: eine Kugel in der Lichtfarbe.
+  Richtungs- und Spotlicht haben zusätzlich einen kleinen Würfel am
+  Ziel und eine Linie dazwischen.
+• Licht in der Liste anklicken oder die Marke in der Arbeitsansicht
+  anklicken: Der Griff sitzt am Licht, Ziehen verschiebt es. Ein Klick
+  auf den Würfel greift das Ziel.
+• Ein Objekt anklicken (Liste oder Arbeitsansicht) gibt den Griff
+  wieder dem Objekt.
+• Jedes Ziehen ist ein Schritt für Strg+Z.
+
+Schatten
+• Bei Richtungs-, Punkt- und Spotlicht gibt es den Haken „Wirft
+  Schatten“. Höchstens 2 Lichter einer 3D-Ebene dürfen Schatten werfen.
+  Beim dritten erscheint ein Hinweis, der Haken bleibt leer.
+• „Schatten weich“ (0 bis 10) und „Schatten Stärke“ (0 bis 1) gelten
+  für alle Schatten der 3D-Ebene. 0 = harte Kante, 1 = voller Schatten.
+• Je Objekt steht neben der Farbe das Feld „Schatten“:
+  wirft und empfängt (Vorgabe), wirft nur, empfängt nur, kein Schatten.
+• Schatten fallen auf alle Objekte der 3D-Ebene, auch auf Modelle,
+  3D-Text und Logos.
+
+Schattenfänger
+• „Objekt hinzufügen“ hat den neuen Eintrag „Schattenfänger“. Das ist
+  eine grosse Fläche unter den Objekten (Höhe −0,5, Grösse 20 × 20), die
+  selbst unsichtbar ist und nur den Schatten zeigt. So fällt der
+  Schatten eines 3D-Objekts auf das, was hinter der 3D-Ebene liegt:
+  Bild, Farbfläche, Video, Text.
+• Wirft noch kein Licht Schatten, schaltet das Studio beim Hinzufügen
+  beim ersten geeigneten Licht „Wirft Schatten“ ein (im selben Schritt
+  für Strg+Z).
+• Der Fänger hat Lage, Drehung und Grösse wie jedes Objekt, dazu
+  „Farbe des Schattens“ und „Deckkraft des Schattens“. Material, Form
+  und das Feld „Schatten“ hat er nicht.
+• In der Arbeitsansicht ist sein Rand als Linie zu sehen, im Video
+  nicht. Steht ein Objekt nicht auf Höhe −0,5, den Fänger mit „Lage Y“
+  unter das Objekt schieben.
+
+Meine Entscheidungen in dieser Etappe
+• Neue 3D-Ebenen starten wie bisher ohne Schatten. Schatten kosten
+  Rechenzeit und sollen bewusst eingeschaltet werden.
+• Weichheit und Stärke gelten für die ganze 3D-Ebene, nicht je Licht.
+• Glas und halb durchsichtige Objekte werfen einen vollen Schatten.
+  Wer das nicht will, stellt das Objekt auf „empfängt nur“.
+• Das Schattenbild eines Richtungslichts richtet sich nach den
+  Objekten, die Schatten werfen. Sehr lange Schatten bei flachem Licht
+  können am Rand abgeschnitten sein.
+• Licht und Schatten sind noch nicht animierbar. Keyframes für Licht
+  folgen in 11.4.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Grenzen
+• 8 Lichter je 3D-Ebene, davon 2 mit Schatten.
+• Weichheit und Stärke der Schatten sind mit Three.js 0.187 geprüft
+  (deine Version). Ältere Versionen können beides schwächer oder gar
+  nicht zeigen.
+• Schatten verlängern die Rechenzeit je Bild, besonders beim Punktlicht
+  (es rechnet sechs Schattenbilder).
+
+Prüfung
+npm test: alle Tests bestanden (8 neue in test/licht113.test.cjs).
+Im Browser ohne Fenster mit Three.js 0.187 geprüft: alle vier
+Lichtarten, Reichweite, Kegel, Schatten ein und aus, Weichheit, Stärke,
+Schatten je Objekt, Schattenfänger über 2D-Ebenen, Grenze von zwei
+Schattenlichtern und acht Lichtern, Marke in der Arbeitsansicht ziehen,
+Speichern und Neuladen, Rückgängig, MP4-Export. Szenen aus 11.0 bis
+11.2 ergeben dasselbe Bild wie vorher.
+Nicht geprüft: Windows mit deiner Grafikkarte.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.2.1 · MATERIAL BLEIBT SICHTBAR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.2.1“.
+Geändert sind szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.2 vollständig: Wer 11.2 noch nicht eingespielt hat, nimmt
+nur dieses ZIP und liest den Abschnitt 11.2 weiter unten.
+
+Behoben in 11.2.1
+Gemeldet: Nach dem Hinzufügen eines Objekts fehlten in den
+Eigenschaften Name, Form, Lage und Material.
+Ursache: Die Felder erscheinen nur für das gewählte Objekt. Die Auswahl
+ging verloren, sobald ein Objekt gelöscht wurde (zum Beispiel der
+Würfel), ausserdem nach Rückgängig, nach dem Neuladen der Seite, nach
+dem Verdoppeln der 3D-Ebene und nach einem Klick ins Leere der
+Arbeitsansicht. Danach stand nur noch der Hinweis, ein Objekt
+anzuklicken.
+Jetzt: Enthält die 3D-Ebene Objekte, ist immer eines gewählt. Geht die
+Auswahl verloren, wählt das Studio das zuletzt angelegte Objekt. Ein
+Klick ins Leere der Arbeitsansicht hebt die Auswahl nicht mehr auf.
+Ein anderes Objekt wählst du wie bisher in der Liste oder in der
+Arbeitsansicht.
+
+Prüfung
+npm test: alle Tests bestanden. Im Browser ohne Fenster geprüft:
+Objekt hinzufügen, Würfel löschen, Rückgängig, Speichern und Neuladen,
+Klick ins Leere, 3D-Ebene verdoppeln. In jedem Fall sind die Felder und
+der Abschnitt „Material“ sichtbar. Derselbe Ablauf zeigt den Fehler im
+Stand 11.2.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.2 · MODELLE, 3D-TEXT UND SVG-LOGOS
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.2“.
+Neu sind schrift110.js, modell110.cjs und test/modell110.test.cjs.
+Geändert sind drei110.js, drei110.cjs, drei110-seite.js, server.cjs,
+szene.html und studio.html (nur Versionsanzeige). Enthält 11.0 bis 11.1
+vollständig. Der Studio-Server muss neu gestartet werden.
+
+Was ist neu
+In der 3D-Ebene stehen unter „Objekt hinzufügen“ drei neue Knöpfe:
+„3D-Text“, „Modell …“ und „SVG-Logo …“. Alle drei Objekte verhalten sich
+wie die Grundkörper: Lage, Drehung, Grösse, Material, Verdoppeln,
+Löschen, Griffe in der Arbeitsansicht, Rückgängig.
+
+3D-Text
+• „3D-Text“ legt den Schriftzug KODINI an. Rechts erscheinen Text,
+  Schrift, Tiefe und Fase.
+• Text: bis 200 Zeichen in bis zu 4 Zeilen, mittig gesetzt. Die Bühne
+  zeichnet beim Tippen mit.
+• Schrift: die Liste zeigt die TrueType-Schriften deines Rechners
+  (C:\Windows\Fonts und deine eigenen Schriften). Mit „Schrift laden
+  (.ttf) …“ nimmst du eine beliebige .ttf-Datei.
+• Tiefe (0–5): Dicke der Buchstaben, 0 = flach. Fase (0–0,2):
+  abgeschrägte Kante, die das Licht fängt.
+• Mit den Vorgaben aus 11.1 wird daraus Gold-, Chrom- oder Glasschrift.
+Das Studio liest die Schriftdatei selbst (schrift110.js), ohne
+Zusatzpaket und ohne Internet. Die gewählte Schrift wird nach
+StudioDaten\Schriften kopiert, damit die Szene sie immer findet.
+
+Modell (GLB oder GLTF)
+• „Modell …“ wählt eine Datei bis 100 MB. Sie wird nach
+  StudioDaten\Modelle kopiert und erscheint mittig, grösste Kante 2.
+• Das Modell zeigt zuerst sein eigenes Material („Wie in der Datei“).
+  Eine Vorgabe oder eine Farbe ersetzt es für das ganze Modell.
+  „Wie in der Datei“ stellt es wieder her.
+• Draco-komprimierte Modelle werden gelesen. Meshopt-Kompression ist
+  eingebaut, aber noch nicht mit einem echten Modell geprüft.
+• Am einfachsten ist GLB: Dort steckt alles in einer Datei. Ein Modell,
+  das auf weitere Dateien verweist (.bin, Texturen daneben), wird mit
+  einem Hinweis abgewiesen. In Blender: Export „glTF Binary (.glb)“.
+• Licht und Kamera aus dem Modell werden nicht übernommen, sie kommen
+  aus der 3D-Ebene.
+
+SVG-Logo
+• „SVG-Logo …“ macht aus den gefüllten Flächen eines SVG einen Körper.
+  Löcher bleiben Löcher. Tiefe und Fase wie beim Text.
+• Das Logo behält zuerst seine Farben („Wie in der Datei“). Metall,
+  Rauheit und die anderen Werte wirken trotzdem auf alle Flächen. Eine
+  Vorgabe wie Gold oder Chrom färbt das ganze Logo einheitlich.
+• Nur Flächen zählen. Konturen und Schrift im SVG vor dem Export in
+  Flächen umwandeln (Inkscape: Pfad → Objekt in Pfad umwandeln und
+  Kontur in Pfad umwandeln).
+
+So probierst du es aus
+1. „3D-Ebene hinzufügen“, dann „3D-Text“. Text ändern, Tiefe auf 0,5,
+   Vorgabe „Gold“.
+2. „SVG-Logo …“, dein Logo wählen, Tiefe 0,3. Danach Vorgabe „Chrom“ und
+   wieder „Wie in der Datei“.
+3. „Modell …“, eine GLB-Datei wählen. In der Arbeitsansicht anklicken
+   und mit den Griffen verschieben.
+4. „MP4 exportieren“. Der Export wartet, bis alle Dateien geladen sind.
+
+Gut zu wissen
+• Solange eine Datei lädt, steht an ihrer Stelle ein grauer Drahtwürfel.
+  Ein roter Drahtwürfel heisst: Die Datei fehlt oder ist nicht lesbar.
+  Der Grund steht unter den drei Knöpfen. Der Export bricht dann mit
+  derselben Meldung ab, damit kein Platzhalter im Video landet.
+• Modelle, Logos und Schriften liegen in StudioDaten. Wer eine Szene
+  auf einen anderen Rechner trägt, nimmt die Ordner StudioDaten\Modelle
+  und StudioDaten\Schriften mit.
+• Modelle und SVG dürfen nichts nachladen. Verweise auf Adressen
+  werden beim Import abgewiesen oder entfernt, Skripte im SVG ebenso.
+• Nicht unterstützt: OpenType-Schriften mit CFF-Umrissen (.otf),
+  Schriftsammlungen (.ttc), Unterschneidung und Ligaturen, Konturen im
+  SVG, Modelle mit KTX2-Texturen.
+• Animationen in Modellen werden noch nicht abgespielt. Das kommt mit
+  11.4, zusammen mit den Keyframes für 3D-Objekte.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Prüfung
+npm test: alle Tests bestanden (elf neue: Schriftleser mit selbst
+gebauter Schrift, auch gegen beschädigte Dateien, Ablage und Prüfung
+der Modelle, Bereinigung von SVG, Schriftliste, Routen, Regeln).
+Im Browser ohne Fenster geprüft: 3D-Text mit zwei Schriften, Umlauten
+und fehlenden Zeichen, GLB, GLTF mit eingebetteten Daten, ein
+Draco-Modell, Modell mit Verweis nach aussen (abgewiesen), SVG mit
+Loch und Skript, SVG ohne Flächen, Speichern und Neuladen, MP4 direkt
+nach dem Laden, fehlende Modelldatei, keine Abrufe fremder Adressen.
+Nicht geprüft: dein Rechner mit echter Grafikkarte, die Schriftliste
+unter Windows, grosse Modelle aus Blender oder von Sketchfab.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.1 · MATERIALIEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.1“.
+Geändert sind drei110.js, drei110.cjs, drei110-seite.js, szene.html,
+test/drei110.test.cjs und studio.html (nur Versionsanzeige). Enthält
+11.0 und 11.0.1 vollständig.
+
+Was ist neu
+Jedes Objekt einer 3D-Ebene hat jetzt ein Material. Rechts unter
+„Eigenschaften“ steht nach der Farbe der neue Abschnitt „Material“.
+
+Vorgaben (ein Klick)
+• Gold, Chrom, Metall gebürstet, Glas
+• Kunststoff matt, Kunststoff glänzend, Leuchtend
+Gold, Chrom, Metall und Glas setzen auch die Farbe. Die übrigen
+Vorgaben lassen die Farbe des Objekts stehen.
+
+Eigene Werte
+• Metall (0–1): 0 = Kunststoff, 1 = Metall.
+• Rauheit (0–1): 0 = spiegelglatt, 1 = matt.
+• Durchlässigkeit (0–1): 1 = Glas.
+• Brechung (1–2,33): 1,5 = Glas, 1,33 = Wasser, 2,33 = Diamant.
+• Leuchten (0–10) und Leuchtfarbe: eigenes Leuchten ohne Licht.
+• Deckkraft (0–1): macht das Objekt durchscheinend.
+Zahl eingeben und Enter drücken. Sobald du einen Wert von Hand
+änderst, steht die Vorgabe auf „Eigene Werte“. Die Farbe stellst du
+wie bisher über das Farbfeld ein, auch nach einer Vorgabe.
+
+Spiegelung
+Metall und Glas zeigen nur etwas, wenn sich etwas darin spiegelt. Dafür
+gibt es unter „Licht“ neben der Grundhelligkeit den Wert „Spiegelung“
+(0–5). Er schaltet eine eingebaute Studio-Umgebung zu, die sich in den
+Objekten spiegelt, selbst aber nicht im Bild erscheint.
+• Neue 3D-Ebenen haben Spiegelung 1.
+• 3D-Ebenen aus 11.0 behalten Spiegelung 0 und sehen genau aus wie
+  bisher. Stellst du dort Gold oder Chrom ein, erinnert ein Hinweis
+  daran, die Spiegelung auf 1 zu stellen.
+
+So probierst du es aus
+1. „3D-Ebene hinzufügen“, den Würfel wählen, Vorgabe „Gold“.
+2. Eine Kugel hinzufügen, Vorgabe „Chrom“. Sie spiegelt die Umgebung.
+3. Eine zweite Kugel vor ein farbiges Objekt stellen, Vorgabe „Glas“.
+   Das Objekt dahinter erscheint gebrochen im Glas.
+4. Spiegelung auf 0 und wieder auf 1 stellen: Chrom wird schwarz und
+   wieder hell.
+5. Vorschau und „MP4 exportieren“ zeigen dasselbe Bild.
+
+Gut zu wissen
+• Glas bricht, was in derselben 3D-Ebene dahinter liegt. Texte und
+  Bilder aus 2D-Ebenen hinter der 3D-Ebene zeigt es nicht. Soll eine
+  2D-Ebene durchscheinen, die Deckkraft des Objekts senken.
+• Glas rechnet spürbar länger als die anderen Materialien. Der Export
+  dauert mit viel Glas länger, das Ergebnis bleibt gleich.
+• Die Umgebung stammt aus deiner Three.js-Installation
+  (RoomEnvironment). Es wird nichts aus dem Internet geladen.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+• Materialien lassen sich in dieser Etappe noch nicht mit Keyframes
+  animieren. Das kommt mit 11.4.
+
+Prüfung
+npm test: alle Tests bestanden (vier neue zu Material und Spiegelung).
+Im Browser ohne Fenster geprüft: alle sieben Vorgaben, jeder Regler,
+Rückgängig, Verdoppeln, Speichern und Laden, Import mit ungültigem
+Material, Glas vor einem Objekt, gleiche Zeit ergibt gleiches Bild,
+MP4 zeigt Glas und Material wie die Vorschau, eine Szene aus 11.0
+ergibt dasselbe Bild wie in 11.0.1. Ein Bild mit Glas brauchte in der
+Prüfumgebung etwa 2,4-mal so lange wie ohne.
+Nicht geprüft: dein Rechner mit echter Grafikkarte.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.0.1 · BÜHNE BLEIBT IM BLICK
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.0.1“.
+Geändert sind szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 vollständig.
+
+Geändert in 11.0.1
+Bisher hatten das Bedienfeld „KI-Regisseur“ und die Reiter
+„Eigenschaften“, „Animation“, „Keyframes“ und „Szene“ je eine eigene
+Scrollleiste. Wer weiter unten etwas einstellen wollte, musste die
+ganze Seite scrollen und verlor die Bühne aus dem Blick.
+
+Jetzt gilt im Szeneneditor (Fenster ab 1051 px Breite):
+• Die rechte Spalte scrollt als Ganzes mit einer einzigen Leiste, vom
+  KI-Regisseur über die Reiter bis zum Hintergrund. Mausrad über der
+  rechten Spalte genügt.
+• Bühne, Abspielleiste und Zeitleiste bleiben dabei stehen und sind
+  ganz sichtbar.
+• Scrollt die Seite selbst einmal (sehr kleines Fenster), bleibt die
+  Bühne oben haften.
+Kurze Listen innerhalb der Spalte (Verlauf der KI, Abschnitte,
+3D-Objekte) behalten ihre eigene kleine Leiste. Schmale Fenster bis
+1050 px bleiben wie bisher.
+
+Prüfung
+npm test: alle Tests bestanden. Im Browser ohne Fenster geprüft in
+1920 × 911, 1500 × 950, 1366 × 768 und 1280 × 1400: rechte Spalte passt
+ins Fenster, scrollt bis zum Ende, Bühne bleibt an ihrem Platz.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 11.0 · 3D-EBENE UND GRUNDKÖRPER
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.0“.
+Neu sind drei110.js, drei110.cjs, drei110-seite.js und
+test/drei110.test.cjs. Geändert sind server.cjs, szene.html, ki82.js,
+pruef93.js und studio.html (nur Versionsanzeige). Enthält 10.1.1
+vollständig.
+
+Was ist neu
+Der Szeneneditor hat eine neue Ebenenart: die 3D-Ebene. Sie ist eine
+kleine 3D-Welt mit Objekten, Licht und eigener Kamera. Three.js zeichnet
+sie Bild für Bild, das Ergebnis liegt wie jede andere Ebene zwischen
+Texten, Bildern und Partikeln. Vorschau und MP4 zeigen dasselbe.
+Alles läuft lokal, ohne Internet und ohne KI.
+
+Woher Three.js kommt
+Der Studio-Server liefert Three.js aus deiner vorhandenen Installation:
+C:\AnimationStudio\Remotion\node_modules\three (bei dir 0.187.0).
+Es wird nichts kopiert und nichts installiert. Mindestversion ist
+0.160.0. Fehlt der Ordner oder ist die Version zu alt, nennt der Knopf
+„3D-Ebene hinzufügen“ den Grund. Alle anderen Funktionen laufen dann
+unverändert. Three.js wird erst geladen, wenn eine Szene eine 3D-Ebene
+enthält. Szenen ohne 3D laden es nie.
+
+So probierst du es aus
+1. Szeneneditor öffnen, links „3D-Ebene hinzufügen“. Auf der Bühne
+   erscheint ein beleuchteter goldfarbener Würfel.
+2. Rechts unter „Eigenschaften“:
+   • Objekt hinzufügen: Würfel, Kugel, Zylinder, Kegel, Ring, Fläche.
+   • Objekt in der Liste anklicken, dann Name, Form, Lage, Drehung,
+     Grösse und Farbe einstellen. Zahl eingeben und Enter drücken.
+   • Verdoppeln und Löschen für das gewählte Objekt.
+   • Filmkamera: Standort, Blickziel, Brennweite in mm.
+   • Licht: Stärke, Farbe und Lage des Richtungslichts, Grundhelligkeit.
+3. „Arbeitsansicht“ öffnet den 3D-Raum zum Bauen:
+   • Linke Maustaste ziehen dreht die Arbeitskamera, das Rad zoomt,
+     die rechte Maustaste verschiebt.
+   • Objekt anklicken, dann am farbigen Griff ziehen. Oben wählst du
+     Verschieben, Drehen oder Skalieren.
+   • Das orange Drahtgestell zeigt die Filmkamera.
+   • „Blick der Arbeitsansicht übernehmen“ setzt die Filmkamera auf
+     deinen jetzigen Blick.
+   • Entf löscht das gewählte Objekt, Esc schliesst die Arbeitsansicht.
+   Die Arbeitskamera ändert das Video nicht. Massgeblich ist die
+   Filmkamera, die Bühne zeigt ihr Bild.
+4. Einen Text hinzufügen und in der Ebenenliste über oder unter die
+   3D-Ebene schieben: Darüber verdeckt er sie, darunter scheint er durch
+   die leeren Stellen.
+5. Reiter „Animation“: Auftritt, Abgang, Deckkraft und Zeiten wirken auf
+   die 3D-Ebene als Ganzes, zum Beispiel Einblenden.
+6. „MP4 exportieren“ wie gewohnt.
+
+Gut zu wissen
+• Jede Änderung ist ein Schritt für Strg+Z, auch das Ziehen am Griff.
+• Die 3D-Ebene füllt immer das ganze Bild. Sie wird in der Ebenenliste
+  oder in der Zeitleiste gewählt, nicht durch Klick auf die Bühne.
+• Grenzen: höchstens 2 3D-Ebenen je Szene, 60 Objekte je Ebene.
+• Speichern, Versionen, Sicherung und .kodini-Paket enthalten die
+  3D-Ebene vollständig.
+• Eine Szene mit 3D-Ebene nicht mit einem älteren Studio (10.1.1 oder
+  früher) öffnen. Es kennt die Ebenenart nicht.
+• Fehlt Three.js, öffnet sich eine Szene mit 3D-Ebene trotzdem. Das
+  Studio meldet, dass die 3D-Ebene nicht gezeichnet wird. Der Export
+  bricht dann mit einer Meldung ab, bis du die 3D-Ebene ausblendest
+  oder Three.js wieder bereitsteht.
+• KI-Regisseur: Claude sieht die 3D-Ebene als eine Ebene und kann Lage,
+  Deckkraft, Zeiten und Effekte der Ebene ändern. Den 3D-Inhalt
+  (Objekte, Licht, Kamera) ändert Claude nicht.
+• Materialien wie Gold, Chrom und Glas folgen in 11.1, Modelle, 3D-Text
+  und SVG-Logos in 11.2, weitere Lichter und Schatten in 11.3,
+  Keyframes und Kamerafahrten in 11.4.
+
+Für Fortgeschrittene
+Liegt Three.js an einem anderen Ort, kann der Ordner über die
+Umgebungsvariable KODINI_THREE gewählt werden, in PowerShell vor dem
+Start: $env:KODINI_THREE="D:\Pfad\node_modules\three"; .\Start.cmd
+
+Prüfung
+npm test: alle Tests bestanden, 11 davon neu (Regeln der 3D-Ebene,
+Auslieferung nur freigegebener Dateien, Verhalten ohne Three.js).
+Im Browser ohne Fenster geprüft mit Three.js 0.187.0: Anlegen,
+Zahlenfelder, Griffe, Strg+Z, Reihenfolge mit 2D-Ebenen, Speichern und
+Neuladen, gleiches Bild bei gleicher Zeit, echter MP4-Export.
+Nicht geprüft: Windows mit deiner Grafikkarte und Edge oder Chrome.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 10.1.1 · REGISSEUR MIT EIGENEN IDEEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.1.1“.
+Geändert sind ki82.js und szene.html. Enthält 10.1 vollständig.
+
+Behoben in 10.1.1
+Beobachtung: „Ideen entwickeln“ lieferte Konzepte, die nur die
+vorhandene Szene beschrieben, und nach dem Umsetzen entstand dasselbe
+Video. Zwei Ursachen, beide behoben:
+
+1 · „Ideen entwickeln“
+Bisher bekam Claude die ganze Szene mit allen Ebenen, Zeiten und
+Effekten und den Auftrag „Ideen für diese Szene“. Das führt zu
+Nacherzählungen. Jetzt bekommt Claude für Ideen nur noch den Bestand:
+Format, Dauer, die vorhandenen Texte als Thema, die Bilder der
+Medienbibliothek und die Musik. Die Vorgabe verlangt drei eigene,
+deutlich verschiedene Konzepte und verbietet, das Vorhandene zu
+beschreiben oder bloss zu verfeinern. Wer genau das will, schreibt es
+in den Auftrag („verfeinere die jetzige Szene“).
+
+2 · „Regie übernehmen“
+Bisher arbeitete der Entwurf immer auf einer Kopie der offenen Szene.
+Alle jetzigen Ebenen blieben stehen, Claude durfte nur ergänzen. Darum
+sah das Ergebnis aus wie vorher. Der Dialog vor dem Start fragt jetzt:
+• Neu gestalten: Der Entwurf beginnt leer. Claude setzt den Auftrag
+  mit eigenen Ideen um. Format, Dauer, Hintergrund, Musik, die Bilder
+  der Medienbibliothek und ein vorhandenes Drehbuch bleiben.
+• Vorhandene Szene weiterentwickeln: wie bisher.
+Mit Auftrag und ohne Drehbuch ist „Neu gestalten“ vorgewählt. Die
+offene Szene bleibt in beiden Fällen unverändert, das Ergebnis ist die
+eigene Szene „Entwurf · Name“.
+
+Ausserdem: „Storyboard erstellen“ plant frei nach dem Auftrag, wenn er
+ein Konzept beschreibt, statt sich an den Zeiten der vorhandenen Ebenen
+zu orientieren. Nach „Ideen entwickeln“ steht im Verlauf, wie ein
+Konzept umgesetzt wird.
+
+So wird ein Konzept umgesetzt
+1. „Ideen entwickeln“, ein Konzept aussuchen.
+2. Das Konzept in das Auftragsfeld schreiben oder kopieren.
+3. Stufe „Regisseur“, „Regie übernehmen“, „Neu gestalten“, „Starten“.
+4. „Entwurf öffnen“ und mit der bisherigen Szene vergleichen.
+
+Grenze
+Wie eigenständig die Ideen wirklich sind, zeigt erst der Test mit
+echtem Schlüssel. Geprüft ist hier, was das Studio an Claude sendet
+und was im Entwurf landet, nicht die Güte der Antworten.
+
+────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 10.1 · BILDSCHIRMFOTO UND MARKENPROFIL
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.1“.
+Geändert sind web100.cjs, marke100.js, ki.cjs und szene.html. Ablagen
+aus 10.0 bleiben gültig; sie haben nur noch kein Bildschirmfoto.
+Rückweg zu 10.0: ohne Einschränkung.
+
+Neu in 10.1
+Im Dialog „Marke aus Website …“ kommen zwei Dinge dazu.
+
+1 · Bildschirmfoto der Startseite (ohne KI)
+Beim Abrufen öffnet das Studio die Startseite in einem Browser ohne
+Fenster und speichert ein Foto (1280 × 800) als seite.png in
+StudioDaten\Web\<domain>. Der Dialog zeigt es an, ein Klick öffnet es
+gross. Für Ablagen aus 10.0: „Neu abrufen“.
+• Verwendet wird der Browser, den Remotion mitbringt, sonst Edge oder
+  Chrome. Es wird nichts installiert. Wer einen bestimmten Browser will,
+  setzt vor dem Start die Umgebungsvariable KODINI_BROWSER, in
+  PowerShell: $env:KODINI_BROWSER='C:\Pfad\zum\browser.exe'
+  und startet danach im selben Fenster .\Start.cmd
+• Ohne Browser oder wenn die Seite nicht rechtzeitig antwortet, sagt
+  der Dialog „Kein Bildschirmfoto“. Alles andere geht trotzdem.
+• Schutz: Der Browser läuft mit leerem Profil und erreicht das Netz nur
+  über einen Sperr-Proxy im Studio. Der lässt dieselben Adressen zu wie
+  der Abruf: nur öffentliche Websites, nie den eigenen Rechner, nie
+  das Heimnetz. Das gilt auch für Skripte und Bilder der Seite.
+  Höchstens 30 Sekunden und 60 MB.
+
+2 · Markenprofil mit Claude (freiwillig, braucht den API-Schlüssel)
+Knopf „Markenprofil erstellen“. Eine einzige Anfrage an Claude. Das
+Studio sendet Name, Beschreibung, Überschriften, Farben, Schriften und,
+wenn angekreuzt, das Bildschirmfoto. Claude antwortet in fester Form,
+das Studio prüft die Antwort und speichert sie in marke.json:
+• Kernaussage, Stil, Stimmung, Zielgruppe, Tonfall,
+• vier Farben (Hintergrund, Hauptfarbe, Akzent, Text),
+• Charakter der Schrift, Bildsprache,
+• bis 3 Textvorschläge für das Intro,
+• Empfehlung fürs Intro: Tempo, Länge, bis 5 Bildideen, Bewegung,
+• „Unsicher“: was sich aus der Website nicht ableiten liess.
+Unter dem Profil stehen Modell, Zeit und verbrauchte Tokens. Das Profil
+bleibt erhalten, wenn die Website neu abgerufen wird. „Markenprofil neu
+erstellen“ ersetzt es (neue Anfrage, neue Kosten).
+
+Wichtig
+• Ohne API-Schlüssel ist nur der Knopf „Markenprofil erstellen“
+  gesperrt. Abruf, Bildschirmfoto und Übernehmen gehen ohne.
+• Texte und Foto der Website gehen als Material an Claude, nie als
+  Anweisung. Eine ungültige Antwort wird abgelehnt und nicht gespeichert.
+• Das Profil verändert die Szene nicht. Es ist die Grundlage für den
+  Auftrag „Intro für Domain“ in 10.2.
+
+Zwei-Minuten-Probe
+1. „Marke aus Website …“, eigene Domain, „Neu abrufen“ (oder „Website
+   abrufen“ bei einer neuen Domain). Unten erscheint das Bildschirmfoto.
+2. „Markenprofil erstellen“. Nach 10 bis 30 Sekunden steht das Profil
+   im Dialog. Stimmen Kernaussage, Farben und Stimmung?
+3. Dialog schliessen und wieder öffnen, Domain unter „Bereits
+   abgerufen“ wählen: Foto und Profil sind noch da.
+4. Zum Vergleich in .env KODINI_KI_MODELL=claude-opus-5-5 setzen,
+   Profil neu erstellen, Ergebnis und Tokens vergleichen.
+
+Prüfung
+npm test: alle Tests bestehen. Neu geprüft: Profil-Regeln, Sperr-Proxy,
+echtes Bildschirmfoto eines Prüfservers mit einem Browser ohne Fenster
+(wird ohne Browser übersprungen), Route /ki/marke mit nachgestellter
+API. Nicht geprüft in der Entwicklungsumgebung: eine echte Website,
+Edge unter Windows und eine echte Antwort von Claude.
+
+────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 10.0 · MARKE AUS WEBSITE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.0“.
+Neu sind die Dateien web100.cjs und marke100.js; geändert sind
+server.cjs und szene.html. Szenen, Filme und Einstellungen bleiben
+erhalten. Rückweg zu 9.5: ohne Einschränkung, der Ordner
+StudioDaten\Web wird von 9.5 nicht gelesen.
+
+Neu in 10.0
+Erster Teil des autonomen KI-Regisseurs, noch ganz ohne KI: Das Studio
+holt Logo, Bilder, Farben und Schriften selbst von einer Website.
+Im Szeneneditor links in der Medienbibliothek: „Marke aus Website …“.
+1. Domain eintippen, zum Beispiel kodinitools.com. Ein ganzer Satz
+   geht auch, das Studio sucht die Domain heraus.
+2. „Website abrufen“. Das Studio liest die Startseite und zeigt:
+   • Name und Beschreibung der Website,
+   • das Logo mit Angabe, woher es stammt (ausgezeichnetes Logo,
+     Bild mit „logo“ im Kopfbereich, Touch-Icon, Vorschaubild, Favicon),
+   • bis 8 Farben, Markenfarben zuerst. Anklicken kopiert den Farbwert,
+   • die Schriften der Website (nur Namen zur Orientierung),
+   • bis 12 Bilder ab 240 Pixel Kantenlänge.
+3. Ankreuzen, was gebraucht wird, dann „Auswahl übernehmen“. Die
+   Bilder liegen danach in der Medienbibliothek wie selbst geladene
+   Bilder. Auf Wunsch setzt das Studio das Logo als Ebene in die Mitte
+   und färbt den Hintergrund in den Farben der Marke. Alles zusammen
+   ist ein Schritt, Strg+Z nimmt ihn zurück.
+
+Ablage
+• Jede abgerufene Website liegt als Ordner in
+  StudioDaten\Web\<domain>: marke.json, logo.* und bild-01.* bis
+  bild-12.*. Der zweite Aufruf derselben Domain kommt aus der Ablage
+  und braucht kein Internet. „Neu abrufen“ liest die Website noch
+  einmal und ersetzt die Ablage erst, wenn der Abruf gelungen ist.
+• „Ablage löschen“ entfernt den Ordner. Bereits übernommene Bilder
+  bleiben in der Szene.
+
+Wichtig
+• Der Abruf braucht Internet, aber keinen API-Schlüssel und kostet
+  nichts. Alle bisherigen Funktionen arbeiten ohne Internet wie zuvor.
+• Bitte nur Websites abrufen, deren Inhalte du verwenden darfst: die
+  eigene oder im Auftrag des Besitzers.
+• Schutzregeln: nur öffentliche Websites über http und https. Der
+  eigene Rechner und Geräte im Heimnetz werden nie abgerufen, auch
+  nicht über eine Weiterleitung. Nichts von der Seite wird ausgeführt,
+  SVG wird ohne Skripte gespeichert. Grenzen: Seite 5 MB, Bild 8 MB,
+  40 Dateien, 20 Sekunden je Datei, 90 Sekunden insgesamt.
+• Grenze: Das Studio liest den Quelltext der Startseite. Websites, die
+  ihren Inhalt erst im Browser aufbauen, liefern wenig; der Dialog
+  sagt das. Das Bildschirmfoto der Seite folgt in 10.1.
+• Formate: PNG, JPG, WebP, SVG. GIF, AVIF und ICO werden ausgelassen.
+
+Zwei-Minuten-Probe
+1. Szeneneditor öffnen, „Marke aus Website …“, eigene Domain
+   eintippen, „Website abrufen“.
+2. Logo, Farben und Bilder prüfen. „Hintergrund in den Farben der
+   Marke“ ankreuzen, „Auswahl übernehmen“.
+3. Das Logo steht in der Mitte, der Hintergrund trägt die Farben,
+   die Bilder liegen in der Medienbibliothek. Strg+Z nimmt es zurück.
+4. Dialog erneut öffnen: Die Website steht unter „Bereits abgerufen“.
+5. Im Explorer StudioDaten\Web\<domain> ansehen.
+
+Noch nicht in 10.0
+Bildschirmfoto und Markenprofil mit Claude (10.1), der Auftrag „Intro
+für Domain“ mit einem Feld und einem Knopf (10.2), die visuelle
+Kontrolle mit Selbstkorrektur (10.3).
+
+Prüfung
+npm test: alle Tests bestehen, neu test/web100.test.cjs (Regeln,
+Schutz vor Heimnetz-Adressen auch nach Weiterleitung, Grenzen, Ablage,
+Routen) gegen einen Prüfserver auf dem eigenen Rechner. Eine echte
+Website konnte in der Entwicklungsumgebung nicht abgerufen werden.
+
+────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 9.5 · PLAYER IM AUDIO VISUALIZER
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.5“.
+Geändert ist nur die Seite des Audio Visualizers. Einstellungen, Musik
+und Bilder bleiben erhalten. Rückweg zu 9.4: ohne Einschränkung.
+
+Neu in 9.5
+Der Player unter der Vorschau des Audio Visualizers hat jetzt alle
+Steuerungen. Von links nach rechts:
+• |◀ Zum Anfang des Ausschnitts. Taste Pos1.
+• −5 s und +5 s springen im Ausschnitt. Tasten Pfeil links und Pfeil
+  rechts, mit Umschalt 1 Sekunde. Läuft die Wiedergabe, läuft sie an
+  der neuen Stelle weiter.
+• ▶ Abspielen oder Anhalten. Leertaste, wie bisher.
+• ■ Stopp: hält an und springt zum Anfang.
+• Zeit und Positionsregler wie bisher.
+• ↻ Wiederholen: Am Ende beginnt der Ausschnitt von vorn. Taste L.
+• Lautsprecher: Ton der Vorschau aus oder an. Taste M.
+• Regler Lautstärke der Vorschau.
+• Vollbild der Vorschau. Taste F oder Doppelklick auf die Vorschau,
+  Esc beendet. Im Vollbild gelten die Tasten weiter.
+
+Wichtig
+• Lautstärke, Stumm und Wiederholen gelten nur für die Vorschau. Das
+  MP4 wird immer mit voller Lautstärke und den Blenden des Ausschnitts
+  exportiert.
+• Die drei Einstellungen merkt sich das Studio auf diesem Rechner. Sie
+  gehören nicht zu den Einstellungen der Visualisierung.
+• Die Tasten wirken nicht, solange ein Eingabefeld oder ein Knopf den
+  Fokus hat. In der Wellenform verschieben die Pfeiltasten wie bisher
+  den Ausschnitt.
+
+Zwei-Minuten-Probe
+1. Audio Visualizer öffnen, Musik importieren.
+2. ▶, dann +5 s: Die Wiedergabe springt und läuft weiter. ■ hält an und
+   steht bei 0:00.
+3. Lautstärke halbieren, Lautsprecher anklicken: stumm. Noch einmal:
+   wieder halbe Lautstärke.
+4. ↻ einschalten, kurz vor das Ende ziehen, ▶: Der Ausschnitt beginnt
+   von vorn.
+5. F: Vollbild. Esc beendet.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 9.4 · FILME AUS MEHREREN SZENEN, NEUES PROJEKT ERSTELLEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.4“.
+Wichtig: Das Studio muss neu gestartet werden. Der Server liefert die
+neue Datei film94.js aus, kennt die Routen für Filme und die Aufgabe
+„Neues Projekt erstellen“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.3 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.3: ohne Einschränkung möglich. Die Filmdateien unter
+StudioDaten\Filme bleiben liegen und werden von 9.3 nicht beachtet.
+
+Neu in 9.4
+Ein Film reiht mehrere Szenen und Videos mit Übergängen aneinander.
+Jede Szene bleibt eine gewöhnliche Szene von höchstens 60 Sekunden,
+der Film darf bis 30 Minuten lang sein. Das Zusammenstellen und das
+Erstellen des Films arbeiten vollständig lokal, ohne Internet, ohne
+Schlüssel und ohne Guthaben. Mit KI plant „Neues Projekt erstellen“
+einen ganzen Film aus einer Beschreibung.
+
+Film zusammenstellen (lokal, ohne KI)
+Im Szeneneditor oben, neben „Meine Szenen“, öffnet der Knopf „Film“ den
+Dialog.
+• „Neuer Film“ fragt nach dem Namen. Oben wählst du zwischen deinen
+  Filmen, „Umbenennen“ und „Löschen“ stehen daneben. Löschen entfernt
+  nur den Film, nie eine Szene und nie ein Video.
+• „Szene hinzufügen“ nimmt eine Szene aus „Meine Szenen“. „Video
+  hinzufügen“ nimmt ein MP4 aus dem Ordner Videos, zum Beispiel einen
+  fertigen Schnitt oder einen Clip aus dem Visualizer.
+• Jeder Teil zeigt Name, Dauer, Beginn im Film und Zustand. Mit den
+  Pfeilen ordnest du, mit ✕ entfernst du den Teil aus dem Film.
+• Übergang zum nächsten Teil: Harter Schnitt, Überblenden, Über
+  Schwarz, Wischen oder Schieben, Dauer 0,2 bis 2 s. Ein Übergang ist
+  höchstens halb so lang wie der kürzere der beiden Teile. Er überlappt
+  beide Teile, der Film wird um diese Zeit kürzer.
+• Höchstens 24 Teile je Film.
+Jede Änderung wird sofort gespeichert. Ein Film ist eine kleine Datei
+unter StudioDaten\Filme. Sie enthält nur Verweise und Einstellungen.
+
+Film erstellen
+• Bildrate wählen (24, 25, 30 oder 60), dann „Film erstellen“.
+• Szenen ohne aktuelles MP4 exportiert das Studio der Reihe nach selbst,
+  genau wie „MP4 exportieren“. Dazu öffnet es jede dieser Szenen kurz
+  im Editor und kehrt danach zur vorher offenen gesicherten Szene
+  zurück. War vorher keine gesicherte Szene offen, bleibt die zuletzt
+  exportierte Szene offen. Hat die offene Szene ungesicherte
+  Änderungen, bittet das Studio zuerst um „Szene sichern“.
+• Danach verbindet der Server alle Teile mit FFmpeg zu einem MP4 im
+  Ordner Videos: Kodini-Film-….mp4. Der Balken zeigt den Fortschritt.
+• Musik der Szenen bleibt erhalten. Bei einem Übergang blendet auch
+  der Ton über. Teile ohne Ton bleiben still.
+• Bildgrösse des Films ist die des ersten Teils. Andere Teile werden
+  eingepasst, ohne zu verzerren, mit schwarzem Rand.
+• „Abbrechen“ beendet den Vorgang. Bereits exportierte Szenen bleiben
+  erhalten, es bleibt keine halbe Datei zurück.
+• Unter der Liste steht der fertige Film mit „MP4 herunterladen“ und
+  „Im Videoschnitt öffnen“. Im Schnitt lässt er sich wie jedes Video
+  kürzen, vertonen und exportieren. Der zweite Knopf erscheint, wenn
+  der Szeneneditor aus dem Studio heraus geöffnet wurde.
+
+Zustände
+• „MP4 bereit“: Die Szene wurde exportiert und seither nicht geändert.
+• „wird exportiert“ oder „Szene geändert · wird neu exportiert“: Beim
+  nächsten Erstellen exportiert das Studio diese Szene.
+• „MP4 bereit · Szene gelöscht“: Die Szene gibt es nicht mehr, ihr
+  Video ist noch da und wird verwendet.
+• „fehlt“: Weder Szene noch Video sind vorhanden. Den Teil entfernen.
+• Beim fertigen Film steht „aktuell“ oder „seither geändert“. Dann
+  neu erstellen. Wurde nur die Reihenfolge oder ein Übergang geändert,
+  geht das ohne neuen Export der Szenen.
+
+Neues Projekt erstellen (Claude, braucht KI)
+Im Bedienfeld „KI-Regisseur“, Gruppe „Film · mehrere Szenen“. Ins
+Textfeld schreiben, was der Film zeigen soll, dann „Neues Projekt
+erstellen“. Claude plant Titel, höchstens sechs Szenen von je 3 bis 60
+Sekunden, Absicht, Text und Übergang jeder Szene.
+• Stufe Assistent: Claude beschreibt nur, wie es den Film aufbauen
+  würde. Es wird nichts angelegt.
+• Stufe Co-Regisseur: Ein Dialog zeigt den Plan. „Film und Szenen
+  anlegen“ legt den Film und je Szene eine leere Szene mit Dauer und
+  Drehbuch in „Meine Szenen“ an, benannt „Titel · 1 Name“. „Verwerfen“
+  legt nichts an.
+• Stufe Regisseur: Zusätzlich „Anlegen und ausarbeiten“. Claude
+  gestaltet jede Szene wie bei „Regie übernehmen“: Drehbuch mit
+  höchstens vier Abschnitten, Ebenen je Abschnitt, Kamera und
+  Übergänge, Zeiten abstimmen. Der Dialog nennt vorher die Zahl der
+  Anfragen und eine Kostenschätzung.
+Die offene Szene bleibt in jedem Fall unverändert. Danach zeigt der
+Knopf „Film öffnen“ den neuen Film. Erstellt wird er erst mit „Film
+erstellen“. Die Szenen lassen sich vorher wie jede Szene bearbeiten,
+prüfen und verbessern.
+
+Textfeld im KI-Regisseur
+Das Textfeld ist der Auftrag an Claude und gilt für die ganze Szene
+oder den ganzen Film: ein Satz oder eine längere Beschreibung. Der
+Knopf, den du danach drückst, bestimmt, was Claude damit tut. Nur
+„Ebene bearbeiten“ und „Animationsassistent“ beschränken sich auf die
+gewählte Ebene. Der Hinweis dazu steht jetzt bei diesen Knöpfen und
+nicht mehr über dem Textfeld. Das Feld ist grösser geworden.
+
+Halt und Abbruch
+• Scheitert ein Schritt endgültig, etwa weil das Guthaben aufgebraucht
+  ist, hält das Studio an. Das Erreichte wird als Film „Titel
+  (unvollständig)“ angelegt: fertige Szenen ausgearbeitet, die
+  angefangene mit ihrem Stand, die übrigen leer mit Dauer und Drehbuch.
+• „Abbrechen“ während der Arbeit legt nichts an.
+
+Kosten
+Zusammenstellen und Erstellen kosten nichts. „Neues Projekt erstellen“
+ist eine Anfrage für den Plan. „Anlegen und ausarbeiten“ braucht je
+Szene mindestens 3 und höchstens 6 Anfragen, dazu insgesamt höchstens
+6 Wiederholungen. Bei sechs Szenen sind das höchstens 42 Anfragen. Die
+Kostenangabe im Dialog ist eine Schätzung und nicht gemessen. Die
+Tokens stehen danach im Verlauf.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Nur „Neues Projekt erstellen“ und die übrigen KI-Knöpfe sind gesperrt.
+Der Dialog „Film“ arbeitet vollständig lokal.
+
+Sicherheit und Daten
+Claude liefert den Plan in fester Form. Server und Oberfläche prüfen
+ihn mit denselben Regeln, ein Plan ausserhalb der Grenzen wird ganz
+abgelehnt. Für den Plan geht nur die Beschreibung und die Liste der
+Bildnamen an Claude, kein Inhalt der offenen Szene. Filmdateien
+dürfen nur Dateinamen aus dem Ordner Videos nennen, keine Pfade.
+
+Grenzen
+• Eine einzelne Szene bleibt bei höchstens 60 Sekunden. Länger wird
+  ein Film durch mehrere Szenen.
+• Szenen werden in 1920 × 1080 exportiert, wie bei „MP4 exportieren“.
+• Jeder Export einer Szene erzeugt ein neues MP4. Ältere Exporte im
+  Ordner Videos löscht das Studio nicht. Bei Platzmangel von Hand
+  aufräumen, der Film nennt die verwendeten Dateien.
+• Für Übergänge ist FFmpeg ab Version 4.3 nötig. Mit einer älteren
+  Version gelingt nur der harte Schnitt.
+• Während das Studio Szenen exportiert, wechselt die offene Szene
+  sichtbar. Solange nicht im Editor arbeiten.
+• Die Güte der Pläne von Claude und die tatsächlichen Kosten sind nur
+  mit eigenem Schlüssel prüfbar.
+
+Fünf-Minuten-Probe
+1. Internet trennen oder .env umbenennen, Studio starten. Zwei kurze
+   Szenen anlegen und sichern.
+2. „Film“, „Neuer Film“, beide Szenen hinzufügen. Beim ersten Teil
+   „Wischen“ mit 0,8 s wählen. Die Filmlänge sinkt um 0,8 s.
+3. „Film erstellen“. Zwei Szenen werden exportiert, dann verbindet der
+   Server die Teile. Am Ende steht „aktuell“.
+4. „Im Videoschnitt öffnen“ lädt den Film in den Schnitt. Dort
+   abspielen: Der Übergang ist zu sehen.
+5. Eine der Szenen ändern und sichern. Im Dialog steht „Szene geändert
+   · wird neu exportiert“ und beim Film „seither geändert“.
+6. Mit Schlüssel: Stufe Co-Regisseur, Text „Kurzer Werbefilm für eine
+   Velowerkstatt, drei Szenen“, „Neues Projekt erstellen“, „Film und
+   Szenen anlegen“. In „Meine Szenen“ liegen drei neue Szenen, „Film
+   öffnen“ zeigt den Film.
+
+
+KODINI ANIMATION STUDIO · ETAPPE 9.3 · KI-REGISSEUR: QUALITÄTSPRÜFUNG, LEISTUNGSOPTIMIERUNG, SZENE VERBESSERN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.3“.
+Wichtig: Das Studio muss neu gestartet werden. Der Server liefert die
+neue Datei pruef93.js aus und kennt die Aufgabe „Szene verbessern“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.2 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.2: ohne Einschränkung möglich.
+
+Neu in 9.3
+Im Bedienfeld „KI-Regisseur“ gibt es die Gruppe „Prüfen · Verbessern“
+mit drei Knöpfen: Qualitätsprüfung, Leistungsoptimierung und Szene
+verbessern. Die ersten beiden rechnen nur auf diesem Rechner. Sie
+arbeiten ohne Internet, ohne Schlüssel und ohne Guthaben und liefern
+mit und ohne Netz dieselben Befunde.
+
+Qualitätsprüfung (lokal, ohne KI)
+Prüft die offene Szene nach festen Regeln und ändert nichts:
+• Text ragt aus dem Bild. Genannt werden Seite und Mass in px.
+  Abhilfe: „Ins Bild schieben“ (Abstand 40 px zum Rand) oder, wenn der
+  Text zu breit ist, „Schrift auf N px verkleinern und mittig setzen“.
+• Schrift sehr klein: unter 28 px bei 1080 px Bildhöhe (bei 4K und
+  anderen Höhen im selben Verhältnis). Abhilfe: Schrift vergrössern.
+• Text steht zu kurz. Nötig sind 0,8 s plus 0,3 s je Wort, mindestens
+  1 s, gerechnet ohne Auftritt und Abgang. Abhilfe: „Ende auf X s
+  legen“, wenn die Szene dafür lang genug ist.
+• Ebene ohne Wirkung: ausgeblendet, leerer Text, 0 Teilchen,
+  Deckkraft 0, kürzer als 0,1 s oder ganz ausserhalb des Bildes.
+  Abhilfe: Ebene entfernen.
+• Abschnitt ohne Inhalt: Im Abschnitt des Drehbuchs ist keine Ebene
+  sichtbar.
+• Harter Sprung: Eine Ebene erscheint oder verschwindet mitten in der
+  Szene ohne Auftritt oder Abgang. Abhilfe: Einblenden oder Ausblenden
+  über 0,4 s. Kein Befund an einer Abschnittsgrenze mit Übergang
+  „Harter Schnitt“ und bei Ebenen mit Keyframes oder Buchstaben-Effekt.
+Warnungen stehen vor Hinweisen, danach gilt die Zeit.
+
+Leistungsoptimierung (lokal, ohne KI)
+Misst die offene Szene und ändert nichts:
+• Sehr viele Teilchen gleichzeitig: mehr als 600. Abhilfe verringert alle
+  beteiligten Ebenen im selben Verhältnis.
+• Viele Teilchen in einer Ebene: mehr als 300. Abhilfe: auf 300 setzen.
+• Sehr grosses Bild: mehr als 4 Megapixel und mindestens doppelt so
+  breit wie gezeigt. Ohne Abhilfe auf Knopfdruck: Das Bild in einem
+  Bildprogramm verkleinern und neu laden.
+• Mehr als 3 Masken-Übergänge gleichzeitig (Wischen, Iris, Uhr,
+  Jalousie). Abhilfe ersetzt die überzähligen durch Einblenden.
+• Mehr als 4 Lichteffekte gleichzeitig (Glühen, Glanz). Nur Hinweis.
+Unter den Knöpfen steht eine Zeile mit Kennzahlen: Teilchen, Masken,
+Lichteffekte, Bilder und die geschätzte Exportzeit. Dafür zeichnet das
+Studio sechs Bilder der Szene und misst die Zeit auf diesem Rechner.
+
+Liste „Befunde und Vorschläge“
+• Jeder Eintrag nennt Abschnitt und Ebene. „Zeigen“ wählt die Ebene,
+  wählt den Abschnitt im Drehbuch und springt zur Zeit des Befunds.
+• Der Knopf mit der Abhilfe legt die Änderung als Vorschlag oben ins
+  Bedienfeld. Dort gilt wie immer: Vorschau, Übernehmen oder Verwerfen.
+  Übernehmen ist ein Schritt, Strg+Z nimmt ihn zurück.
+• Einträge ohne Knopf sind reine Hinweise.
+• „Liste leeren“ entfernt alle Einträge. Ein Szenenwechsel leert die
+  Liste ebenfalls. Die Liste wird nicht in der Szene gespeichert.
+• Eine erneute Prüfung ersetzt nur die Einträge derselben Prüfung.
+
+Szene verbessern (Claude, braucht KI)
+• Das Studio prüft zuerst lokal und sendet die Befunde mit der
+  Szenenbeschreibung an Claude. Claude beurteilt die Szene und macht
+  höchstens zehn Vorschläge, jeweils mit Titel, Begründung, Abschnitt
+  und Dringlichkeit (dringend, mittel, gering).
+• Die Vorschläge erscheinen in derselben Liste. „Ansehen“ legt einen
+  einzelnen Vorschlag vor: Vorschau, Übernehmen oder Verwerfen. Jeder
+  Vorschlag ist für sich allein übernehmbar.
+• Stufe Assistent: nur Hinweise, keine Änderungen. Stufen Co-Regisseur
+  und Regisseur: Vorschläge mit Änderungsliste.
+• Lehnt das Studio die Liste eines Vorschlags ab, bleibt er als Hinweis
+  stehen und nennt den Grund.
+• Eine Anweisung im Textfeld ist freiwillig, zum Beispiel „achte vor
+  allem auf den Schluss“.
+
+Veraltete Einträge
+Ändert sich nach der Prüfung eine Ebene, auf die sich ein Eintrag
+stützt, steht dort „veraltet“ und der Knopf fehlt. Ein veralteter
+Eintrag wird nie angewendet, auch nicht, wenn er schon als Vorschlag
+vorliegt. Macht Strg+Z die Änderung rückgängig, gilt der Eintrag
+wieder. Sonst die Prüfung neu starten.
+
+Kosten
+Qualitätsprüfung und Leistungsoptimierung kosten nichts. „Szene
+verbessern“ ist eine Anfrage an Claude mit höchstens 16000 Tokens
+Ausgabe und 3 Minuten Wartezeit. Die Tokens stehen danach im Verlauf.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Nur „Szene verbessern“ und die übrigen KI-Knöpfe sind gesperrt.
+Qualitätsprüfung, Leistungsoptimierung, „Zeigen“ und alle Abhilfen
+arbeiten vollständig lokal.
+
+Sicherheit und Daten
+Wie bisher liefert Claude nur Listen in fester Form. Das Studio prüft
+jede Liste auf dem Rechner und wendet sie auf eine Kopie an. Texte von
+Claude werden nur als Text angezeigt. Der Schlüssel bleibt in der
+Datei .env und gelangt nie in die Oberfläche.
+
+Grenzen
+• Die Lage eines Texts wird ohne Drehung geprüft. Bei Ebenen mit
+  Keyframes oder Pfad entfällt die Prüfung auf den Bildrand.
+• Die Exportzeit ist eine Schätzung: gemessene Zeit je Bild auf diesem
+  Rechner mal 1,5 für das Kodieren. Ohne Messung keine Angabe.
+• Die Regeln prüfen Handwerk, nicht Geschmack. Ein Befund ist ein
+  Hinweis, keine Pflicht.
+• Höchstens 60 Befunde je Prüfung, höchstens 40 gehen an Claude.
+• Filme aus mehreren Szenen und „Neues Projekt erstellen“ folgen mit
+  9.4.
+
+Fünf-Minuten-Probe
+1. Internet trennen oder .env umbenennen, Studio starten, Szene mit
+   einem Text öffnen. Text weit nach rechts ziehen, Schrift auf 18 px.
+2. „Qualitätsprüfung“: Die Liste zeigt „Text ragt aus dem Bild“ und
+   „Schrift sehr klein“. „Zeigen“ wählt die Ebene.
+3. „Ins Bild schieben“, dann „Vorschau“ und „Übernehmen“. Der Eintrag
+   steht auf „übernommen“. Strg+Z stellt die alte Lage her.
+4. Partikelebene mit 800 Teilchen anlegen, „Leistungsoptimierung“:
+   Befunde zu den Teilchen und die Zeile mit der Exportzeit.
+5. Mit Internet und Schlüssel: „Szene verbessern“. Einen Vorschlag
+   „Ansehen“ und übernehmen. Danach eine Ebene eines anderen Vorschlags
+   von Hand ändern: Dieser Vorschlag steht auf „veraltet“.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 9.2 · KI-REGISSEUR: REGIE ÜBERNEHMEN, ABSCHNITT UMSETZEN, ABSTIMMEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.2“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neuen
+Aufgaben kennen muss. Läuft noch der alte Server, lehnt er sie ab und
+das Bedienfeld meldet den Grund.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.1 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.1: ohne Einschränkung möglich, auch für Entwürfe.
+
+Neu in 9.2
+Die Stufe „Regisseur“ ist freigeschaltet. Dazu kommen vier Funktionen
+im Bedienfeld „KI-Regisseur“: Abschnitt umsetzen, Animationsassistent
+je Abschnitt, Timeline optimieren und Audioassistent.
+
+Abschnitt umsetzen (Szene erstellen je Abschnitt)
+• In der Auswahl neben dem Knopf den Abschnitt wählen. Die Auswahl ist
+  dieselbe wie im Reiter „Drehbuch“.
+• Claude legt für diesen Abschnitt Ebenen an (Texte, geladene Bilder,
+  Partikel, Effekte, Keyframes). Eine Anweisung im Textfeld ist
+  freiwillig, Absicht und Text des Abschnitts gelten immer.
+• Das Studio lässt nur Ebenen dieses Abschnitts zu. Neue Ebenen werden
+  ihm zugeordnet. Ändert der Vorschlag eine Ebene eines anderen
+  Abschnitts, die Dauer, den Hintergrund oder die Kamera, oder liegt
+  eine Ebene mehr als 1,5 s ausserhalb des Abschnitts, wird der ganze
+  Vorschlag abgelehnt und der Grund genannt.
+• Braucht ein Drehbuch. Eine ganze Szene aus dem Drehbuch erstellt
+  „Regie übernehmen“. „Szene aus Text erstellen“ arbeitet wie bisher.
+
+Animationsassistent (bisher „Animation vorschlagen“)
+• Mit gewählter Ebene: Effekte, Keyframes oder Vorlage für diese Ebene.
+• Ohne gewählte Ebene, bei offenem Reiter „Drehbuch“: nur für die
+  Ebenen des dort gewählten Abschnitts. Erlaubt sind dann nur Effekte,
+  Keyframes und Vorlagen. Lage, Text und Farbe bleiben.
+• Sonst wie bisher für die ganze Szene.
+
+Timeline optimieren
+Claude stimmt Beginn und Ende der Ebenen, die Dauer von Auftritt und
+Abgang und Keyframes über alle Abschnitte ab. Alles andere lehnt das
+Studio ab („ändert mehr als Zeiten“). Das Drehbuch bleibt.
+
+Audioassistent
+• Braucht Musik mit gemessenem Takt (Zeile „Musik“, Etappe 8.1).
+• Zuerst rechnet das Studio selbst: Grenzen zwischen Abschnitten rücken
+  auf den nächsten Marker, höchstens um 0,5 s. Der Vorschlag nennt jede
+  verschobene Grenze.
+• Danach legt Claude Einsätze und Keyframes der Ebenen auf die Marker.
+  Erlaubt sind wie bei „Timeline optimieren“ nur Zeiten.
+• Keine Erzeugung von Musik oder Sprache. Mischung folgt mit 8.4.
+
+Stufe Regisseur · Regie übernehmen
+1. Stufe „Regisseur“ wählen, im Textfeld den Auftrag beschreiben
+   (Pflicht ohne Drehbuch, sonst freiwillig), „Regie übernehmen“
+   klicken.
+2. Vor dem Start zeigt ein Fenster die Schritte, die Zahl der Anfragen
+   an Claude, die Obergrenze und die geschätzten Kosten. Erst „Starten“
+   löst die erste Anfrage aus.
+3. Ablauf: Gibt es ein Drehbuch, wird es verwendet. Sonst plant Claude
+   zuerst eines (höchstens 12 Abschnitte). Dann je Abschnitt eine
+   Anfrage. Kamera und Übergänge setzt das Studio ohne KI aus dem
+   Drehbuch. Zum Schluss stimmt Claude die Zeiten ab. Das Studio prüft
+   den Entwurf und speichert ihn.
+4. Der Verlauf zeigt den Fortschritt je Schritt. „Abbrechen“ beendet
+   den Auftrag sofort. Dann wird nichts gespeichert.
+5. Ergebnis ist eine eigene Szene «Entwurf · Name» in „Meine Szenen“.
+   „Entwurf öffnen“ wechselt dorthin. Die offene Szene bleibt in jedem
+   Fall unverändert, auch bei Fehler oder Abbruch. Mehrere Aufträge
+   ergeben mehrere Entwürfe, nichts wird überschrieben.
+• Fehlerfall: Lehnt das Studio einen Teilschritt ab, geht er einmal mit
+  der Fehlermeldung zurück an Claude, höchstens dreimal je Auftrag.
+  Scheitert er erneut, hält der Auftrag an und nennt Schritt und Grund.
+  Sind bis dahin Abschnitte fertig, wird der Stand als
+  «Entwurf · Name (unvollständig)» gespeichert.
+• Fehler der Verbindung, fehlendes Guthaben oder eine Ablehnung durch
+  die KI halten den Auftrag sofort an, ohne Wiederholung.
+• In der Stufe Regisseur arbeiten die einzelnen Knöpfe wie beim
+  Co-Regisseur: Vorschlag, Vorschau, Übernehmen oder Verwerfen.
+• „Prüfen“ heisst in 9.2: Der Entwurf ist eine gültige Szene. Die
+  Qualitätsprüfung nach Regeln folgt mit 9.3.
+
+Kosten
+Mit Drehbuch: Zahl der Abschnitte plus eine Anfrage. Ohne Drehbuch:
+mindestens 3, höchstens 14. Dazu höchstens 3 Wiederholungen. Die
+Schätzung im Fenster beruht auf groben Tokenzahlen und Listenpreisen.
+Sie ist nicht gemessen.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Unverändert: Nur die Knöpfe im Bedienfeld sind gesperrt. Drehbuch,
+Übergang anwenden, Kamera anwenden und alle Werkzeuge des Editors
+arbeiten vollständig lokal.
+
+Sicherheit und Daten
+Wie bisher liefert Claude nur Listen in fester Form. Das Studio prüft
+jede Liste auf dem Rechner und wendet sie auf eine Kopie an. Der
+Schlüssel bleibt in der Datei .env und gelangt nie in die Oberfläche.
+
+Grenzen
+• Ein Entwurf ist eine Szene bis 60 s. Filme aus mehreren Szenen und
+  „Neues Projekt erstellen“ folgen mit 9.4.
+• Keine Erzeugung von Bildern, Musik oder Sprache. Bilder nur aus der
+  Liste der geladenen Bilder. Sprechertexte stehen als Text im Drehbuch.
+• Raster der Musik nimmt ein festes Tempo an (wie 8.1).
+
+Fünf-Minuten-Probe
+1. Bedienfeld öffnen, Stufe „Regisseur“ wählen.
+2. Reiter „Drehbuch“: drei Abschnitte anlegen, je Absicht und Text.
+3. „Abschnitt umsetzen“ für Abschnitt 2, Vorschau, „Übernehmen“. Im
+   Reiter „Drehbuch“ sind die neuen Ebenen dem Abschnitt zugeordnet.
+4. „Regie übernehmen“: Fenster lesen, „Starten“. Nach dem letzten
+   Schritt „Entwurf öffnen“. Zurück in die erste Szene: unverändert.
+5. Noch einmal starten und während des zweiten Schritts „Abbrechen“.
+   In „Meine Szenen“ ist kein weiterer Entwurf entstanden.
+
+Geprüft
+npm test und Abläufe im Browser mit nachgestellten Antworten der KI.
+Nicht geprüft werden konnten echte Anfragen an Claude, die Güte der
+Entwürfe und die wirklichen Kosten. In der Prüfumgebung liegt kein
+Schlüssel.
+
+────────────────────────────────────────────────────────────────────────
+
+KODINI ANIMATION STUDIO · ETAPPE 9.1 · KI-REGISSEUR: BEDIENFELD, STUFEN, PLANEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.1“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neue
+Funktion /ki/regie bekommt. Läuft noch der alte Server, meldet das
+Bedienfeld „Studio-Server neu starten (Etappe 9.1)“.
+Szenen, Drehbücher, Musik, Sicherungen und KI-Verläufe aus 9.0 werden
+unverändert übernommen. Das Format der Szenen ist gleich geblieben.
+Rückweg zu 9.0: ohne Einschränkung möglich.
+
+Neu in 9.1
+Der KI-Regisseur ist ein eigenes Bedienfeld oben rechts im Szeneneditor.
+Der bisherige Reiter „KI-Assistent“ ist darin aufgegangen: Gespräch,
+„Szene analysieren“, „Ebene bearbeiten“, „Animation vorschlagen“, „Szene
+aus Text erstellen“, Verlauf und Kosten arbeiten wie bisher. Neu sind
+drei Stufen und fünf planende Funktionen für das Drehbuch.
+
+Bedienfeld
+• Klick auf „KI-Regisseur“ klappt es auf oder zu. Die Reiter darunter
+  (Eigenschaften, Animation, Keyframes, Szene, Drehbuch) bleiben daneben
+  bedienbar.
+• Die Kopfzeile zeigt auch eingeklappt die Stufe und den Zustand
+  (bereit, Claude arbeitet, Vorschlag wartet).
+• Ob es offen ist und welche Stufe gilt, merkt sich das Studio.
+• Solange das Bedienfeld eingeklappt ist, fragt das Studio die KI nicht
+  einmal nach ihrem Zustand.
+
+Drei Stufen
+• Assistent: Claude berät und beschreibt Vorschläge im Text. An der
+  Szene ändert sich nichts. Liefert Claude trotzdem eine Liste, wird sie
+  verworfen und das im Verlauf vermerkt.
+• Co-Regisseur (Vorgabe): Claude erstellt konkrete Änderungen. Du siehst
+  sie als Vorschlag, prüfst sie in der Vorschau und wählst „Übernehmen“
+  oder „Verwerfen“. Übernehmen ist ein Schritt für Strg+Z.
+• Regisseur: plant die ganze Produktion als Entwurf. Der Knopf ist schon
+  sichtbar, die Stufe folgt mit Etappe 9.2.
+
+Planen · Drehbuch
+Eine Anweisung im Textfeld ist bei allen fünf Funktionen freiwillig.
+• Ideen entwickeln: drei verschiedene Konzepte als Text. Ändert nie
+  etwas.
+• Storyboard erstellen: teilt die Szene in Abschnitte mit Zeit, Name,
+  Absicht, Text, Kameravorgabe und Übergang. Ein vorhandenes Drehbuch
+  wird ersetzt, der Vorschlag sagt das. Ebenen, die zeitlich ganz in
+  einem Abschnitt liegen, werden ihm zugeordnet. Die Dauer der Szene
+  bleibt. Nach dem Übernehmen öffnet sich der Reiter „Drehbuch“.
+• Textassistent: formuliert Name, Absicht und Text der Abschnitte.
+  Zeiten, Kamera und Übergang bleiben.
+• Kameraassistent: wählt je Abschnitt eine Kameravorgabe und setzt die
+  Kamerafahrt in diesen Abschnitten. Eine eigene Kamerafahrt in diesen
+  Abschnitten wird dabei ersetzt.
+• Übergangsassistent: wählt Übergang und Dauer und merkt sie im Drehbuch
+  vor. Auf die Ebenen wendet sie „Übergang anwenden“ im Reiter
+  „Drehbuch“ an.
+Text, Kamera und Übergänge brauchen ein Drehbuch: zuerst im Reiter
+„Drehbuch“ eines anlegen oder ein Storyboard erstellen.
+Keine der fünf Funktionen verändert eine Ebene.
+
+Ohne Internet, ohne Schlüssel, ohne Guthaben
+Dann sind nur die Knöpfe im Bedienfeld gesperrt und die Kopfzeile zeigt
+„KI nicht verfügbar“. Der Reiter „Drehbuch“ mit Anlegen, Teilen,
+Zuordnen, Übergang und Kamera und alle anderen Werkzeuge des Editors
+arbeiten vollständig weiter.
+
+Sicherheit und Daten
+Claude liefert auch für das Drehbuch nur eine Liste in fester Form. Das
+Studio prüft sie auf dem Rechner (Zeiten lückenlos, bekannte Kamera- und
+Übergangsarten, Längen der Texte) und wendet sie auf eine Kopie an. Ein
+fehlerhafter Eintrag verwirft den ganzen Vorschlag. An die Claude API
+gehen wie bisher Anweisung, Verlauf und die Beschreibung der Szene, neu
+mit dem Drehbuch. Bilder, Musik und Schriften bleiben auf dem Rechner.
+
+Kosten
+Eine planende Anfrage kostet mit Claude Sonnet 5.5 etwa 1 bis 3 Rappen.
+Die Summe der Sitzung steht unten im Bedienfeld.
+
+Prüfen in fünf Minuten
+1. Bedienfeld aufklappen: „Bereit · Modell“.
+2. Beispielszene, ins Textfeld „Logoanimation in drei Teilen“ schreiben,
+   „Storyboard erstellen“. Vorschlag lesen, „Übernehmen“. In der
+   Zeitleiste stehen die Abschnitte, Strg+Z nimmt sie zurück.
+3. „Kameraassistent“, „Übernehmen“, abspielen.
+4. Stufe „Assistent“, „Übergangsassistent“: Claude antwortet nur mit
+   Text, die Szene bleibt gleich.
+5. Bedienfeld einklappen, Strg+F5: es bleibt eingeklappt.
+
+Grenzen in 9.1
+• „Szene erstellen“ über Abschnitte, Animations- und Audioassistent,
+  „Timeline optimieren“ und „Regie übernehmen“ folgen mit 9.2.
+  „Szene verbessern“, Qualitätsprüfung und Leistungsoptimierung mit 9.3.
+  Filme aus mehreren Szenen mit 9.4.
+• Ein Storyboard plant innerhalb der eingestellten Szenendauer (bis
+  60 Sekunden). Die Dauer vorher im Editor einstellen.
+• Sprechertexte stehen als Text im Drehbuch. Sprachausgabe gehört zu
+  Etappe 8.4.
+• Der Vergleich Sonnet 5.5 mit Opus 5.5 braucht echte Anfragen: in der
+  Datei .env die Zeile KODINI_KI_MODELL=claude-opus-5-5 setzen, dasselbe
+  Storyboard noch einmal erstellen und die Vorschläge vergleichen.
+
+KODINI ANIMATION STUDIO · ETAPPE 9.0 · DREHBUCH IM SZENENEDITOR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.0“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neue
+Datei regie90.js ausliefert. Fehlt sie, meldet der Szeneneditor
+„regie90.js fehlt“.
+Szenen, Musik, Sicherungen und KI-Verläufe aus 8.3 werden unverändert
+übernommen. Szenen ohne Drehbuch verhalten sich genau wie bisher.
+Rückweg zu 8.3: Szenen ohne Drehbuch bleiben voll verwendbar. Eine Szene
+mit Drehbuch öffnet 8.3 ebenfalls, kennt die Abschnitte aber nicht und
+zeigt sie nicht an. Änderst du dort die Szenendauer, passt das Drehbuch
+nicht mehr und wird beim nächsten Öffnen in 9.0 entfernt.
+
+Neu in 9.0
+Das Drehbuch teilt eine Szene in Abschnitte. Jeder Abschnitt hat eine
+Zeit, einen Namen, eine Absicht, einen Bildschirmtext, eine Kamera und
+einen Übergang zum nächsten Abschnitt. Es ist die Grundlage für den
+KI-Regisseur der nächsten Etappen und ist selbst eine lokale Funktion:
+Es arbeitet ohne Internet, ohne API-Schlüssel und ohne Guthaben.
+
+Wo
+• In der Zeitleiste steht oben die Zeile „Drehbuch“.
+• Rechts gibt es neben „KI-Assistent“ den Reiter „Drehbuch“.
+
+Anlegen und teilen
+1. Reiter „Drehbuch“, „Drehbuch anlegen“. Es entsteht ein Abschnitt über
+   die ganze Szene.
+2. Zeitmarke an die gewünschte Stelle setzen, „Teilen“ wählen.
+3. Grenzen in der Zeile „Drehbuch“ mit der Maus ziehen. Mit Musik und
+   eingeschaltetem „Einrasten“ rasten sie auf die Marker. Alt zieht frei.
+Höchstens 20 Abschnitte. Sie liegen immer lückenlos hintereinander.
+
+Abschnitt bearbeiten
+• Klick auf einen Abschnitt in der Liste oder in der Zeitleiste wählt
+  ihn und setzt die Zeitmarke an seinen Beginn.
+• „▶ Abschnitt“ spielt nur diesen Abschnitt.
+• „Verbinden“ legt ihn mit dem folgenden zusammen.
+• „◀ Früher“ und „Später ▶“ tauschen ihn mit dem Nachbarn. Seine
+  zugeordneten Ebenen wandern zeitlich mit.
+• „Löschen“ gibt seine Zeit dem Vorgänger. Die Ebenen bleiben erhalten.
+• Name, Absicht und Bildschirmtext sind Notizen für dich und später für
+  den KI-Regisseur. Sie erzeugen noch keine Ebenen.
+
+Ebenen zuordnen
+• Unter „Ebenen dieses Abschnitts“ einen Haken setzen.
+• „Ebenen zuordnen“ ordnet alle freien Ebenen zu, die zeitlich ganz in
+  einem Abschnitt liegen.
+• Ebenen über mehrere Abschnitte (Hintergrund, Logo) bleiben frei. Sie
+  werden beim Tauschen und bei Übergängen nicht angefasst.
+
+Übergang und Kamera
+• „Übergang anwenden“ setzt an der Grenze zum nächsten Abschnitt den
+  Austritt der gehenden und den Eintritt der kommenden Ebenen:
+  Überblenden, Schieben, Wischen, Kreis, Uhr, Jalousie oder harter
+  Schnitt. Beide Seiten überlappen um die eingestellte Dauer.
+• „Kamera anwenden“ setzt zwei Kamerapunkte am Anfang und am Ende des
+  Abschnitts: Ruhig, Heranfahren, Wegfahren oder Schwenk in vier
+  Richtungen. Kamerapunkte ausserhalb des Abschnitts bleiben.
+• Beides sind gewöhnliche Werte der Ebenen und der Kamera. Du kannst sie
+  danach wie gewohnt in „Animation“ und „Szene“ verfeinern.
+
+Gut zu wissen
+• Jede Aktion ist ein Rückgängig-Schritt (Strg+Z).
+• Ändert sich die Szenendauer, behalten die Abschnitte ihren Anteil.
+• Das Drehbuch wird mit der Szene gespeichert und steckt in Versionen,
+  im Autosave und in .kodini-Dateien.
+• Ist das Drehbuch in einer importierten Datei beschädigt, wird die
+  Szene trotzdem geladen. Nur das Drehbuch entfällt, mit Hinweis.
+• „Drehbuch entfernen“ löscht nur die Abschnitte. Alle Ebenen bleiben.
+• „Neue Szene“ beginnt ohne Drehbuch.
+
+Grenzen
+• Eine Szene bleibt höchstens 60 Sekunden lang.
+• Es gibt eine Kamera je Szene. Kameravorgaben benachbarter Abschnitte
+  wechseln an der Grenze hart.
+• Der KI-Assistent aus 8.2 und 8.3 arbeitet wie bisher. Er kennt das
+  Drehbuch noch nicht. Das folgt in 9.1 (Claude plant) und 9.2 (Claude
+  setzt um).
+
+KODINI ANIMATION STUDIO · ETAPPE 8.3 · SZENE AUS TEXT ERSTELLEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.3“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neuen
+Regeln lädt. Läuft noch der alte Server, lehnt er „Szene aus Text
+erstellen“ mit einer Fehlermeldung im Verlauf ab.
+Szenen, Musik, Sicherungen und KI-Verläufe aus 8.2 werden unverändert
+übernommen. Das Szenenformat ist gleich geblieben, der Rückweg zu 8.2 ist
+möglich.
+
+Neu in 8.3
+Im Reiter „KI-Assistent“ gibt es den Knopf „Szene aus Text erstellen“. Du
+beschreibst die Animation in einem Absatz, Claude liefert dazu eine Liste
+von Anweisungen: Ebenen anlegen, Hintergrund und Dauer setzen, Effekte,
+Keyframes und Kamerafahrt. Das Studio prüft jede Anweisung und baut die
+Szene daraus selbst. Gezeichnet, abgespielt und exportiert wird wie bisher
+von der Animationsengine des Studios. Claude schreibt keine Szenendaten
+und keinen Code.
+
+Ablauf
+1. Bilder, die vorkommen sollen, zuerst links unter „Bilder hinzufügen“
+   laden. Claude sieht ihre Dateinamen und kann nur geladene Bilder
+   einsetzen. Sprechende Namen helfen, zum Beispiel Zahnrad.png und K.png.
+   „Neue Szene“ leert auch die Bilderliste. Bilder deshalb danach laden.
+2. Beschreibung ins Feld schreiben, „Szene aus Text erstellen“ wählen.
+3. Enthält die Szene schon Ebenen, fragt das Studio:
+   „Szene ergänzen“ behält alles und fügt hinzu.
+   „Szene ersetzen“ entfernt die bisherigen Ebenen und die Kamerafahrt.
+   Format, Musik und Marker bleiben. Der Vorschlag nennt das Entfernen
+   in der ersten Zeile.
+4. Vorschlag lesen, „Vorschau“ ansehen, dann „Übernehmen“ oder
+   „Verwerfen“. Auch eine ganze Szene ist ein einziger Schritt: Strg+Z
+   stellt den alten Stand wieder her.
+5. Nachbessern mit normalen Anweisungen, zum Beispiel „Die Funken später
+   und kürzer“ oder „Der Schriftzug soll von unten kommen“.
+
+Was Claude ab 8.3 zusätzlich kann
+• Textebenen, Bildebenen und Partikelebenen anlegen (Partikel mit Anzahl,
+  Farben, Tempo, Richtung und Streuung).
+• Ebenen entfernen und die Reihenfolge ändern.
+• Hintergrund: Verlauf, Farbe oder transparent.
+• Szenendauer. Ebenen und Kamerafahrt werden dabei so angepasst wie beim
+  Ändern der Dauer im Editor.
+• Kamerafahrt mit Schwenk, Zoom und Drehung.
+• Schrift einer Textebene aus den vorhandenen Schriften.
+• Mit Musik und Markern: „im Takt“ setzt Beginn und Keyframes auf die
+  Marker der Musikspur.
+
+Grenzen
+• Keine Bilderzeugung. Ein Logo ist ein Bild. Soll ein Zahnrad in ein K
+  „einrasten“, braucht es Zahnrad und K als zwei getrennte Bilder mit
+  durchsichtigem Hintergrund.
+• Zwei Farben in einem Schriftzug ergeben zwei Textebenen nebeneinander.
+  Lage und Abstand danach von Hand prüfen.
+• Musik laden oder ändern kann Claude nicht.
+• Fehlt ein genanntes Bild, lehnt das Studio den Vorschlag ab und nennt
+  die geladenen Bilder: „Das Bild „…“ ist nicht geladen.“
+• Höchstens 80 Anweisungen je Vorschlag und 200 Ebenen je Szene.
+• Ganze Szenen brauchen länger und mehr Tokens: Wartezeit bis 3 Minuten,
+  Antwort bis 16000 Tokens. Die Kosten stehen wie bisher unten im Reiter.
+
+Beispiel
+„Erstelle eine acht Sekunden lange, elegante Logoanimation mit
+dunkelblauem Hintergrund. Das Zahnrad soll von rechts hereinfliegen, sich
+dreimal drehen und im Buchstaben K einrasten. Beim Einrasten sollen
+goldene Funken entstehen. Anschliessend erscheint der Schriftzug
+KodiniTools.com in Gold und Türkis.“
+Vorher Zahnrad.png und K.png laden.
+
+Modell
+Voreingestellt bleibt Claude Sonnet 5.5. Für den Vergleich mit Opus 5.5
+in der Datei .env die Zeile KODINI_KI_MODELL=claude-opus-5-5 setzen und
+das Studio neu starten. Opus kostet nach Listenpreis das Doppelte.
+
+Nicht geprüft in der Entwicklung
+Eine echte Anfrage an die Claude API, weil dort kein Schlüssel vorliegt.
+Geprüft ist der ganze Ablauf mit nachgestellten Antworten, auch das
+Logo-Beispiel. Wie gut Claude eine Beschreibung trifft, zeigt dein Test.
+
+KODINI ANIMATION STUDIO · ETAPPE 8.2 · KI-BEDIENFELD IM SZENENEDITOR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.2“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server die neuen
+KI-Routen bereitstellt. Läuft noch der alte Server, steht im Reiter
+„KI-Assistent“ der Hinweis „Studio-Server neu starten (Etappe 8.2)“.
+Szenen, Musik und Sicherungen aus 8.1 werden unverändert übernommen. Das
+Szenenformat ist gleich geblieben, der Rückweg zu 8.1 ist möglich.
+
+Neu in 8.2
+Im Szeneneditor gibt es rechts den Reiter „KI-Assistent“. Dort schreibst du Claude
+eine Anweisung. Claude antwortet mit einem kurzen Text und einem
+Vorschlag. Das Studio prüft den Vorschlag, zeigt ihn als Vorschau und
+übernimmt ihn erst, wenn du „Übernehmen“ wählst.
+
+Voraussetzung
+Der API-Schlüssel steht wie bisher in der Datei .env neben server.cjs
+(ANTHROPIC_API_KEY=…). Der Reiter zeigt oben „Bereit“ mit dem Modell oder
+sagt, was fehlt. „Verbindung testen“ schickt eine sehr kurze Testanfrage.
+
+Bedienung
+• Anweisung ins Feld schreiben, „Senden“ oder Strg+Enter.
+• „Szene analysieren“: Claude beurteilt die Szene und ändert nichts.
+• „Ebene bearbeiten“: Die Anweisung gilt nur für die gewählte Ebene.
+• „Animation vorschlagen“: Effekte, Keyframes oder eine Vorlage für die
+  gewählte Ebene. Ohne Auswahl für die ganze Szene.
+• „Abbrechen“ beendet eine laufende Anfrage.
+• Folgefragen beziehen sich auf das bisherige Gespräch.
+
+Vorschlag prüfen und übernehmen
+• Unter dem Verlauf steht der Vorschlag in Klartext, zum Beispiel
+  „Ebene 3 «KodiniTools»: Grösse 136 → 180“.
+• „Vorschau“ zeigt ihn auf der Arbeitsfläche und spielt ihn ab. Solange
+  die Vorschau läuft, ist das Bearbeiten gesperrt, über der Arbeitsfläche
+  steht ein Hinweis. „Vorschau aus“ oder Esc kehrt zurück.
+• „Übernehmen“ schreibt den Vorschlag in die Szene. Das ist ein einziger
+  Schritt: Strg+Z nimmt ihn zurück, Strg+Y stellt ihn wieder her.
+• „Verwerfen“ lässt die Szene, wie sie war.
+• Ist ein Vorschlag fehlerhaft (unbekannte Ebene, Wert ausserhalb der
+  Grenzen), lehnt das Studio ihn ganz ab und nennt den Grund im Verlauf.
+
+Was Claude in 8.2 ändern kann
+Bei vorhandenen Ebenen: Lage, Drehung, Deckkraft, Beginn und Ende, bei
+Text zusätzlich Inhalt, Grösse und Farbe, bei Bildern die Breite. Dazu
+alle Animationseffekte, Keyframes und die Animationsvorlagen.
+Noch nicht in 8.2: neue Ebenen, Hintergrund, Kamera, Szenendauer und
+Musik. Ganze Szenen aus einem Text folgen in Etappe 8.3.
+
+Verlauf, Tokens und Kosten
+• Jede Antwort zeigt ihre Tokenzahl. Unten steht die Summe seit dem
+  Öffnen des Editors mit einer Kostenschätzung nach Listenpreis. Massgebend
+  ist die Abrechnung im Claude-Konto.
+• Das Gespräch wird je gespeicherter Szene als Datei unter
+  StudioDaten\KI abgelegt und beim nächsten Öffnen wieder gezeigt.
+  „Verlauf leeren“ löscht es.
+
+Datenschutz
+An die Claude API gehen deine Anweisungen, der Verlauf und eine
+Beschreibung der Szene: Texte, Ebenennamen, Dateinamen von Bildern und
+Musik, Lage, Zeiten, Effekte. Bilder, Musik und Schriften bleiben auf dem
+Rechner. Nur mit dem Schalter „Vorschaubild mitsenden“ geht zusätzlich ein
+verkleinertes Bild der Arbeitsfläche mit. Der API-Schlüssel bleibt im
+Studio-Server und wird nie an die Oberfläche gegeben.
+
+Meldungen
+• „Kein API-Schlüssel“: Datei .env anlegen oder prüfen.
+• „Claude API antwortet nicht rechtzeitig“: später erneut senden. Die
+  Wartezeit für den Assistenten beträgt 2 Minuten.
+• „Die Antwort wurde abgeschnitten“: Anweisung kürzen oder aufteilen.
+• „Claude API hat die Anfrage abgelehnt. Grund: …“: Bitte den Wortlaut
+  melden. Er zeigt, ob sich an der API etwas geändert hat.
+
+Nicht geprüft in der Entwicklung
+Eine echte Anfrage an die Claude API, weil dort kein Schlüssel vorliegt.
+Geprüft sind alle Abläufe mit nachgestellten Antworten. Die erste echte
+Anfrage und die Güte der Vorschläge zeigt dein Test.
+
+KODINI ANIMATION STUDIO · ETAPPE 8.1 · TAKT, MARKER UND EINRASTEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.1“.
+Wichtig: Das Studio muss neu gestartet werden, weil der Server den Takt
+rechnet. Läuft noch der alte Server, steht im Reiter „Szene“ der Hinweis
+„Für Takt und Marker den Studio-Server neu starten (Etappe 8.1)“.
+Szenen und Musik aus 8.0 werden übernommen. Für bereits geladene Stücke
+rechnet das Studio den Takt beim ersten Öffnen nach, das dauert einmalig
+einige Sekunden. Der Rückweg zu 8.0 ist möglich, 8.0 lässt die
+Markerangaben unbeachtet.
+
+Neu in 8.1
+Das Studio erkennt Tempo und Schläge der Musik, zeigt sie als Marker in
+der Zeitleiste und richtet Ebenen, Keyframes und Kamerapunkte beim Ziehen
+daran aus.
+
+Takterkennung
+Beim Laden der Musik rechnet der Studio-Server Tempo (BPM) und Schläge,
+mit derselben Analyse wie der Audio Visualizer. Reiter „Szene“ · „Takt und
+Marker“ nennt das Tempo und die Zahl der Marker in der Szene.
+
+Marker in der Zeitleiste
+• Feine Linien in der Zeile „♪ Musik“ und Striche im Zeitlineal zeigen die
+  Marker. Sie wandern mit, wenn der Ausschnitt verschoben wird.
+• „Marker in der Zeitleiste“ wählt das Raster:
+  Takt · jeder Schlag       gleichmässiges Raster aus dem Tempo
+  Takt · jeder 2. Schlag    gezählt vom ersten Schlag des Stücks
+  Takt · jeder 4. Schlag    meist der Taktanfang
+  Takt · halbe Schläge      mit schwächeren Linien dazwischen
+  Erkannte Schläge          die tatsächlich gefundenen Anschläge, für
+                            Musik ohne festes Tempo
+  Keine                     nur eigene Marker
+• „◆ Eigener Marker“ setzt einen goldenen Marker an der Zeitposition, ein
+  zweiter Klick an derselben Stelle löscht ihn. Eigene Marker gehören zur
+  Stelle im Stück, bis zu 200 je Szene.
+
+Am Rhythmus ausrichten
+• „Einrasten“ über der Zeitleiste (oder das Feld im Reiter „Szene“)
+  einschalten. Beim Ziehen springen dann auf den nächsten Marker:
+  die Zeitposition im Lineal, Beginn und Ende einer Ebene, eine ganze
+  Ebene (mit ihrem Beginn), Keyframes und Kamerapunkte.
+• Eingerastet wird im Abstand von 10 Bildpunkten. Alt gedrückt halten
+  zieht frei.
+• „◀♪“ und „♪▶“ springen zum vorigen und nächsten Marker. Danach setzt
+  „◆ Keyframe setzen“ den Keyframe genau auf den Schlag.
+• Alle Schritte lassen sich rückgängig machen. Raster, Einrasten und eigene
+  Marker werden mit der Szene gespeichert.
+
+Wenn kein Takt erkannt wird
+Bei Musik ohne klares Tempo steht „Kein gleichmässiges Tempo erkannt“.
+Dann „Erkannte Schläge“ wählen oder eigene Marker setzen. Liegt das Raster
+um einen halben Schlag daneben, hilft „Takt · halbe Schläge“.
+
+Grenzen in 8.1
+Das Raster nimmt ein gleichbleibendes Tempo an. Bei Stücken mit
+Tempowechsel passt es nur abschnittsweise, dafür gibt es „Erkannte
+Schläge“. Bestehende Keyframes werden nicht von selbst verschoben.
+Weitere Tonspuren, Lautstärkekurve und Absenken bei Sprache folgen in 8.2,
+musikabhängige Effekte in 8.3.
+
+Prüfen
+1. Musik laden: Im Reiter „Szene“ steht das Tempo, im Lineal erscheinen
+   Striche.
+2. „Einrasten“ einschalten, eine Ebene ziehen: Der Beginn springt auf
+   einen Marker. Mit Alt bleibt er frei.
+3. „♪▶“ klicken, „◆ Keyframe setzen“: Der Keyframe sitzt auf dem Schlag.
+4. Vorschau: Die Bewegung trifft den Schlag.
+
+KODINI ANIMATION STUDIO · ETAPPE 8.0 · MUSIK IM SZENENEDITOR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 8.0“.
+Wichtig: Das Studio muss neu gestartet werden, weil die Musik im Server
+verarbeitet wird. Läuft noch der alte Server, meldet der Szeneneditor beim
+Laden von Musik „Studio-Server neu starten (Etappe 8.0)“.
+Szenen, Versionen und .kodini-Sicherungen aus 7.3 öffnen sich unverändert.
+Der Rückweg zu 7.3 ist möglich: 7.3 öffnet Szenen aus 8.0 und lässt die
+Musikangaben unbeachtet.
+
+Neu in 8.0
+Im Szeneneditor liegt unter der Zeile „Kamera“ die Zeile „♪ Musik“. Damit
+entsteht das Video mit Musik in einem Arbeitsgang, ohne Umweg über den
+Schnitt.
+
+Musik laden
+• In die Zeile „Musik“ klicken oder eine Musikdatei auf das Fenster ziehen.
+  Es geht auch über Reiter „Szene“ · „Musik laden …“.
+• Erlaubt sind MP3, WAV, FLAC, AAC, M4A und OGG bis 10 Minuten und 100 MB.
+• Die Zeile zeigt den Dateinamen und die Wellenform des Ausschnitts, der in
+  der Szene zu hören ist. Eine Szene hat ein Musikstück.
+
+Ausschnitt und Einstellungen
+• Ziehen an der Wellenform verschiebt den Ausschnitt: nach links rückt das
+  Stück weiter, nach rechts zurück. Ein Klick ohne Ziehen setzt die Zeit.
+• Reiter „Szene“ · „Musik“:
+  Beginn im Stück (s)   Stelle im Stück, die bei Szenenzeit 0 erklingt
+  Lautstärke (%)        0 bis 150
+  Einblenden (s)        0 bis 5, ab Szenenbeginn
+  Ausblenden (s)        0 bis 5, bis Szenenende
+  Stumm                 Musik bleibt in der Szene, ist aber nicht zu hören
+  Entfernen             nimmt die Musik aus der Szene
+• Das ✕ rechts in der Zeile „Musik“ entfernt die Musik ebenfalls.
+• Die Wellenform zeigt Lautstärke und Blenden mit. Stumm erscheint grau.
+• Alle Schritte lassen sich rückgängig machen und wiederholen.
+• Ist das Stück kürzer als die Szene, bleibt der Rest still. Der Reiter
+  „Szene“ nennt die Stelle, die graue Fläche in der Zeile zeigt sie.
+
+Vorschau
+„Vorschau“ spielt Bild und Musik zusammen. Pause, Weiter, der Zeitregler,
+Stopp und Wiederholen gelten für beides. Bei Pause und Stopp ist es sofort
+still. Das Bild richtet sich nach der Uhr des Tons.
+
+MP4 mit Musik
+„MP4 exportieren“ schreibt die Musik in das Video (H.264 und AAC). Der
+Dialog nennt vor dem Start, ob mit Musik exportiert wird. Lautstärke und
+Blenden sind im MP4 gleich gerechnet wie in der Vorschau. Ohne Musik oder
+mit „Stumm“ entsteht wie bisher ein MP4 ohne Ton.
+
+Wo die Musik liegt
+Das Studio wandelt die Datei in WAV (48 kHz Stereo) und legt sie im Ordner
+StudioDaten\Ton ab, daneben eine kleine Datei für die Wellenform. Die
+Szene merkt sich nur den Verweis und die Einstellungen. Im Browserspeicher
+liegt keine Musik. Dasselbe Stück liegt nur einmal auf der Platte, auch
+wenn mehrere Szenen es verwenden.
+• „Entfernen“ löscht die Datei nicht. Nicht mehr gebrauchte Stücke lassen
+  sich im Ordner StudioDaten\Ton von Hand löschen.
+• Eine .kodini-Sicherung enthält den Verweis und die Einstellungen, nicht
+  die Musikdatei. Für einen anderen PC den Ordner StudioDaten\Ton
+  mitkopieren oder die Musik dort neu zuweisen.
+
+Wenn die Musikdatei fehlt
+Die Zeile zeigt „Musikdatei fehlt“. Ein Klick darauf oder „Musik neu
+zuweisen …“ lädt die Datei erneut, Beginn, Lautstärke und Blenden bleiben
+erhalten. Bis dahin läuft die Vorschau ohne Ton, und der Exportdialog
+sagt, dass das MP4 ohne Ton bleibt.
+
+Meldungen
+• „Bitte MP3, WAV, FLAC, AAC, M4A oder OGG wählen.“ Dateityp passt nicht.
+• „Die Datei enthält keinen lesbaren Ton.“ Datei beschädigt oder ohne Ton.
+• „Das Stück ist länger als 10 Minuten.“ / „Die Datei ist grösser als
+  100 MB.“ Vorher kürzen.
+• „Studio-Server nicht erreichbar.“ Start.cmd läuft nicht.
+• „Der Ton lässt sich hier nicht abspielen.“ Der Browser verweigert die
+  Wiedergabe. Das Bild läuft weiter, der Export ist nicht betroffen.
+• „Tondatei fehlt. Bitte das Stück neu importieren.“ Die Datei wurde
+  während der Arbeit gelöscht. Musik neu zuweisen.
+
+Grenzen in 8.0
+Ein Musikstück je Szene, Szenendauer weiterhin 1 bis 60 Sekunden. Beats
+und Raster, weitere Tonspuren mit Soundeffekten, Lautstärkekurve und
+Absenken bei Sprache sowie musikabhängige Effekte folgen in 8.1 bis 8.3.
+
+Prüfen
+1. Szeneneditor öffnen, Musik laden: Name und Wellenform erscheinen.
+2. „Vorschau“: Bild und Ton laufen zusammen, Pause ist sofort still.
+3. Lautstärke 50, Einblenden 2: in Vorschau und Wellenform sichtbar.
+4. „MP4 exportieren“: Das Video in „Videos“ enthält die Musik.
+5. Szene sichern, Seite neu laden: Musik und Einstellungen sind da.
+
+KODINI ANIMATION STUDIO · ETAPPE 7.3 · AUDIO VISUALIZER, FORMATE UND 4K
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos und StudioDaten behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 7.3“.
+Wichtig: Das Studio muss neu gestartet werden, weil auch der Export auf
+dem Server geändert ist. Läuft noch der alte Server, meldet der Export
+bei Hochformat, Quadrat oder 4K „Studio-Server neu starten (Etappe 7.3)“.
+Einstellungen und Bilder aus 7.2 werden übernommen, das Format steht dann
+auf Querformat in Full HD. Der Rückweg zu 7.2 ist ohne Weiteres möglich.
+
+Neu in 7.3
+Unter „Einstellungen · Format“ gibt es zwei Felder:
+• Format: Querformat 16:9, Hochformat 9:16 oder Quadrat 1:1.
+• Auflösung im MP4: Full HD oder 4K.
+Daraus ergeben sich sechs Grössen:
+                 Full HD         4K
+  Querformat     1920 × 1080     3840 × 2160
+  Hochformat     1080 × 1920     2160 × 3840
+  Quadrat        1080 × 1080     2160 × 2160
+Die Zeile unter den Feldern und der Exportdialog nennen die Pixelzahl.
+
+Format
+Die Vorschau zeigt sofort das gewählte Format. Alle 14 Arten, Bilder,
+Text, Funken, Lichtreflexe und Kamera richten sich danach:
+• Arten mit einer Mitte (Circular Spectrum, Vinyl Record, Particle
+  Explosion, Geometric Motion, Neon Tunnel, Galaxy, Electric Energy)
+  bleiben gleich gross und stehen in der Bildmitte.
+• Spectrum Bars, Audio Waveform und Fire & Sparks nutzen die Bildbreite.
+• Audio Landscape, Neon Waves und 3D Equalizer füllen das ganze Bild.
+• Logo und Cover messen ihre Grösse jetzt an der kurzen Bildseite. Im
+  Querformat ändert sich dadurch nichts, in den anderen Formaten bleiben
+  sie gleich gross.
+• Das Hintergrundbild füllt jedes Format ohne Verzerrung. Für Hochformat
+  lohnt sich ein hochformatiges Bild, sonst wird links und rechts viel
+  abgeschnitten.
+Im Querformat in Full HD entsteht genau dasselbe Bild wie in 7.2.
+
+4K
+Die Vorschau bleibt in Full HD, damit sie flüssig läuft. Erst der Export
+rechnet jedes Bild mit doppelter Kantenlänge neu. Linien, Text und Shader
+werden dabei wirklich feiner gezeichnet und nicht nur vergrössert. Logo,
+Cover und Hintergrund sollten für 4K entsprechend gross sein.
+• Ein 4K-Export braucht etwa viermal so lange wie Full HD und deutlich
+  mehr Arbeitsspeicher im Browser. Andere Tabs vorher schliessen.
+• Für den ersten Versuch 10 Sekunden mit 30 Bildern pro Sekunde wählen.
+• Die Datei ist H.264 mit AAC wie bisher. 4K mit 60 Bildern pro Sekunde
+  spielt nicht jedes ältere Gerät flüssig ab.
+• Nach dem Export und nach einem Abbruch steht die Vorschau wieder in
+  Full HD.
+
+Hinweise
+• Vorschau, Regler und MP4 zeigen in jedem Format zu jeder Zeit dasselbe
+  Bild. In 4K ist es dasselbe Bild in doppelter Auflösung.
+• Das Studio übernimmt das fertige MP4 wie bisher in die Videoliste.
+  Der Schnitt des Studios ist mit Hochformat, Quadrat und 4K noch nicht
+  geprüft. Diese Dateien am besten direkt aus dem Ordner Videos verwenden.
+• Der Szeneneditor exportiert unverändert 1920 × 1080.
+• Eigene Projekte, Vorlagen und Loops folgen in 7.4.
+
 KODINI ANIMATION STUDIO · ETAPPE 7.2 · AUDIO VISUALIZER, GRAFIKKARTE
 
 Update unter Windows

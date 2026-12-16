@@ -196,6 +196,6 @@ test('Einbindung: Server liefert die Module, Seite lädt sie, Version 7.2', () =
   assert.ok(server.includes("'/gpu72.js'") && server.includes("'/shader72.js'"));
   const seite = fs.readFileSync(path.join(wurzel, 'visualizer.html'), 'utf8');
   for (const s of ['<script src="/gpu72.js"></script>', '<script src="/shader72.js"></script>', 'id=gpuNote', 'id=halb']) assert.ok(seite.includes(s), s + ' fehlt');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '7.2.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.3.0');
   for (const d of ['gpu72.js', 'shader72.js']) assert.ok(fs.readFileSync(path.join(wurzel, d), 'utf8').includes("typeof module === 'object'"), d + ' ist nicht in Node ladbar');
 });

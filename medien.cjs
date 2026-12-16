@@ -81,11 +81,9 @@ async function version(cmd,args=['-version']){
  try{return (await run(cmd,args,{...opts,timeout:10000})).stdout.split(/\r?\n/)[0].slice(0,70)||null}catch{return null}
 }
 async function tools(){
- const p=process.env.ProgramFiles||'C:\\Program Files';
- const paths=[path.join(p,'Blender Foundation','Blender 4.5','blender.exe'),'blender'];
  const res={'Node.js':process.version};
  [res.FFmpeg,res.FFprobe,res.Python,res.Blender]=await Promise.all([
-  version('ffmpeg'),version('ffprobe'),version('python',['--version']),version(paths.find(x=>fs.existsSync(x))||'blender',['--version'])]);
+  version('ffmpeg'),version('ffprobe'),version('python',['--version']),require('./blender120.cjs').finde().then(b=>b?b.version+(b.genug?'':' · zu alt, die Blender-Arbeitsfläche braucht 4.2 oder neuer'):null,()=>null)]);
  for(const [label,id] of Object.entries({'Remotion':'remotion','Three.js':'three','GSAP':'gsap','React Three Fiber':'@react-three/fiber','Remotion Three':'@remotion/three'})){
   try{res[label]=JSON.parse(fs.readFileSync(path.join(__dirname,'..','Remotion','node_modules',id,'package.json'),'utf8')).version}catch{res[label]=null}
  }

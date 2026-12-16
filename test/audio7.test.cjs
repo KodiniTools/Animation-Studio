@@ -201,7 +201,7 @@ test('Einbindung: Server liefert Seite und Modul, Studio hat den Einstieg', () =
   assert.match(seite, /src="?\/audio7\.js/);
   const studio = fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8');
   assert.match(studio, /id=visual70/);
-  assert.match(studio, /Lokal · Etappe 7\.2/);
+  assert.match(studio, /Lokal · Etappe 12\.3/);
 });
 
 test('Export mit Ton: Tonangaben werden geprüft, FFmpeg-Filter ist samplegenau', () => {
@@ -230,4 +230,18 @@ test('Export mit Ton: Tonangaben werden geprüft, FFmpeg-Filter ist samplegenau'
     if (alt === undefined) delete process.env.KODINI_DATEN; else process.env.KODINI_DATEN = alt;
     fs.rmSync(daten, { recursive: true, force: true });
   }
+});
+
+test('Etappe 9.5: Player im Audio Visualizer hat alle Steuerungen, getrennt von den Einstellungen der Visualisierung', () => {
+  const seite = fs.readFileSync(path.join(wurzel, 'visualizer.html'), 'utf8');
+  for (const id of ['anfang95', 'rueck95', 'play', 'stopp95', 'vor95', 'clock', 'scrub', 'schleife95', 'stumm95', 'laut95', 'voll95']) assert.match(seite, new RegExp('id=' + id + '[ >]'), id);
+  const leiste = seite.slice(seite.indexOf('id=transport'), seite.indexOf('id=status'));
+  assert.equal((leiste.match(/<button /g) || []).length, 8);
+  assert.equal((leiste.match(/<button [^>]*aria-label=/g) || []).length, 8, 'jeder Knopf hat einen Namen für Vorlesehilfen');
+  assert.ok(seite.includes("source.connect(node).connect(ausgang95())"), 'die Wiedergabe läuft über den Ausgang mit der Lautstärke des Players');
+  assert.ok(seite.includes("PKEY95='kodini-visualizer-player95'") && !/remember\(\)[^\n]*P95/.test(seite), 'Lautstärke, Stumm und Wiederholen stehen nicht in den Einstellungen der Visualisierung');
+  assert.ok(seite.includes("if(P95.schleife)play()"));
+  assert.ok(seite.includes("'anfang95','rueck95','stopp95','vor95','schleife95','voll95'])$(id).disabled=!ok"), 'ohne Musik und während der Arbeit gesperrt');
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.5/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Player \(9\.5\)/);
 });

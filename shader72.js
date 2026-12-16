@@ -96,7 +96,9 @@ float fbm(vec2 p) {
   return v;
 }
 // Mitte = 0, y von −0,5 (unten) bis 0,5 (oben), x nach Seitenverhältnis.
-vec2 centered() { return (vUv - 0.5) * vec2(uResolution.x / uResolution.y, 1.0); }
+// Etappe 7.3 · Masse an der kurzen Bildseite, damit Hochformat und Quadrat nichts abschneiden.
+float kurz() { return min(uResolution.x, uResolution.y); }
+vec2 centered() { return (vUv - 0.5) * (uResolution / kurz()); }
 
 // Ausgabe mit Transparenz (Farbe bereits mit Deckkraft multipliziert). Die Regel
 // „Leuchtintensität“ hebt Helligkeit und Deckkraft aller Arten.
@@ -239,9 +241,9 @@ void main() {
     float y = HORIZON - 0.55 / z + h * amp / z;
 
     float dPx = (uv.y - y) * uResolution.y;
-    float width = mix(2.2, 0.9, k) * uResolution.y / 1080.0;
+    float width = mix(2.2, 0.9, k) * kurz() / 1080.0;
     float line = 1.0 - smoothstep(width * 0.5, width * 0.5 + 1.2, abs(dPx));
-    float glow = exp(-abs(dPx) / ((4.0 + treb * 6.0) * uResolution.y / 1080.0)) * 0.25;
+    float glow = exp(-abs(dPx) / ((4.0 + treb * 6.0) * kurz() / 1080.0)) * 0.25;
     float depthFade = pow(1.0 - k, 1.6) * 0.9 + 0.05;
 
     vec3 col = pal(k * 0.45 + h * 0.2);
@@ -249,7 +251,7 @@ void main() {
     alpha += (line + glow) * depthFade;
 
     if (dPx < 0.0) {
-      float fill = 0.10 * depthFade * smoothstep(-40.0, 0.0, dPx * 1080.0 / uResolution.y);
+      float fill = 0.10 * depthFade * smoothstep(-40.0, 0.0, dPx * 1080.0 / kurz());
       rgb += col * fill;
       alpha += fill;
       break;

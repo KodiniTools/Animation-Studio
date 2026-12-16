@@ -220,8 +220,10 @@
      * Rechnet ein Bild. Liefert die Zeichenfläche oder null, wenn die Art gesperrt
      * oder die Grafikkarte nicht verfügbar ist.
      * @param {boolean} [halb] halbe Auflösung (nur für die laufende Vorschau)
+     * @param {number} [breite] Bildgrösse in Pixeln (Etappe 7.3: Formate und 4K)
+     * @param {number} [hoehe]
      */
-    function zeichne(id, E, halb = false) {
+    function zeichne(id, E, halb = false, breite = BREITE, hoehe = HOEHE) {
       if (F.verloren || (gl && gl.isContextLost())) {
         F.verloren = true;
         // Neuaufbau mit frischer Fläche, höchstens einmal je Sekunde und nie während eines Exports.
@@ -234,7 +236,7 @@
       }
       const prog = F.ok ? programme.get(id) : null;
       if (!prog) return null;
-      const w = halb ? BREITE / 2 : BREITE, h = halb ? HOEHE / 2 : HOEHE, c = F.canvas, o = prog.orte;
+      const w = halb ? breite / 2 : breite, h = halb ? hoehe / 2 : hoehe, c = F.canvas, o = prog.orte;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       gl.viewport(0, 0, w, h);
       gl.useProgram(prog.p);

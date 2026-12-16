@@ -17,6 +17,12 @@ const server=http.createServer(async(req,res)=>{
  if(req.headers.host!==host || (req.headers.origin&&req.headers.origin!==url))return fail(403);
  try{
  if(req.url.startsWith("/export54/"))return await require("./export54.cjs")(req,res,folder,url);
+ if(await require("./ton80.cjs")(req,res,url))return;
+ if(await require("./film94.cjs")(req,res,url,folder,list))return;
+ if(await require("./web100.cjs")(req,res,url))return;
+ if(await require("./blender120.cjs")(req,res,url,folder))return;
+ if(await require("./drei110.cjs")(req,res,url))return;
+ if(await require("./modell110.cjs")(req,res,url))return;
  if(await require("./sicherung62.cjs")(req,res,url))return;
  if(await require("./ki.cjs")(req,res,url))return;
  if(await require("./live.cjs")(req,res))return;
@@ -39,7 +45,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.method!=='GET')return fail(405);
  if(req.url==='/szene'){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'szene.html')))}
  if(req.url==='/visualizer'){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'visualizer.html')))}
- if(req.url==='/audio7.js'||req.url==='/reaktion71.js'||req.url==='/arten71.js'||req.url==='/gpu72.js'||req.url==='/shader72.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,req.url.slice(1))))}
+ if(req.url==='/drei110.js'||req.url==='/drei110-seite.js'||req.url==='/marke100.js'||req.url==='/film94.js'||req.url==='/pruef93.js'||req.url==='/regie90.js'||req.url==='/ki82.js'||req.url==='/ton80.js'||req.url==='/audio7.js'||req.url==='/reaktion71.js'||req.url==='/arten71.js'||req.url==='/gpu72.js'||req.url==='/shader72.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,req.url.slice(1))))}
  if(req.url==='/versionen62.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'versionen62.js')))}
  if(req.url==='/effekte6.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'effekte6.js')))}
  if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'studio.html')))}
