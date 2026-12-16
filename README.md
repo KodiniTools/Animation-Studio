@@ -112,7 +112,7 @@ Grenzen für `/ki/szene`: Anweisung bis 4 000 Zeichen, die letzten 12 Einträge 
 
 Seit 8.3 kommen sieben Arten dazu: `text_neu`, `bild_neu`, `partikel_neu` (legen eine Ebene an, `ebene` ist eine neue freie Nummer, auf die sich spätere Einträge derselben Liste beziehen), `entfernen`, `reihenfolge`, `szene` (Dauer und Hintergrund, `ebene` = 0) und `kamera` (Kamerapunkte in `schluessel`, `s` = Zoom, `ebene` = 0). Bilder werden über ihren Dateinamen gewählt und müssen im Editor geladen sein. Claude erzeugt keine Bilder. Die Aufgabe `erstellen` bekommt eine Antwort bis 16 000 Tokens und 3 Minuten Wartezeit. Bei `modus` = `ersetzen` rechnet das Studio auf einer geleerten Kopie (`KI82.leere`: keine Ebenen, keine Kamerafahrt, Format und Musik bleiben). Höchstens 80 Änderungen je Vorschlag und 200 Ebenen je Szene.
 
-## Marke aus Website (10.0)
+## Marke aus Website (10.0 und 10.1)
 
 Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite einer Domain ab, `marke100.js` (Node und Oberfläche) liest daraus Name, Beschreibung, Überschriften, Logo-Kandidaten, Bilder, Farben und Schriften. Ergebnis als Dateien: `StudioDaten/Web/<domain>/marke.json`, `logo.<ext>`, `bild-NN.<ext>`.
 
@@ -125,7 +125,11 @@ Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite 
 
 Schutzregeln, auch nach jeder Weiterleitung (höchstens 5): nur `http`/`https`, nur Anschlüsse 80 und 443, keine Zugangsdaten in der Adresse, nur öffentliche Adressen. Geprüft wird in der Namensauflösung der Verbindung selbst (`lookup`) und noch einmal an der verbundenen Adresse; damit greift die Sperre auch, wenn ein Name auf den eigenen Rechner oder ins Heimnetz zeigt. Grenzen: Seite 5 MB, Stilblatt 1 MB, Bild 8 MB, 40 Dateien, 20 s je Datei, 90 s insgesamt, ein Abruf zur selben Zeit. Inhalte der Website sind Daten: nichts wird ausgeführt, SVG wird bereinigt gespeichert (`svgSauber`), ausgeliefert mit `Content-Security-Policy: default-src 'none'; sandbox`. Die Ablage wird erst nach gelungenem Abruf ersetzt. Die Angaben von `web100.erstelle({...})` dienen nur den Tests; keine Anfrage und keine Umgebungsvariable lockert die Regeln.
 
-Im Szeneneditor: Knopf „Marke aus Website …“ in der Medienbibliothek (`#marke100`). Übernommene Bilder laufen durch denselben Weg wie selbst geladene (`quelle100` → `asset`). Folgeetappen: 10.1 Bildschirmfoto und Markenprofil (`POST /ki/marke`), 10.2 Auftrag „Intro für Domain“, 10.3 visuelle Kontrolle und Selbstkorrektur.
+**Bildschirmfoto (10.1).** Beim Abruf startet `web100.cjs` einen Browser ohne Fenster (`KODINI_BROWSER`, sonst `chrome-headless-shell` aus `../Remotion/node_modules/.remotion`, sonst Edge oder Chrome) mit leerem Profil und `--screenshot`, Ergebnis `seite.png` (1280 × 800). Der Browser bekommt `--proxy-server` auf einen Sperr-Proxy im Studio (`sperrProxy`, `--proxy-bypass-list=<-loopback>`), der jede Verbindung wie der Abruf prüft. Damit erreichen auch Skripte der Seite weder den eigenen Rechner noch das Heimnetz. Grenzen: 30 s, 60 MB, 300 Verbindungen. Ohne Browser bleibt der Abruf gültig, `foto` ist dann `null`.
+
+**Markenprofil (10.1).** `POST /ki/marke` `{domain, foto?}` sendet die Angaben der Markendatei als JSON unter `daten` und, wenn vorhanden, das Bildschirmfoto an die Claude API (`output_config.format` = `Marke100.SCHEMA_PROFIL`). `Marke100.leseProfil` prüft die Antwort (vier Hex-Farben, Tempo, Dauer 3 bis 60 s, Listen gekürzt), `web100.speichereProfil` schreibt sie nach `marke.json`. Antwort: `{text, profil, mitFoto, modell, stopp, tokens}`. Bei `refusal`, `max_tokens` oder ungültiger Antwort wird nichts gespeichert.
+
+Im Szeneneditor: Knopf „Marke aus Website …“ in der Medienbibliothek (`#marke100`). Übernommene Bilder laufen durch denselben Weg wie selbst geladene (`quelle100` → `asset`). Folgeetappen: 10.2 Auftrag „Intro für Domain“, 10.3 visuelle Kontrolle und Selbstkorrektur.
 
 ## KI-Regisseur: Filme aus mehreren Szenen (9.4)
 

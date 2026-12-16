@@ -25,12 +25,16 @@ const https = require('node:https');
 const net = require('node:net');
 const dns = require('node:dns');
 const zlib = require('node:zlib');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
 const { randomUUID, createHash } = require('node:crypto');
 const M = require('./marke100.js');
 
 const GRENZEN = Object.freeze({
   seite: 5 * 1024 * 1024, stil: 1024 * 1024, bild: 8 * 1024 * 1024,
   dateien: 40, zeit: 20000, gesamt: 90000, spruenge: 5, rumpf: 2048,
+  // Etappe 10.1 · Bildschirmfoto: Browser ohne Fenster, alles über den Sperr-Proxy des Studios
+  fotoZeit: 30000, fotoWarten: 6000, fotoBreite: 1280, fotoHoehe: 800, fotoBytes: 60 * 1024 * 1024, fotoVerbindungen: 300,
 });
 const KENNUNG = 'KodiniStudio/10 (lokaler Markenabruf)';
 
@@ -60,6 +64,39 @@ const ordner = () => path.join(process.env.KODINI_DATEN || path.join(__dirname, 
 /** Ordnername einer Domain; unter Windows gesperrte Namen (con.com, nul.ch) bekommen einen Vorsatz. */
 const verzeichnis = (host) => path.join(ordner(), (/^(con|prn|aux|nul|com\d|lpt\d)\./.test(host) ? '_' : '') + host);
 
+/**
+ * Sucht einen Browser für das Bildschirmfoto: KODINI_BROWSER, sonst der Browser von Remotion, sonst Edge oder Chrome.
+ * Es wird nichts installiert. → Pfad oder ''
+ */
+function browser(umgebung = process.env) {
+  const da = (p) => { try { return p && fs.statSync(p).isFile() ? p : ''; } catch { return ''; } };
+  if (umgebung.KODINI_BROWSER) return da(umgebung.KODINI_BROWSER);
+  const suche = (ordnerPfad, tiefe) => {
+    let eintraege = [];
+    try { eintraege = fs.readdirSync(ordnerPfad, { withFileTypes: true }); } catch { return ''; }
+    for (const e of eintraege) if (e.isFile() && /^chrome-headless-shell(\.exe)?$/i.test(e.name)) return path.join(ordnerPfad, e.name);
+    if (tiefe > 0) for (const e of eintraege) if (e.isDirectory()) { const f = suche(path.join(ordnerPfad, e.name), tiefe - 1); if (f) return f; }
+    return '';
+  };
+  const remotion = suche(path.resolve(__dirname, '..', 'Remotion', 'node_modules', '.remotion'), 4);
+  if (remotion) return remotion;
+  const orte = [];
+  if (process.platform === 'win32') {
+    for (const wurzel of [umgebung['ProgramFiles(x86)'], umgebung.ProgramFiles, umgebung.LOCALAPPDATA]) if (wurzel) orte.push(path.join(wurzel, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), path.join(wurzel, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+  } else if (process.platform === 'darwin') orte.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+  else orte.push('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge');
+  return orte.map(da).find(Boolean) || '';
+}
+
+/** Schreibt das Markenprofil (Etappe 10.1) in die Ablage. Die übrige Markendatei bleibt, wie sie ist. */
+function speichereProfil(host, profil) {
+  const m = liesMarke(host);
+  if (!m) throw fehler('Zu dieser Domain ist nichts abgelegt.', 404);
+  const neu = M.pruefe({ ...m, profil }), ziel = path.join(verzeichnis(host), 'marke.json'), tmp = ziel + '.' + randomUUID() + '.part';
+  try { fs.writeFileSync(tmp, JSON.stringify(neu, null, 1), { flag: 'wx' }); fs.renameSync(tmp, ziel); } finally { fs.rmSync(tmp, { force: true }); }
+  return neu;
+}
+
 function liesMarke(host) {
   if (typeof host !== 'string' || !M.HOST.test(host)) return null;
   try { return M.pruefe(JSON.parse(fs.readFileSync(path.join(verzeichnis(host), 'marke.json'), 'utf8'))); } catch { return null; }
@@ -69,7 +106,7 @@ function liste() {
   let namen = [];
   try { namen = fs.readdirSync(ordner(), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name.replace(/^_/, '')); } catch { return []; }
   return namen.map(liesMarke).filter(Boolean).sort((a, b) => b.abruf - a.abruf)
-    .map((m) => ({ domain: m.domain, name: m.name, abruf: m.abruf, logo: m.logo ? m.logo.datei : null, bilder: m.bilder.length }));
+    .map((m) => ({ domain: m.domain, name: m.name, abruf: m.abruf, logo: m.logo ? m.logo.datei : null, bilder: m.bilder.length, foto: !!m.foto, profil: !!m.profil }));
 }
 
 function text(puffer, typ) {
@@ -175,6 +212,94 @@ function erstelle(o = {}) {
   }
 
   /**
+   * Sperr-Proxy für den Browser des Bildschirmfotos: Jede Verbindung des Browsers läuft hier durch
+   * und wird wie der Abruf geprüft (nur öffentliche Adressen, nur die üblichen Anschlüsse).
+   * So erreicht auch ein Skript der Seite weder den eigenen Rechner noch das Heimnetz.
+   */
+  function sperrProxy() {
+    let bytes = 0, verbindungen = 0;
+    const offen = new Set();
+    const zaehle = (strom) => strom.on('data', (b) => { bytes += b.length; if (bytes > G.fotoBytes) for (const x of offen) x.destroy(); });
+    const erlaubt = (host, port) => {
+      verbindungen += 1;
+      if (verbindungen > G.fotoVerbindungen || bytes > G.fotoBytes) return false;
+      if (!o.anschluesse && port !== 80 && port !== 443) return false;
+      host = String(host).replace(/^\[|\]$/g, '').toLowerCase();
+      return net.isIP(host) ? frei(host) : M.HOST.test(host);
+    };
+    const dienst = http.createServer((req, res) => {
+      let u;
+      try { u = new URL(req.url); } catch { res.writeHead(400); return res.end(); }
+      if (u.protocol !== 'http:' || u.username || u.password || !erlaubt(u.hostname, Number(u.port) || 80)) { res.writeHead(403); return res.end(); }
+      const kopf = { ...req.headers }; for (const k of ['proxy-connection', 'proxy-authorization', 'connection', 'keep-alive', 'te', 'trailer', 'upgrade']) delete kopf[k];
+      const weiter = http.request(u, { method: req.method, headers: kopf, agent: false, lookup: nachschlagen, timeout: G.zeit }, (antwort) => { res.writeHead(antwort.statusCode, antwort.headers); zaehle(antwort); antwort.pipe(res); });
+      offen.add(weiter); weiter.on('close', () => offen.delete(weiter));
+      weiter.on('timeout', () => weiter.destroy());
+      weiter.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+      req.pipe(weiter);
+    });
+    dienst.on('connect', (req, sockel, kopf) => {
+      const m = /^(\[[0-9a-f:.]+\]|[^:]+):(\d{1,5})$/i.exec(req.url || '');
+      sockel.on('error', () => {});
+      if (!m || !erlaubt(m[1], Number(m[2]))) return sockel.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+      const ziel = net.connect({ host: m[1].replace(/^\[|\]$/g, ''), port: Number(m[2]), lookup: nachschlagen, timeout: G.zeit });
+      offen.add(ziel); offen.add(sockel);
+      ziel.on('close', () => { offen.delete(ziel); sockel.destroy(); }); sockel.on('close', () => { offen.delete(sockel); ziel.destroy(); });
+      ziel.on('timeout', () => ziel.destroy());
+      ziel.on('error', () => { if (!ziel.connecting && sockel.writable && !ziel.bytesRead) sockel.end(); else sockel.destroy(); });
+      ziel.once('connect', () => {
+        if (!frei(String(ziel.remoteAddress).replace(/^::ffff:(?=\d+\.)/i, ''))) return ziel.destroy();
+        sockel.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        if (kopf && kopf.length) ziel.write(kopf);
+        zaehle(ziel); ziel.pipe(sockel); sockel.pipe(ziel);
+      });
+    });
+    return new Promise((ok, bad) => {
+      dienst.once('error', bad);
+      dienst.listen(0, '127.0.0.1', () => ok({ port: dienst.address().port, zu: () => { for (const x of offen) x.destroy(); dienst.closeAllConnections(); dienst.close(); } }));
+    });
+  }
+
+  /**
+   * Bildschirmfoto der Seite als PNG (Etappe 10.1). Der Browser läuft ohne Fenster, mit leerem Profil,
+   * und erreicht das Netz nur über den Sperr-Proxy. → { breite, hoehe }
+   */
+  async function foto(adresse, datei, signal) {
+    const programm = o.browser === undefined ? browser() : o.browser;
+    if (!programm) throw fehler('Kein Browser für das Bildschirmfoto gefunden (Remotion, Edge oder Chrome).', 501);
+    const u = ziel(adresse);
+    const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'kodini-foto-'));
+    const proxy = await sperrProxy();
+    try {
+      await new Promise((ok, bad) => {
+        const kind = spawn(programm, [
+          '--headless', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run', '--no-default-browser-check',
+          '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-default-apps',
+          '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--deny-permission-prompts', '--disable-features=Translate,MediaRouter',
+          ...(process.platform === 'linux' && process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : []),
+          '--user-data-dir=' + profil, '--proxy-server=http://127.0.0.1:' + proxy.port, '--proxy-bypass-list=<-loopback>',
+          '--window-size=' + G.fotoBreite + ',' + G.fotoHoehe, '--virtual-time-budget=' + G.fotoWarten, '--screenshot=' + datei, u.href,
+        ], { windowsHide: true, stdio: 'ignore' });
+        const ende = (e) => { clearTimeout(uhr); if (signal) signal.removeEventListener('abort', stopp); e ? bad(e) : ok(); };
+        const stopp = () => kind.kill('SIGKILL');
+        const uhr = setTimeout(stopp, G.fotoZeit);
+        if (signal) { if (signal.aborted) stopp(); else signal.addEventListener('abort', stopp, { once: true }); }
+        kind.once('error', () => ende(fehler('Der Browser für das Bildschirmfoto liess sich nicht starten.', 501)));
+        kind.once('close', () => ende());
+      });
+      if (signal && signal.aborted) throw fehler('Der Abruf wurde abgebrochen.', 499);
+      let m = null;
+      try { m = M.bildMass(fs.readFileSync(datei)); } catch { /* unten */ }
+      if (!m || m.typ !== 'png') { fs.rmSync(datei, { force: true }); throw fehler('Das Bildschirmfoto ist nicht entstanden. Die Seite hat nicht rechtzeitig geantwortet.'); }
+      return { breite: m.breite, hoehe: m.hoehe };
+    } finally {
+      proxy.zu();
+      // Der Browser gibt sein Profil unter Windows manchmal erst kurz nach dem Ende frei.
+      try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* bleibt im Temp-Ordner */ }
+    }
+  }
+
+  /**
    * Ruft die Startseite einer Domain ab und legt Marke, Logo und Bilder ab.
    * @param {string} eingabe Domain oder Satz mit Domain
    * @param {{start?:string, signal?:AbortSignal}} [wahl] start nur für Tests
@@ -262,7 +387,16 @@ function erstelle(o = {}) {
       const palette = M.farben(css, r.themenfarbe);
       if (!palette.length) hinweise.push('Keine Farben gefunden.');
 
+      let bildschirm = null;
+      if (o.foto !== false && wahl.foto !== false) {
+        try { bildschirm = { datei: 'seite.png', ...(await foto(seite.url, path.join(neu, 'seite.png'), steuer.signal)) }; } catch (e) {
+          abbruch(e);
+          hinweise.push('Kein Bildschirmfoto: ' + (e.status ? e.message : 'Der Browser hat nicht geantwortet.'));
+        }
+      }
+      const alt = liesMarke(d.host);
       const marke = M.pruefe({
+        foto: bildschirm, profil: alt ? alt.profil : null,
         format: 1, domain: d.host, url: seite.url, abruf: Date.now(),
         name: r.name || d.host, beschreibung: r.beschreibung, sprache: r.sprache, ueberschriften: r.ueberschriften,
         farben: palette, schriften: M.schriften(css, r.stile), logo, bilder, hinweise,
@@ -317,7 +451,7 @@ function erstelle(o = {}) {
       }
       if (aktion === 'datei' && req.method === 'GET' && mehr === undefined) {
         const m = liesMarke(host);
-        const bekannt = m && [m.logo && m.logo.datei, ...m.bilder.map((b) => b.datei)].includes(name);
+        const bekannt = m && [m.logo && m.logo.datei, m.foto && m.foto.datei, ...m.bilder.map((b) => b.datei)].includes(name);
         const pfad = bekannt ? path.join(verzeichnis(host), name) : '';
         if (!bekannt || !fs.existsSync(pfad)) return antwort({ error: 'Diese Datei gibt es nicht.' }, 404);
         res.writeHead(200, {
@@ -335,7 +469,7 @@ function erstelle(o = {}) {
     }
   }
 
-  return { abruf, hole, ziel, route, laeuft: () => !!lauf, grenzen: G };
+  return { abruf, hole, ziel, foto, sperrProxy, route, laeuft: () => !!lauf, grenzen: G };
 }
 
 const studio = erstelle();
@@ -346,4 +480,6 @@ module.exports.ordner = ordner;
 module.exports.verzeichnis = verzeichnis;
 module.exports.liesMarke = liesMarke;
 module.exports.liste = liste;
+module.exports.browser = browser;
+module.exports.speichereProfil = speichereProfil;
 module.exports.GRENZEN = GRENZEN;

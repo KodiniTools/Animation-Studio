@@ -8,6 +8,7 @@
  *
  * Routen
  *   GET  /ki/status  → { bereit, modell, apiVersion }
+ *   POST /ki/marke   Etappe 10.1 · Inhalt { domain, foto? } → { text, profil, mitFoto, modell, stopp, tokens }
  *   POST /ki/text    → { text, modell, stopp, tokens: { ein, aus } }
  *        Kopfzeilen: Content-Type: application/json, X-Studio: 6
  *        Inhalt:     { prompt, system?, maxTokens? }
@@ -25,6 +26,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const K82 = require('./ki82.js');
+const M100 = require('./marke100.js');
+const web100 = require('./web100.cjs');
+const fsMarke = require('node:fs');
 
 const ENV_DATEI = path.join(__dirname, '.env');
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -291,6 +295,45 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
     return aus;
   }
 
+  /**
+   * Etappe 10.1 · Markenprofil: Claude beschreibt die Marke aus der Markendatei und, wenn vorhanden, dem Bildschirmfoto.
+   * Texte und Foto der Website gehen als Daten mit; das geprüfte Profil wird in der Ablage gespeichert.
+   */
+  async function frageMarke(a, abbruch) {
+    const marke = web100.liesMarke(a.domain);
+    if (!marke) throw new KiFehler(404, 'Zu dieser Domain ist nichts abgelegt. Bitte zuerst die Website abrufen.');
+    const inhalt = [];
+    let mitFoto = false;
+    if (a.foto && marke.foto) {
+      try {
+        const bild = fsMarke.readFileSync(require('node:path').join(web100.verzeichnis(marke.domain), marke.foto.datei));
+        const mass = M100.bildMass(bild);
+        if (mass && mass.typ === 'png' && bild.length <= M100.PROFIL.fotoBytes) { inhalt.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: bild.toString('base64') } }); mitFoto = true; }
+      } catch { /* ohne Foto weiter */ }
+    }
+    inhalt.push({ type: 'text', text: M100.nachrichtProfil(marke, mitFoto) });
+    const { daten, modell } = await sendeAnApi((m) => ({
+      model: m,
+      max_tokens: M100.PROFIL.tokens,
+      system: [{ type: 'text', text: M100.systemProfil(), cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: inhalt }],
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: M100.SCHEMA_PROFIL } },
+    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
+    const u = daten.usage || {};
+    const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
+    const aus = { text: '', profil: null, mitFoto, modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
+    if (aus.stopp === 'refusal' || aus.stopp === 'max_tokens') return aus;
+    try {
+      const gelesen = M100.leseProfil(textAus(daten));
+      aus.text = gelesen.antwort;
+      aus.profil = web100.speichereProfil(marke.domain, { ...gelesen.profil, modell: aus.modell, zeit: Date.now(), mitFoto, tokens: aus.tokens }).profil;
+    } catch (e) {
+      console.error('KI: Markenprofil nicht lesbar:', e.message);
+      throw new KiFehler(e.status === 404 ? 404 : 502, e instanceof M100.MarkeFehler || e.status === 404 ? e.message : 'Die Antwort der KI ist nicht lesbar.');
+    }
+    return aus;
+  }
+
   /** Liest den Rumpf einer Anfrage als JSON, mit Grössengrenze. */
   async function leseJson(req, grenze) {
     if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new KiFehler(415, 'JSON erwartet.');
@@ -373,6 +416,16 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
         if (!['GET', 'PUT', 'DELETE'].includes(req.method)) return sende({ error: 'Methode nicht erlaubt.' }, 405);
         if (req.method !== 'GET' && !lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
         return sende(await verlauf(req, id));
+      }
+      if (route === '/ki/marke') {
+        if (req.method !== 'POST') return sende({ error: 'Methode nicht erlaubt.' }, 405);
+        if (!lokal) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
+        const rumpf = await leseJson(req, 2000);
+        const d = rumpf && typeof rumpf === 'object' && typeof rumpf.domain === 'string' && M100.HOST.test(rumpf.domain) ? rumpf.domain : '';
+        if (!d) return sende({ error: 'Bitte eine abgerufene Domain angeben.' }, 400);
+        const abbruch = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) abbruch.abort(); });
+        return sende(await frageMarke({ domain: d, foto: rumpf.foto !== false }, abbruch.signal));
       }
       if (route === '/ki/szene' || route === '/ki/regie' || route === '/ki/film') {
         const regie = route === '/ki/regie', film = route === '/ki/film';

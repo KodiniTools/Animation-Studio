@@ -1,3 +1,79 @@
+KODINI ANIMATION STUDIO · ETAPPE 10.1 · BILDSCHIRMFOTO UND MARKENPROFIL
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.1“.
+Geändert sind web100.cjs, marke100.js, ki.cjs und szene.html. Ablagen
+aus 10.0 bleiben gültig; sie haben nur noch kein Bildschirmfoto.
+Rückweg zu 10.0: ohne Einschränkung.
+
+Neu in 10.1
+Im Dialog „Marke aus Website …“ kommen zwei Dinge dazu.
+
+1 · Bildschirmfoto der Startseite (ohne KI)
+Beim Abrufen öffnet das Studio die Startseite in einem Browser ohne
+Fenster und speichert ein Foto (1280 × 800) als seite.png in
+StudioDaten\Web\<domain>. Der Dialog zeigt es an, ein Klick öffnet es
+gross. Für Ablagen aus 10.0: „Neu abrufen“.
+• Verwendet wird der Browser, den Remotion mitbringt, sonst Edge oder
+  Chrome. Es wird nichts installiert. Wer einen bestimmten Browser will,
+  setzt vor dem Start die Umgebungsvariable KODINI_BROWSER, in
+  PowerShell: $env:KODINI_BROWSER='C:\Pfad\zum\browser.exe'
+  und startet danach im selben Fenster .\Start.cmd
+• Ohne Browser oder wenn die Seite nicht rechtzeitig antwortet, sagt
+  der Dialog „Kein Bildschirmfoto“. Alles andere geht trotzdem.
+• Schutz: Der Browser läuft mit leerem Profil und erreicht das Netz nur
+  über einen Sperr-Proxy im Studio. Der lässt dieselben Adressen zu wie
+  der Abruf: nur öffentliche Websites, nie den eigenen Rechner, nie
+  das Heimnetz. Das gilt auch für Skripte und Bilder der Seite.
+  Höchstens 30 Sekunden und 60 MB.
+
+2 · Markenprofil mit Claude (freiwillig, braucht den API-Schlüssel)
+Knopf „Markenprofil erstellen“. Eine einzige Anfrage an Claude. Das
+Studio sendet Name, Beschreibung, Überschriften, Farben, Schriften und,
+wenn angekreuzt, das Bildschirmfoto. Claude antwortet in fester Form,
+das Studio prüft die Antwort und speichert sie in marke.json:
+• Kernaussage, Stil, Stimmung, Zielgruppe, Tonfall,
+• vier Farben (Hintergrund, Hauptfarbe, Akzent, Text),
+• Charakter der Schrift, Bildsprache,
+• bis 3 Textvorschläge für das Intro,
+• Empfehlung fürs Intro: Tempo, Länge, bis 5 Bildideen, Bewegung,
+• „Unsicher“: was sich aus der Website nicht ableiten liess.
+Unter dem Profil stehen Modell, Zeit und verbrauchte Tokens. Das Profil
+bleibt erhalten, wenn die Website neu abgerufen wird. „Markenprofil neu
+erstellen“ ersetzt es (neue Anfrage, neue Kosten).
+
+Wichtig
+• Ohne API-Schlüssel ist nur der Knopf „Markenprofil erstellen“
+  gesperrt. Abruf, Bildschirmfoto und Übernehmen gehen ohne.
+• Texte und Foto der Website gehen als Material an Claude, nie als
+  Anweisung. Eine ungültige Antwort wird abgelehnt und nicht gespeichert.
+• Das Profil verändert die Szene nicht. Es ist die Grundlage für den
+  Auftrag „Intro für Domain“ in 10.2.
+
+Zwei-Minuten-Probe
+1. „Marke aus Website …“, eigene Domain, „Neu abrufen“ (oder „Website
+   abrufen“ bei einer neuen Domain). Unten erscheint das Bildschirmfoto.
+2. „Markenprofil erstellen“. Nach 10 bis 30 Sekunden steht das Profil
+   im Dialog. Stimmen Kernaussage, Farben und Stimmung?
+3. Dialog schliessen und wieder öffnen, Domain unter „Bereits
+   abgerufen“ wählen: Foto und Profil sind noch da.
+4. Zum Vergleich in .env KODINI_KI_MODELL=claude-opus-5-5 setzen,
+   Profil neu erstellen, Ergebnis und Tokens vergleichen.
+
+Prüfung
+npm test: alle Tests bestehen. Neu geprüft: Profil-Regeln, Sperr-Proxy,
+echtes Bildschirmfoto eines Prüfservers mit einem Browser ohne Fenster
+(wird ohne Browser übersprungen), Route /ki/marke mit nachgestellter
+API. Nicht geprüft in der Entwicklungsumgebung: eine echte Website,
+Edge unter Windows und eine echte Antwort von Claude.
+
+────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 10.0 · MARKE AUS WEBSITE
 
 Update unter Windows
