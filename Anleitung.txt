@@ -1,3 +1,52 @@
+KODINI ANIMATION STUDIO · ETAPPE 9.5 · PLAYER IM AUDIO VISUALIZER
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 9.5“.
+Geändert ist nur die Seite des Audio Visualizers. Einstellungen, Musik
+und Bilder bleiben erhalten. Rückweg zu 9.4: ohne Einschränkung.
+
+Neu in 9.5
+Der Player unter der Vorschau des Audio Visualizers hat jetzt alle
+Steuerungen. Von links nach rechts:
+• |◀ Zum Anfang des Ausschnitts. Taste Pos1.
+• −5 s und +5 s springen im Ausschnitt. Tasten Pfeil links und Pfeil
+  rechts, mit Umschalt 1 Sekunde. Läuft die Wiedergabe, läuft sie an
+  der neuen Stelle weiter.
+• ▶ Abspielen oder Anhalten. Leertaste, wie bisher.
+• ■ Stopp: hält an und springt zum Anfang.
+• Zeit und Positionsregler wie bisher.
+• ↻ Wiederholen: Am Ende beginnt der Ausschnitt von vorn. Taste L.
+• Lautsprecher: Ton der Vorschau aus oder an. Taste M.
+• Regler Lautstärke der Vorschau.
+• Vollbild der Vorschau. Taste F oder Doppelklick auf die Vorschau,
+  Esc beendet. Im Vollbild gelten die Tasten weiter.
+
+Wichtig
+• Lautstärke, Stumm und Wiederholen gelten nur für die Vorschau. Das
+  MP4 wird immer mit voller Lautstärke und den Blenden des Ausschnitts
+  exportiert.
+• Die drei Einstellungen merkt sich das Studio auf diesem Rechner. Sie
+  gehören nicht zu den Einstellungen der Visualisierung.
+• Die Tasten wirken nicht, solange ein Eingabefeld oder ein Knopf den
+  Fokus hat. In der Wellenform verschieben die Pfeiltasten wie bisher
+  den Ausschnitt.
+
+Zwei-Minuten-Probe
+1. Audio Visualizer öffnen, Musik importieren.
+2. ▶, dann +5 s: Die Wiedergabe springt und läuft weiter. ■ hält an und
+   steht bei 0:00.
+3. Lautstärke halbieren, Lautsprecher anklicken: stumm. Noch einmal:
+   wieder halbe Lautstärke.
+4. ↻ einschalten, kurz vor das Ende ziehen, ▶: Der Ausschnitt beginnt
+   von vorn.
+5. F: Vollbild. Esc beendet.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 9.4 · FILME AUS MEHREREN SZENEN, NEUES PROJEKT ERSTELLEN
 
 Update unter Windows

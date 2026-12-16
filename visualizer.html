@@ -17,7 +17,7 @@ input[type=range]:focus-visible,#wave:focus-visible{outline:2px solid var(--gold
 .workspace{padding:20px;background:radial-gradient(var(--line) .85px,transparent 1px) 0 0/15px 15px,var(--sub)}
 #stage{aspect-ratio:16/9;box-shadow:0 8px 22px #0003;width:min(100%,calc((100vh - 400px)*16/9));min-width:min(100%,420px);margin:auto;background:#000}
 canvas{display:block;width:100%}
-#transport{padding:6px 12px;gap:8px;border-bottom:1px solid var(--line)}#clock{min-width:118px;font-variant-numeric:tabular-nums}#scrub{flex:1;min-width:60px}#play{min-width:44px}
+#transport{padding:6px 12px;gap:8px;border-bottom:1px solid var(--line)}#clock{min-width:118px;font-variant-numeric:tabular-nums}#scrub{flex:1;min-width:60px}#play{min-width:44px}#transport{flex-wrap:wrap}#transport button{white-space:nowrap}#laut95{width:84px;flex:none}#schleife95[aria-pressed=true],#stumm95[aria-pressed=true]{background:var(--sel);color:var(--a);border-color:var(--a)}#stage:fullscreen{width:100vw!important;height:100vh;min-width:0!important;aspect-ratio:auto!important;margin:0;box-shadow:none}#stage:fullscreen canvas{width:100%;height:100%;object-fit:contain}
 #waveBox{position:relative;height:96px;background:var(--sub);border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair}
 #wave{height:96px}#sel{position:absolute;top:0;bottom:16px;border:1.5px solid var(--gold);background:#ffd68d22;cursor:grab;pointer-events:none;display:flex;justify-content:space-between}
 #sel i{display:block;height:100%}#fadeIn{background:linear-gradient(to top right,#07111ecc 49.5%,transparent 50.5%)}#fadeOut{background:linear-gradient(to top left,#07111ecc 49.5%,transparent 50.5%)}
@@ -41,7 +41,7 @@ details>.stack{margin-top:9px}.rule{border:1px solid var(--line);border-radius:8
 <main>
 <div class=stack>
 <section aria-label="Vorschau"><div class=workspace><div id=stage><canvas id=cv width=1920 height=1080 role=img aria-label="Vorschau der Visualisierung"></canvas></div></div>
-<div class=row id=transport><button id=play disabled aria-label="Abspielen" title="Abspielen oder anhalten (Leertaste)">▶</button><small id=clock>0:00,0 / 0:00,0</small><input type=range id=scrub min=0 max=30 step=0.01 value=0 disabled aria-label="Position im Ausschnitt"></div>
+<div class=row id=transport role=group aria-label="Wiedergabe"><button id=anfang95 disabled aria-label="Zum Anfang" title="Zum Anfang des Ausschnitts (Pos1)">|◀</button><button id=rueck95 disabled aria-label="5 Sekunden zurück" title="5 Sekunden zurück (Pfeil links, mit Umschalt 1 Sekunde)">−5 s</button><button id=play disabled aria-label="Abspielen" title="Abspielen oder anhalten (Leertaste)">▶</button><button id=stopp95 disabled aria-label="Stopp" title="Stopp und zurück zum Anfang">■</button><button id=vor95 disabled aria-label="5 Sekunden vor" title="5 Sekunden vor (Pfeil rechts, mit Umschalt 1 Sekunde)">+5 s</button><small id=clock>0:00,0 / 0:00,0</small><input type=range id=scrub min=0 max=30 step=0.01 value=0 disabled aria-label="Position im Ausschnitt"><button id=schleife95 disabled aria-pressed=false aria-label="Wiederholen" title="Ausschnitt wiederholen (L)">↻</button><button id=stumm95 aria-pressed=false aria-label="Ton aus" title="Ton der Vorschau aus oder an (M)"><svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path id=welle95 d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path id=kreuz95 hidden d="m16 9.5 5 5m0-5-5 5"/></svg></button><input type=range id=laut95 min=0 max=100 step=1 value=100 aria-label="Lautstärke der Vorschau" title="Lautstärke der Vorschau. Das MP4 bleibt unverändert"><button id=voll95 disabled aria-label="Vollbild" title="Vorschau im Vollbild (F, Esc beendet)"><svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 <div class=pad><div id=status role=status aria-live=polite>Musik importieren, um zu beginnen.</div></div></section>
 <section aria-label="Musik und Ausschnitt"><div class=bar><span>Musik</span><small id=track class=grow></small><small id=bpm></small></div>
 <div class="pad stack"><button id=drop class=drop>Musikdatei hier ablegen oder klicken<small>MP3, WAV, FLAC, AAC, M4A, OGG · bis 10 Minuten und 100 MB</small></button>
@@ -225,7 +225,7 @@ function layout(){
  const st=$('stage').style;st.aspectRatio=fm.w+' / '+fm.h;st.width='min(100%,calc((100vh - 400px)*'+fm.w+'/'+fm.h+'))';st.minWidth='min(100%,'+Math.round(420*Math.min(1,fm.w/fm.h))+'px)';
  $('format').value=S.format;$('aufl').value=S.aufl;
  $('formatInfo').textContent='MP4 mit '+pixelText(S.aufl)+' Pixeln.'+(S.aufl===2?' Die Vorschau zeigt Full HD, der Export rechnet in 4K und braucht etwa viermal so lange.':'');
- for(const id of ['play','scrub','len','begin','fin','fout','beatSens'])$(id).disabled=!ok;
+ for(const id of ['play','scrub','len','begin','fin','fout','beatSens','anfang95','rueck95','stopp95','vor95','schleife95','voll95'])$(id).disabled=!ok;
  $('mp4').disabled=!ok;
  $('scrub').max=a.dauer;$('len').value=a.dauer;$('len').max=total?Math.min(A.DAUER_MAX,Math.floor(total)):A.DAUER_MAX;
  if(document.activeElement!==$('begin'))$('begin').value=a.start.toFixed(2);
@@ -321,7 +321,7 @@ function context(){return audio||(audio=new AudioContext({sampleRate:A.SAMPLE_RA
 function tick(){
  if(!playing)return;
  pos=clamp(audio.currentTime-t0,0,S.a.dauer);
- if(pos>=S.a.dauer){pause();pos=0;show();return}
+ if(pos>=S.a.dauer){pause();pos=0;show();if(P95.schleife)play();return}
  show();raf=requestAnimationFrame(tick);
 }
 function play(){
@@ -333,7 +333,7 @@ function play(){
  g.setValueAtTime(A.blende(pos,a.dauer,a.ein,a.aus),now);
  if(a.ein>0&&pos<a.ein)g.linearRampToValueAtTime(1,t0+a.ein);
  if(a.aus>0){if(pos<out)g.setValueAtTime(1,t0+out);g.linearRampToValueAtTime(0,t0+a.dauer)}
- source=ac.createBufferSource();source.buffer=buf;source.connect(node).connect(ac.destination);
+ source=ac.createBufferSource();source.buffer=buf;source.connect(node).connect(ausgang95());
  source.start(now,a.start+pos,a.dauer-pos);
  playing=true;$('play').textContent='❚❚';$('play').setAttribute('aria-label','Anhalten');
  raf=requestAnimationFrame(tick);
@@ -346,9 +346,49 @@ function pause(){
 }
 $('play').onclick=()=>playing?pause():play();
 $('scrub').oninput=()=>{const was=playing;pause();pos=clamp(+$('scrub').value,0,S.a.dauer);show();if(was)play()};
+// Etappe 9.5 · Steuerung des Players. Lautstärke, Stumm und Wiederholen gelten nur für die Vorschau, nie für das MP4.
+const PKEY95='kodini-visualizer-player95',P95={laut:1,stumm:false,schleife:false};
+try{const p=JSON.parse(localStorage.getItem(PKEY95)||'null');if(p&&typeof p==='object'){if(Number.isFinite(p.laut))P95.laut=clamp(p.laut,0,1);P95.stumm=p.stumm===true;P95.schleife=p.schleife===true}}catch{}
+let aus95=null;
+/** Gemeinsamer Ausgang der Vorschau mit der Lautstärke des Players. */
+function ausgang95(){const ac=context();if(!aus95){aus95=ac.createGain();aus95.connect(ac.destination)}aus95.gain.value=P95.stumm?0:P95.laut;return aus95}
+function player95(sichern){
+ const still=P95.stumm||P95.laut===0;
+ $('laut95').value=Math.round(P95.laut*100);
+ $('stumm95').setAttribute('aria-pressed',P95.stumm);$('stumm95').setAttribute('aria-label',P95.stumm?'Ton an':'Ton aus');
+ $('welle95').toggleAttribute('hidden',still);$('kreuz95').toggleAttribute('hidden',!still);
+ $('schleife95').setAttribute('aria-pressed',P95.schleife);
+ if(aus95)aus95.gain.value=P95.stumm?0:P95.laut;
+ if(sichern)try{localStorage.setItem(PKEY95,JSON.stringify(P95))}catch{}
+}
+/** Springt im Ausschnitt an die Stelle t (Sekunden). Läuft die Wiedergabe, läuft sie dort weiter. */
+function springe95(t){
+ if(!spur||busy)return;
+ const was=playing;pause();pos=clamp(t,0,S.a.dauer);show();
+ if(was&&pos<S.a.dauer-.02)play();
+}
+function stopp95(){if(!spur||busy)return;pause();pos=0;show()}
+function voll95(){if(document.fullscreenElement)document.exitFullscreen();else $('stage').requestFullscreen?.().catch(()=>note('Vollbild ist hier nicht verfügbar.',true))}
+$('anfang95').onclick=()=>springe95(0);$('rueck95').onclick=()=>springe95(pos-5);$('vor95').onclick=()=>springe95(pos+5);$('stopp95').onclick=stopp95;
+$('schleife95').onclick=()=>{P95.schleife=!P95.schleife;player95(true)};
+$('stumm95').onclick=()=>{P95.stumm=!P95.stumm;if(!P95.stumm&&P95.laut===0)P95.laut=.5;player95(true)};
+$('laut95').oninput=()=>{P95.laut=clamp(+$('laut95').value/100,0,1);P95.stumm=false;player95(true)};
+$('voll95').onclick=voll95;$('stage').ondblclick=()=>{if(spur&&!busy)voll95()};
+player95(false);
 addEventListener('keydown',e=>{
- if(e.code!=='Space'||e.target.closest('input,select,button,dialog,a')||!spur||busy)return;
- e.preventDefault();$('play').click();
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,button,dialog,a,textarea')||!spur||busy)return;
+ // In der Wellenform verschieben die Pfeiltasten den Ausschnitt (siehe oben), dort gilt nur die Leertaste.
+ if(e.target.closest('#wave')&&e.code!=='Space')return;
+ const schritt=e.shiftKey?1:5;
+ if(e.code==='Space')$('play').click();
+ else if(e.key==='ArrowLeft')springe95(pos-schritt);
+ else if(e.key==='ArrowRight')springe95(pos+schritt);
+ else if(e.key==='Home')springe95(0);
+ else if(e.code==='KeyL')$('schleife95').click();
+ else if(e.code==='KeyM')$('stumm95').click();
+ else if(e.code==='KeyF')voll95();
+ else return;
+ e.preventDefault();
 });
 
 // ───────── Import und Analyse ─────────
