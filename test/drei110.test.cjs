@@ -17,7 +17,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'kodini-drei110-'));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 const wirft = (fn, muster) => assert.throws(fn, (e) => e instanceof D.DreiFehler && muster.test(e.message), String(muster));
 
-function attrappe(name, version, dateien = ['build/three.module.js', 'build/three.core.js', 'examples/jsm/controls/OrbitControls.js', 'examples/jsm/controls/TransformControls.js', 'examples/jsm/loaders/GLTFLoader.js']) {
+function attrappe(name, version, dateien = ['build/three.module.js', 'build/three.core.js', 'examples/jsm/controls/OrbitControls.js', 'examples/jsm/controls/TransformControls.js', 'examples/jsm/loaders/FontLoader.js']) {
   const o = path.join(TMP, name);
   fs.mkdirSync(o, { recursive: true });
   if (version !== null) fs.writeFileSync(path.join(o, 'package.json'), JSON.stringify({ name: 'three', version }));
@@ -157,7 +157,7 @@ test('Server: liefert nur freigegebene Dateien, nichts ausserhalb des Ordners', 
     assert.match(kern.headers.get('content-type'), /^text\/javascript/);
     assert.equal(await kern.text(), '// build/three.module.js\n');
     assert.equal((await fetch(basis + '/drei110/three/examples/jsm/controls/OrbitControls.js')).status, 200);
-    for (const pfad of ['examples/jsm/loaders/GLTFLoader.js', 'package.json', 'build/../package.json', '..%2Fgeheim.js', 'build/three.module.js%00', 'build/three.core.min.js', '']) {
+    for (const pfad of ['examples/jsm/loaders/FontLoader.js', 'package.json', 'build/../package.json', '..%2Fgeheim.js', 'build/three.module.js%00', 'build/three.core.min.js', '']) {
       const r = await fetch(basis + '/drei110/three/' + pfad);
       assert.equal(r.status, 404, pfad);
     }
@@ -264,7 +264,7 @@ test('11.1 Spiegelung: neue Ebenen 1, Szenen aus 11.0 bleiben ohne Spiegelung g�
 test('11.1 Einbindung: Umgebung freigegeben, Bedienfeld und Zeichner', () => {
   const wurzel = path.join(__dirname, '..');
   assert.ok(drei110.FREI.some((r) => r.test('examples/jsm/environments/RoomEnvironment.js')));
-  assert.ok(!drei110.FREI.some((r) => r.test('examples/jsm/environments/DebugEnvironment.js') || r.test('examples/jsm/loaders/GLTFLoader.js')), 'nur was 11.1 braucht');
+  assert.ok(!drei110.FREI.some((r) => r.test('examples/jsm/environments/DebugEnvironment.js') || r.test('examples/jsm/loaders/FontLoader.js')), 'nur was gebraucht wird');
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const id of ['dVorgabe110', 'dSpiegel110', 'dGlas110', 'dOhneSpiegel110']) assert.ok(szene.includes('id=' + id), id);
   for (const feld of Object.keys(D.MATERIAL_BEREICH)) assert.ok(szene.includes("z('" + feld + "',"), 'Feld für ' + feld);
@@ -291,9 +291,9 @@ test('Einbindung 11.0: Server, Szeneneditor, Version und Anleitung', () => {
     const rel = m[1] === 'three' ? 'build/three.module.js' : m[1].replace('three/addons/', 'examples/jsm/');
     assert.ok(drei110.FREI.some((r) => r.test(rel)), rel + ' ist freigegeben');
   }
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.1.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.1/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.2.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.2/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.2/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /3D-Ebene im Szeneneditor \(11\.0\)/);
   // 11.0.1: rechte Spalte mit einer Scrollleiste, Bühne bleibt stehen
   assert.ok(szene.includes('id=rechts111') && /#rechts111\{position:sticky[^}]*overflow-y:auto/.test(szene) && /\.middle>section:first-child\{position:sticky/.test(szene));

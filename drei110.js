@@ -1,4 +1,5 @@
-// Etappe 11.0 und 11.1 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Materialien, Licht, Kamera).
+// Etappe 11.0 bis 11.2 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Materialien, Licht, Kamera,
+// seit 11.2 auch Modelle, 3D-Text und extrudierte SVG-Logos).
 // Die Datei läuft in Node und in der Seite und kennt Three.js nicht. Sie prüft die Daten, setzt die
 // Grenzen durch und liefert bei jeder Änderung eine neue, geprüfte Kopie. Gezeichnet wird in
 // drei110-seite.js; ausgeliefert wird Three.js von drei110.cjs.
@@ -16,6 +17,7 @@
   const GRENZEN = {
     ebenen: 2, objekte: 60, lichter: 8, name: 60,
     lage: 1000, groesse: [0.01, 1000], brennweite: [10, 200], staerke: [0, 20], umgebung: [0, 5], spiegelung: [0, 5],
+    tiefe: [0, 5], fase: [0, 0.2], quelle: 120, zeichen: 200, zeilen: 4,
   };
   // Etappe 11.1 · Materialien. Jeder Wert ist freiwillig; fehlt er, gilt die Vorgabe aus MATERIAL
   // (so sehen Szenen aus 11.0 unverändert aus). Bereiche als [von, bis].
@@ -34,7 +36,15 @@
   const ARTEN = {
     wuerfel: { label: 'Würfel' }, kugel: { label: 'Kugel' }, zylinder: { label: 'Zylinder' },
     kegel: { label: 'Kegel' }, ring: { label: 'Ring' }, flaeche: { label: 'Fläche' },
+    // Etappe 11.2 · Objekte aus Dateien. `felder` nennt, was sie zusätzlich tragen.
+    modell: { label: 'Modell', felder: ['datei', 'quelle'], endung: /\.(glb|gltf)$/ },
+    text: { label: 'Text', felder: ['text', 'schrift', 'quelle', 'tiefe', 'fase'], endung: /\.ttf$/ },
+    svg: { label: 'Logo', felder: ['datei', 'quelle', 'tiefe', 'fase'], endung: /\.svg$/ },
   };
+  /** Grundkörper: Objektarten ohne Datei, zwischen denen die Form gewechselt werden kann. */
+  const GRUNDFORMEN = Object.keys(ARTEN).filter((a) => !ARTEN[a].felder);
+  const DATEI = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(glb|gltf|svg|ttf)$/;
+  const textGueltig = (t) => typeof t === 'string' && t.trim().length > 0 && [...t].length <= GRENZEN.zeichen && t.split('\n').length <= GRENZEN.zeilen && !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(t);
   const LICHTARTEN = { richtung: { label: 'Richtungslicht' } };
 
   const zahl = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -46,9 +56,16 @@
   const rund = (n) => Math.round(n * 1000) / 1000;
 
   function objektGueltig(o) {
-    return nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material'])
-      && Number.isSafeInteger(o.id) && o.id > 0
-      && Object.prototype.hasOwnProperty.call(ARTEN, o.art)
+    if (o === null || typeof o !== 'object' || !Object.prototype.hasOwnProperty.call(ARTEN, o.art)) return false;
+    const mehr = ARTEN[o.art].felder || [];
+    if (!nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material', ...mehr]) || mehr.some((f) => o[f] === undefined)) return false;
+    const ablage = mehr.includes('schrift') ? o.schrift : o.datei;
+    if (mehr.length && !(typeof ablage === 'string' && DATEI.test(ablage) && ARTEN[o.art].endung.test(ablage)
+      && typeof o.quelle === 'string' && o.quelle.length >= 1 && o.quelle.length <= GRENZEN.quelle && !/[\u0000-\u001f]/.test(o.quelle))) return false;
+    if (mehr.includes('tiefe') && !(zwischen(o.tiefe, GRENZEN.tiefe[0], GRENZEN.tiefe[1]) && zwischen(o.fase, GRENZEN.fase[0], GRENZEN.fase[1]))) return false;
+    if (mehr.includes('text') && !textGueltig(o.text)) return false;
+    if (o.material && o.material.aus !== undefined && o.art !== 'modell' && o.art !== 'svg') return false;
+    return Number.isSafeInteger(o.id) && o.id > 0
       && typeof o.name === 'string' && o.name.length >= 1 && o.name.length <= GRENZEN.name
       && drei(o.lage, -GRENZEN.lage, GRENZEN.lage)
       && drei(o.drehung, -3600, 3600)
@@ -56,7 +73,8 @@
       && materialGueltig(o.material);
   }
   function materialGueltig(m) {
-    return nurFelder(m, ['farbe', 'vorgabe', 'leuchtfarbe', ...Object.keys(MATERIAL)]) && farbe(m.farbe)
+    return nurFelder(m, ['farbe', 'vorgabe', 'leuchtfarbe', 'aus', ...Object.keys(MATERIAL)]) && farbe(m.farbe)
+      && (m.aus === undefined || (m.aus === 'datei' && m.vorgabe === undefined))
       && (m.vorgabe === undefined || Object.prototype.hasOwnProperty.call(VORGABEN, m.vorgabe))
       && (m.leuchtfarbe === undefined || farbe(m.leuchtfarbe))
       && Object.keys(MATERIAL).every((k) => m[k] === undefined || zwischen(m[k], MATERIAL_BEREICH[k][0], MATERIAL_BEREICH[k][1]));
@@ -64,7 +82,7 @@
   /** Vollständige Materialwerte eines Objekts: gespeicherte Werte, ergänzt um die Vorgaben. */
   function material(o) {
     const m = o.material;
-    return { ...MATERIAL, ...m, leuchtfarbe: m.leuchtfarbe || m.farbe, vorgabe: m.vorgabe || '' };
+    return { ...MATERIAL, ...m, leuchtfarbe: m.leuchtfarbe || m.farbe, vorgabe: m.vorgabe || '', aus: m.aus || '' };
   }
   function lichtGueltig(l) {
     return nurFelder(l, ['art', 'farbe', 'staerke', 'lage'])
@@ -105,13 +123,32 @@
   }
   /** Fügt einen Grundkörper hinzu. Liefert die neue Kopie und die Nummer des Objekts. */
   function hinzu(alt, art) {
-    if (!Object.prototype.hasOwnProperty.call(ARTEN, art)) fehler('Diese Objektart gibt es nicht.');
+    if (!GRUNDFORMEN.includes(art)) fehler('Diese Objektart gibt es nicht.');
     if (alt.objekte.length >= GRENZEN.objekte) fehler('Eine 3D-Ebene fasst höchstens ' + GRENZEN.objekte + ' Objekte.');
     const d = kopie(alt), id = ++d.seq;
     d.objekte.push({ id, art, name: name(d, art), lage: [0, 0, 0], drehung: art === 'flaeche' ? [-90, 0, 0] : [0, 0, 0],
       groesse: art === 'flaeche' ? [4, 4, 1] : [1, 1, 1], material: { farbe: art === 'flaeche' ? '#8a94a6' : '#e0b050' } });
     return { d: sicher(d), id };
   }
+  /**
+   * Etappe 11.2 · Fügt ein Objekt aus einer Datei hinzu: ein Modell, einen 3D-Text oder ein extrudiertes SVG-Logo.
+   * @param {'modell'|'text'|'svg'} art
+   * @param {{datei:string, quelle:string, text?:string}} werte datei = abgelegte Datei (bei Text die Schrift), quelle = Name zur Anzeige
+   */
+  function hinzuDatei(alt, art, werte) {
+    if (!ARTEN[art] || !ARTEN[art].felder) fehler('Diese Objektart gibt es nicht.');
+    if (alt.objekte.length >= GRENZEN.objekte) fehler('Eine 3D-Ebene fasst höchstens ' + GRENZEN.objekte + ' Objekte.');
+    const d = kopie(alt), id = ++d.seq, w = werte || {};
+    const quelle = typeof w.quelle === 'string' ? w.quelle.replace(/[\u0000-\u001f]/g, '').trim().slice(0, GRENZEN.quelle) : w.quelle;
+    const o = { id, art, name: name(d, art), lage: [0, 0, 0], drehung: [0, 0, 0], groesse: art === 'modell' ? [2, 2, 2] : [1, 1, 1], material: { farbe: '#e0b050' }, quelle };
+    if (art === 'text') Object.assign(o, { text: w.text === undefined ? 'KODINI' : w.text, schrift: w.datei, tiefe: 0.2, fase: 0.01 });
+    else { o.datei = w.datei; o.material.aus = 'datei'; if (art === 'svg') Object.assign(o, { tiefe: 0.15, fase: 0 }); }
+    if (!objektGueltig(o)) fehler(art === 'text' ? 'Text oder Schrift sind ungültig.' : 'Die Datei passt nicht zu dieser Objektart.');
+    d.objekte.push(o);
+    return { d: sicher(d), id };
+  }
+  /** Alle Dateien, die eine 3D-Ebene braucht (Modelle, SVG, Schriften), jede einmal. */
+  const dateien = (d) => [...new Set(d.objekte.map((o) => o.datei || o.schrift).filter(Boolean))];
   const finde = (d, id) => d.objekte.find((o) => o.id === id) || fehler('Dieses Objekt gibt es nicht mehr.');
   function entfernen(alt, id) {
     const d = kopie(alt); finde(d, id);
@@ -126,16 +163,22 @@
     return { d: sicher(d), id: o.id };
   }
   /**
-   * Ändert ein Feld eines Objekts: name, art, lage, drehung, groesse, farbe.
+   * Ändert ein Feld eines Objekts: name, art, lage, drehung, groesse, farbe, seit 11.2 auch text, tiefe, fase
+   * und schrift (als { datei, quelle }). Die Form lässt sich nur zwischen Grundkörpern wechseln.
    * Bei einem ungültigen Wert wird ein DreiFehler geworfen und nichts verändert.
    */
   function setze(alt, id, feld, wert) {
     const d = kopie(alt), o = finde(d, id);
-    if (feld === 'farbe') o.material.farbe = wert;
+    const eigen = ARTEN[o.art].felder || [];
+    if (feld === 'farbe') { o.material.farbe = wert; delete o.material.aus; }
+    else if (feld === 'art' && (eigen.length || (Object.prototype.hasOwnProperty.call(ARTEN, wert) && ARTEN[wert].felder))) fehler('Die Form lässt sich nur zwischen Grundkörpern wechseln.');
+    else if (feld === 'text' && eigen.includes('text')) o.text = typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n') : wert;
+    else if ((feld === 'tiefe' || feld === 'fase') && eigen.includes(feld)) o[feld] = zahl(wert) ? rund(wert) : wert;
+    else if (feld === 'schrift' && eigen.includes('schrift')) { o.schrift = wert && wert.datei; o.quelle = wert && wert.quelle; }
     else if (feld === 'name') o.name = typeof wert === 'string' ? wert.trim().slice(0, GRENZEN.name) : wert;
     else if (['art', 'lage', 'drehung', 'groesse'].includes(feld)) o[feld] = Array.isArray(wert) ? wert.map((n) => (zahl(n) ? rund(n) : n)) : wert;
     else fehler('Dieses Feld gibt es nicht.');
-    if (!objektGueltig(o)) fehler(feld === 'name' ? 'Der Name darf nicht leer sein.' : 'Der Wert für «' + feld + '» ist ungültig.');
+    if (!objektGueltig(o)) fehler(feld === 'name' ? 'Der Name darf nicht leer sein.' : feld === 'text' ? 'Der Text darf nicht leer sein und höchstens ' + GRENZEN.zeichen + ' Zeichen in ' + GRENZEN.zeilen + ' Zeilen haben.' : 'Der Wert für «' + feld + '» ist ungültig.');
     return sicher(d);
   }
   /**
@@ -146,6 +189,7 @@
     const d = kopie(alt), o = finde(d, id);
     if (feld !== 'farbe' && feld !== 'leuchtfarbe' && !Object.prototype.hasOwnProperty.call(MATERIAL, feld)) fehler('Diesen Materialwert gibt es nicht.');
     o.material[feld] = zahl(wert) ? rund(wert) : wert;
+    if (feld === 'farbe') delete o.material.aus;
     if (feld !== 'farbe' && feld !== 'leuchtfarbe') delete o.material.vorgabe;
     if (!materialGueltig(o.material)) fehler('Der Wert für «' + feld + '» ist ungültig.');
     return sicher(d);
@@ -156,6 +200,16 @@
     const d = kopie(alt), o = finde(d, id), v = VORGABEN[name], m = { farbe: v.farbe || o.material.farbe, vorgabe: name };
     for (const k of Object.keys(MATERIAL)) if (v[k] !== undefined) m[k] = v[k];
     o.material = m;
+    return sicher(d);
+  }
+  /**
+   * Etappe 11.2 · «Wie in der Datei»: Ein Modell behält seine eigenen Materialien, ein SVG-Logo seine Farben.
+   * Eine Vorgabe oder eine eigene Farbe hebt das wieder auf.
+   */
+  function wieDatei(alt, id) {
+    const d = kopie(alt), o = finde(d, id);
+    if (o.art !== 'modell' && o.art !== 'svg') fehler('Nur Modelle und Logos bringen eigene Farben mit.');
+    o.material = { farbe: o.material.farbe, aus: 'datei' };
     return sicher(d);
   }
   /** Stärke der Spiegelungen aus der Umgebung, 0 = keine. Szenen aus 11.0 haben keine. */
@@ -204,5 +258,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });

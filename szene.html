@@ -88,7 +88,7 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 .block53.part{background:#5b4318}.block53.drei{background:#3b2f6b}
 #sicht110{position:absolute;inset:0;width:100%;height:100%;z-index:3;cursor:grab;touch-action:none}#sicht110[hidden]{display:none}
 #dListe110{display:flex;flex-direction:column;gap:3px;max-height:170px;overflow:auto}#dListe110 button{justify-content:flex-start;text-align:left}#dListe110 button.activeBtn{outline:1px solid var(--gold)}
-.drei3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.drei3 label,.drei3 button{min-width:0}.drei3 input{width:100%;min-width:0}.drei3 button{justify-content:center;padding-inline:4px}#props:has(#dSicht110){overflow-x:hidden}#dModus110 button.activeBtn,#dSicht110.activeBtn{outline:1px solid var(--gold)}
+#dText110{width:100%;resize:vertical;min-height:44px}#dStatus110{display:block}#dStatus110[hidden]{display:none}.drei3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.drei3 label,.drei3 button{min-width:0}.drei3 input{width:100%;min-width:0}.drei3 button{justify-content:center;padding-inline:4px}#props:has(#dSicht110){overflow-x:hidden}#dModus110 button.activeBtn,#dSicht110.activeBtn{outline:1px solid var(--gold)}
 .dia.cam{background:#a9ecff;border-color:#155a6e}
 #show6{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(760px,94vw);max-height:90vh;font:14px Supreme,sans-serif}#show6::backdrop{background:#020915bf}
 #showPics6{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:38vh;overflow:auto;margin:8px 0}#showPics6 button{position:relative;padding:0;display:block;overflow:hidden}
@@ -2044,7 +2044,7 @@ go54.onclick=async()=>{
 function oben111(){document.documentElement.style.setProperty('--oben111',Math.round(document.querySelector('main').getBoundingClientRect().top+scrollY)+'px')}
 addEventListener('resize',oben111);if(window.ResizeObserver)new ResizeObserver(oben111).observe(document.querySelector('header'));oben111();
 
-/* ── Etappe 11.0 · 3D-Ebene: Grundkörper mit Three.js. Lokale Funktion ohne Internet und ohne KI ─────
+/* ── Etappe 11.0 bis 11.2 · 3D-Ebene: Grundkörper, Materialien, Modelle, 3D-Text und SVG-Logos mit Three.js. Lokale Funktion ohne Internet und ohne KI ─────
    Die Daten liegen in o.d (Regeln: drei110.js). Three.js und der Zeichner drei110-seite.js werden erst
    geladen, wenn eine 3D-Ebene gezeichnet werden muss. Fehlt Three.js, bleibt alles andere unverändert. */
 let mod110=null,laden110=null,stand110=null,fehler110='',sicht110=false,modus110='verschieben';
@@ -2062,7 +2062,7 @@ function lade110(neu=false){
  return laden110??=(async()=>{
   const s=stand110||await stand110Holen();if(!s.genug)throw Error(s.grund);
   let m;try{m=await import('/drei110-seite.js')}catch(e){throw Error('Three.js konnte nicht geladen werden ('+e.message+').')}
-  try{mod110=m.erstelle(D110)}catch(e){throw Error('Die Grafikfläche für 3D ist nicht verfügbar ('+e.message+').')}
+  try{mod110=m.erstelle(D110);mod110.beiNeu(()=>{draw(false,clock);status110()})}catch(e){throw Error('Die Grafikfläche für 3D ist nicht verfügbar ('+e.message+').')}
   return mod110
  })().catch(e=>{fehler110=e.message;throw e})
 }
@@ -2077,7 +2077,9 @@ function male110(c,o,w,h){
 async function bereit110(){
  if(!S.items.some(o=>o.d&&!o.hidden))return;
  try{await lade110(true)}catch(e){throw Error('Die 3D-Ebene kann nicht gezeichnet werden. '+e.message+' Blende die 3D-Ebene aus oder stelle Three.js bereit.')}
- if(mod110.verloren())throw Error('Die Grafikfläche für 3D ist verloren gegangen. Bitte die Seite neu laden.')
+ if(mod110.verloren())throw Error('Die Grafikfläche für 3D ist verloren gegangen. Bitte die Seite neu laden.');
+ // 11.2 · Modelle, Schriften und Logos müssen geladen sein, sonst stünde ein Platzhalter im Video.
+ for(const o of S.items)if(o.d&&!o.hidden&&dreiGut110(o.d)){try{await mod110.bereit(o.id,o.d)}catch(e){throw Error('Die 3D-Ebene kann nicht vollständig gezeichnet werden. '+e.message)}}
 }
 const frei110=()=>{if(D110.zaehle(S)<D110.GRENZEN.ebenen)return true;note('Eine Szene fasst höchstens '+D110.GRENZEN.ebenen+' 3D-Ebenen.');return false};
 $('addDrei110').onclick=async()=>{
@@ -2101,9 +2103,10 @@ function panel110(o){
  return '<div class=cat>3D-Ebene'+(stand110?.version?' · Three.js '+esc(stand110.version):'')+'</div>'+
  (fehler110?'<small id=dFehler110 role=status>Nicht gezeichnet · '+esc(fehler110)+'</small>':'')+
  '<button id=dSicht110 title="Frei drehbare Arbeitskamera mit Griffen · ändert das Video nicht">Arbeitsansicht</button><div id=dModus110 class=drei3 role=group aria-label="Griff in der Arbeitsansicht">'+[['verschieben','Verschieben'],['drehen','Drehen'],['skalieren','Skalieren']].map(([m,t])=>'<button class=tiny data-m='+m+'>'+t+'</button>').join('')+'</div>'+
- '<label>Objekt hinzufügen<select id=dNeu110><option value="">Grundkörper wählen …</option>'+Object.entries(D110.ARTEN).map(([a,v])=>'<option value='+a+'>'+v.label+'</option>').join('')+'</select></label>'+
+ '<label>Objekt hinzufügen<select id=dNeu110><option value="">Grundkörper wählen …</option>'+D110.GRUNDFORMEN.map(a=>'<option value='+a+'>'+D110.ARTEN[a].label+'</option>').join('')+'</select></label>'+
+ '<div id=dDazu110 class=drei3 role=group aria-label="Objekt aus Datei oder Text hinzufügen"><button class=tiny data-a=text title="Schriftzug mit Tiefe aus einer TrueType-Schrift">3D-Text</button><button class=tiny data-a=modell title="GLB oder GLTF, alles in einer Datei, bis 100 MB">Modell …</button><button class=tiny data-a=svg title="SVG mit gefüllten Flächen wird zu einem Körper mit Tiefe">SVG-Logo …</button></div><input type=file id=dDatei110 hidden><small id=dStatus110 role=status></small>'+
  '<div id=dListe110>'+o.d.objekte.map(x=>'<button data-o='+x.id+(w&&w.id===x.id?' class=activeBtn':'')+'>'+esc(x.name)+' · '+D110.ARTEN[x.art].label+'</button>').join('')+(o.d.objekte.length?'':'<small>Noch kein Objekt.</small>')+'</div>'+
- (w?'<div class=pair><label>Name<input id=dName110 maxlength='+D110.GRENZEN.name+' value="'+esc(w.name)+'"></label><label>Form<select id=dArt110>'+Object.entries(D110.ARTEN).map(([a,v])=>'<option value='+a+(a===w.art?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label></div>'+
+ (w?'<div class=pair><label>Name<input id=dName110 maxlength='+D110.GRENZEN.name+' value="'+esc(w.name)+'"></label>'+(D110.ARTEN[w.art].felder?'<label>'+(w.art==='text'?'Art':'Datei')+'<input id=dQuelle110 readonly value="'+esc(w.art==='text'?'3D-Text':w.quelle)+'" title="'+esc(w.quelle)+'"></label>':'<label>Form<select id=dArt110>'+D110.GRUNDFORMEN.map(a=>'<option value='+a+(a===w.art?' selected':'')+'>'+D110.ARTEN[a].label+'</option>').join('')+'</select></label>')+'</div>'+datei110(w)+
  drei('lage','Lage',w.lage,-1000,1000,.1)+drei('drehung','Drehung (°)',w.drehung,-3600,3600,1)+drei('groesse','Grösse',w.groesse,.01,1000,.1)+
  '<div class=pair><label>Farbe<input type=color id=dFarbe110 value="'+w.material.farbe+'"></label></div><div class=pair><button id=dDoppel110>Verdoppeln</button><button id=dWeg110>Löschen</button></div>'+material110(w):'<small>Objekt in der Liste oder in der Arbeitsansicht anklicken.</small>')+
  '<div class=cat>Filmkamera</div>'+drei('k_lage','Standort',k.lage,-1000,1000,.1)+drei('k_ziel','Blickziel',k.ziel,-1000,1000,.1)+
@@ -2111,14 +2114,67 @@ function panel110(o){
  '<div class=cat>Licht</div>'+(l?'<div class=pair><label>Stärke<input type=number id=dLicht110 min=0 max=20 step=.1 value="'+l.staerke+'"></label><label>Lichtfarbe<input type=color id=dLichtFarbe110 value="'+l.farbe+'"></label></div>'+drei('l_lage','Lage des Lichts',l.lage,-1000,1000,.1):'')+
  '<div class=pair><label>Grundhelligkeit<input type=number id=dGrund110 min=0 max=5 step=.1 value="'+o.d.umgebung.staerke+'"></label><label title="Stärke der Spiegelungen auf Metall, Glas und Glanz · 0 = keine">Spiegelung<input type=number id=dSpiegel110 min=0 max=5 step=.1 value="'+D110.spiegelung(o.d)+'"></label></div><hr>'
 }
+/** Etappe 11.2 · Felder für 3D-Text und SVG-Logo: Text, Schrift, Tiefe, Fase. */
+let schriften110=null;
+function schriften110Holen(neu=false){
+ if(neu)schriften110=null;
+ return schriften110??=fetch('/modell110/schriften').then(r=>r.ok?r.json():{schriften:[],vorgabe:null}).then(l=>{schriften110.liste=l;return l}).catch(()=>{schriften110=null;return {schriften:[],vorgabe:null}})
+}
+function datei110(w){
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),G=D110.GRENZEN;
+ if(w.art!=='text'&&w.art!=='svg')return '';
+ const liste=schriften110?.liste?.schriften||[],eigen='datei:'+w.schrift;
+ return (w.art==='text'?'<label>Text<textarea id=dText110 rows=2 maxlength='+G.zeichen+' title="Bis '+G.zeichen+' Zeichen in '+G.zeilen+' Zeilen">'+esc(w.text)+'</textarea></label>'+
+  '<label>Schrift<select id=dSchrift110>'+(liste.some(x=>x.id===eigen)?'':'<option value="'+eigen+'" selected>'+esc(w.quelle)+'</option>')+liste.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===eigen?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'<option value="laden">Schrift laden (.ttf) …</option></select></label>':'')+
+ '<div class=pair><label title="Dicke des Körpers · 0 = flach">Tiefe (0–'+G.tiefe[1]+')<input type=number id=dTiefe110 min=0 max='+G.tiefe[1]+' step=.05 value="'+w.tiefe+'"></label><label title="Abgeschrägte Kante, fängt das Licht">Fase (0–0,2)<input type=number id=dFase110 min=0 max='+G.fase[1]+' step=.005 value="'+w.fase+'"></label></div>'
+}
+/** Zeigt unter «Objekt hinzufügen», was an der gewählten 3D-Ebene noch lädt, fehlt oder auffällt. */
+function status110(){
+ const n=$('dStatus110'),o=selected();if(!n)return;
+ const z=o?.d&&mod110&&dreiGut110(o.d)?mod110.zustand(o.d):null;
+ n.textContent=!z?'':[z.laedt?(z.laedt===1?'1 Datei wird geladen …':z.laedt+' Dateien werden geladen …'):'',...z.fehler,...z.hinweise].filter(Boolean).join(' · ');
+ n.hidden=!n.textContent
+}
+/** Schickt eine Datei an den Studio-Server (StudioDaten/Modelle oder Schriften). */
+async function sende110(file){
+ const r=await fetch('/modell110/import',{method:'POST',headers:{'x-name':encodeURIComponent(file.name)},body:file});
+ let j=null;try{j=await r.json()}catch{}
+ if(!r.ok||!j?.datei)throw Error(j?.error||'Die Datei konnte nicht übernommen werden. Studio-Server neu starten (Etappe 11.2).');
+ return j
+}
+/** Öffnet die Dateiwahl und liefert die übernommene Datei oder null. */
+function waehle110Datei(endungen){
+ return new Promise(ok=>{const f=$('dDatei110');if(!f)return ok(null);f.accept=endungen;f.value='';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return ok(null);try{note('«'+file.name+'» wird übernommen …');ok(await sende110(file))}catch(e){note(e.message);ok(null)}};
+  f.oncancel=()=>ok(null);f.click()})
+}
+/** Fügt der 3D-Ebene ein Objekt aus Datei oder Text hinzu. */
+async function dazu110(o,art){
+ let werte;
+ try{
+  if(art==='text'){
+   const l=await schriften110Holen();let s=null;
+   if(l.vorgabe){const r=await fetch('/modell110/schrift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:l.vorgabe})});s=r.ok?await r.json():null}
+   if(!s){note('Keine TrueType-Schrift gefunden. Bitte eine .ttf-Datei wählen.');s=await waehle110Datei('.ttf');if(!s)return;if(s.art!=='schrift'){note('Bitte eine TrueType-Schrift (.ttf) wählen.');return}schriften110Holen(true)}
+   werte={datei:s.datei,quelle:s.quelle}
+  }else{
+   const r=await waehle110Datei(art==='modell'?'.glb,.gltf':'.svg');if(!r)return;
+   if(r.art!==art){note(art==='modell'?'Bitte eine GLB- oder GLTF-Datei wählen.':'Bitte eine SVG-Datei wählen.');return}
+   werte={datei:r.datei,quelle:r.quelle}
+  }
+ }catch{note('Der Studio-Server ist nicht erreichbar.');return}
+ if(!S.items.includes(o)||!o.d)return;
+ let id;if(tu110(o,d=>{const r=D110.hinzuDatei(d,art,werte);id=r.id;return r.d},false)){wahl110.set(o.id,id);refresh();note(art==='text'?'3D-Text · Text, Schrift, Tiefe und Fase rechts':art==='modell'?'Modell «'+werte.quelle+'» hinzugefügt':'Logo «'+werte.quelle+'» hinzugefügt')}
+}
 /** Etappe 11.1 · Material des gewählten Objekts: Vorgabe und Regler. */
 function material110(w){
  const m=D110.material(w),B=D110.MATERIAL_BEREICH,z=(k,titel,schritt,tipp)=>'<label title="'+tipp+'">'+titel+'<input type=number data-m='+k+' min='+B[k][0]+' max='+B[k][1]+' step='+schritt+' value="'+m[k]+'"></label>';
- return '<div class=cat>Material</div><label>Vorgabe<select id=dVorgabe110><option value="">Eigene Werte</option>'+Object.entries(D110.VORGABEN).map(([k,v])=>'<option value='+k+(m.vorgabe===k?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
- '<div class=pair>'+z('metall','Metall (0–1)',.05,'0 = Kunststoff, 1 = Metall')+z('rauheit','Rauheit (0–1)',.05,'0 = spiegelglatt, 1 = matt')+'</div>'+
+ return '<div class=cat>Material</div><label>Vorgabe<select id=dVorgabe110>'+(w.art==='modell'||w.art==='svg'?'<option value=datei'+(m.aus?' selected':'')+'>Wie in der Datei</option>':'')+'<option value=""'+(m.aus||m.vorgabe?'':' selected')+'>Eigene Werte</option>'+Object.entries(D110.VORGABEN).map(([k,v])=>'<option value='+k+(m.vorgabe===k?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
+ (w.art==='modell'&&m.aus?'<small id=dEigen110>Das Modell zeigt sein eigenes Material. Eine Vorgabe oder eine Farbe ersetzt es für das ganze Modell.</small>':w.art==='svg'&&m.aus?'<small id=dEigen110>Das Logo behält seine Farben. Die Werte unten wirken auf alle Flächen.</small>':'')+
+ (w.art==='modell'&&m.aus?'':'<div class=pair>'+z('metall','Metall (0–1)',.05,'0 = Kunststoff, 1 = Metall')+z('rauheit','Rauheit (0–1)',.05,'0 = spiegelglatt, 1 = matt')+'</div>'+
  '<div class=pair>'+z('durchlass','Durchlässigkeit (0–1)',.05,'1 = klares Glas')+z('brechung','Brechung',.01,'Glas 1,5 · Wasser 1,33 · Diamant 2,4')+'</div>'+
  '<div class=pair>'+z('leuchten','Leuchten (0–10)',.1,'Eigenes Leuchten, unabhängig vom Licht')+'<label>Leuchtfarbe<input type=color data-m=leuchtfarbe value="'+m.leuchtfarbe+'"></label></div>'+
- '<div class=pair>'+z('deckkraft','Deckkraft (0–1)',.05,'Unter 1 scheint alles dahinter durch, auch 2D-Ebenen')+'</div>'+
+ '<div class=pair>'+z('deckkraft','Deckkraft (0–1)',.05,'Unter 1 scheint alles dahinter durch, auch 2D-Ebenen')+'</div>')+
  (m.durchlass>0?'<small id=dGlas110>Glas bricht, was in der 3D-Ebene dahinter liegt. 2D-Ebenen hinter der 3D-Ebene zeigt es nicht. Dafür die Deckkraft senken.</small>':'')+
  (m.metall>.5&&!D110.spiegelung(selected().d)?'<small id=dOhneSpiegel110>Metall wirkt erst mit Spiegelung. Unten bei «Licht» die Spiegelung auf 1 stellen.</small>':'')
 }
@@ -2129,6 +2185,7 @@ function binde110(o,p){
  $('dModus110').querySelectorAll('button').forEach(b=>{b.classList.toggle('activeBtn',b.dataset.m===modus110);b.onclick=()=>{modus110=b.dataset.m;refresh()}});
  $('dNeu110').onchange=e=>{const art=e.target.value;if(!art)return;let id;if(tu110(o,d=>{const r=D110.hinzu(d,art);id=r.id;return r.d},false)){wahl110.set(o.id,id);refresh()}else e.target.value=''};
  $('dListe110').querySelectorAll('button').forEach(b=>b.onclick=()=>{wahl110.set(o.id,+b.dataset.o);refresh()});
+ $('dDazu110').querySelectorAll('button').forEach(b=>b.onclick=()=>dazu110(o,b.dataset.a));status110();
  // Zahlenfelder mit drei Werten: jede bestätigte Eingabe ist ein Schritt
  p.querySelectorAll('input[data-d]').forEach(n=>n.onchange=()=>{
   const feld=n.dataset.d,i=+n.dataset.n,v=zahl(n),alt=feld==='k_lage'?o.d.kamera.lage:feld==='k_ziel'?o.d.kamera.ziel:feld==='l_lage'?o.d.lichter[0].lage:jetzt()[feld];
@@ -2139,18 +2196,33 @@ function binde110(o,p){
  const eins=(id,fn,alt,danach)=>{const n=$(id);if(n)n.onchange=()=>{const v=n.type==='number'?zahl(n):n.value;if(v==null||!tu110(o,d=>fn(d,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');n.value=alt();return}danach?.()}};
  if(w){
   eins('dName110',(d,v)=>D110.setze(d,w.id,'name',v),()=>jetzt().name);$('dName110').addEventListener('change',()=>props());
-  eins('dArt110',(d,v)=>D110.setze(d,w.id,'art',v),()=>jetzt().art);$('dArt110').addEventListener('change',()=>props());
+  eins('dArt110',(d,v)=>D110.setze(d,w.id,'art',v),()=>jetzt().art);$('dArt110')?.addEventListener('change',()=>props());
+  eins('dTiefe110',(d,v)=>D110.setze(d,w.id,'tiefe',v),()=>jetzt().tiefe);eins('dFase110',(d,v)=>D110.setze(d,w.id,'fase',v),()=>jetzt().fase);
+  const tx=$('dText110');
+  if(tx){let offenT=false;
+   // Beim Tippen zeichnet die Bühne mit; ein Schritt für Strg+Z je Bearbeitung. Leerer Text gilt erst beim Verlassen als Fehler.
+   tx.oninput=()=>{let neu;try{neu=D110.setze(o.d,w.id,'text',tx.value)}catch{return}if(JSON.stringify(neu)===JSON.stringify(o.d))return;if(!offenT)remember();offenT=true;o.d=neu;draw(false,clock);mod110?.sichtNeu(o.d,w.id,modus110)};
+   tx.onchange=()=>{offenT=false;try{D110.setze(o.d,w.id,'text',tx.value)}catch(e){note(e.message);tx.value=jetzt().text}status110()};
+   const sw=$('dSchrift110');
+   if(!schriften110?.liste)schriften110Holen().then(()=>{if(selected()===o&&wahlObj110(o)?.id===w.id&&!$('props').contains(document.activeElement))props()});
+   sw.onchange=async()=>{let s=null;
+    try{if(sw.value==='laden'){s=await waehle110Datei('.ttf');if(s&&s.art!=='schrift'){note('Bitte eine TrueType-Schrift (.ttf) wählen.');s=null}if(s)await schriften110Holen(true)}
+     else{const r=await fetch('/modell110/schrift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sw.value})});const j=await r.json().catch(()=>null);if(r.ok&&j?.datei)s=j;else note(j?.error||'Die Schrift konnte nicht übernommen werden.')}
+    }catch{note('Der Studio-Server ist nicht erreichbar.')}
+    if(s&&S.items.includes(o))tu110(o,d=>D110.setze(d,w.id,'schrift',{datei:s.datei,quelle:s.quelle}),false);
+    if(selected()===o)props()}
+  }
   let offen=false;const f=$('dFarbe110');
   f.oninput=()=>{try{const neu=D110.setze(o.d,w.id,'farbe',f.value);if(!offen)remember();offen=true;o.d=neu;draw(false,clock);mod110?.sichtNeu(o.d,w.id,modus110)}catch(e){note(e.message)}};
   f.onchange=()=>{offen=false;props()};
-  $('dVorgabe110').onchange=e=>{if(e.target.value&&tu110(o,d=>D110.vorgabe(d,w.id,e.target.value),false))props();else props()};
+  $('dVorgabe110').onchange=e=>{const v=e.target.value;if(v)tu110(o,d=>v==='datei'?D110.wieDatei(d,w.id):D110.vorgabe(d,w.id,v),false);props()};
   p.querySelectorAll('input[data-m]').forEach(n=>{
    const k=n.dataset.m;
    if(n.type==='color'){let offen=false;
     n.oninput=()=>{try{const neu=D110.setzeMaterial(o.d,w.id,k,n.value);if(!offen)remember();offen=true;o.d=neu;draw(false,clock);mod110?.sichtNeu(o.d,w.id,modus110)}catch(e){note(e.message)}};
     n.onchange=()=>{offen=false};return}
    n.onchange=()=>{const v=zahl(n);if(v==null||!tu110(o,d=>D110.setzeMaterial(d,w.id,k,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');n.value=D110.material(jetzt())[k];return}
-    $('dVorgabe110').value=D110.material(jetzt()).vorgabe;if(k==='durchlass'||k==='metall')props()}
+    const mj=D110.material(jetzt());$('dVorgabe110').value=mj.aus?'datei':mj.vorgabe;if(k==='durchlass'||k==='metall')props()}
   });
   $('dDoppel110').onclick=()=>{let id;if(tu110(o,d=>{const r=D110.doppeln(d,w.id);id=r.id;return r.d},false)){wahl110.set(o.id,id);refresh()}};
   $('dWeg110').onclick=weg110

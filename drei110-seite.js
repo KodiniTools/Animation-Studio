@@ -1,8 +1,10 @@
-// Etappe 11.0 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
+// Etappe 11.0 bis 11.2 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
 // zeichnet sie für das Filmbild oder für die Arbeitsansicht. Die Datei wird vom Szeneneditor erst geladen,
 // wenn eine 3D-Ebene vorhanden ist. Three.js kommt über die Import Map in szene.html vom Studio-Server
 // (drei110.cjs), also aus der vorhandenen Remotion-Installation.
 // Es gibt keine laufende Uhr: Jedes Bild entsteht allein aus den Daten, deshalb ist es wiederholbar.
+// Seit 11.2 kommen Modelle (GLB/GLTF), 3D-Text und extrudierte SVG-Logos dazu. Ihre Dateien liefert
+// modell110.cjs aus StudioDaten; die Lader von Three.js werden erst geladen, wenn sie gebraucht werden.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -46,8 +48,8 @@ export function erstelle(D) {
     return raum;
   }
   /** Überträgt die Materialwerte eines Objekts auf sein Three.js-Material. */
-  function faerbe(n, o, spiegel) {
-    const m = D.material(o), mat = n.material;
+  function faerbe(mat, o, spiegel) {
+    const m = D.material(o);
     mat.color.set(m.farbe);
     mat.metalness = m.metall; mat.roughness = m.rauheit;
     mat.transmission = m.durchlass; mat.ior = m.brechung; mat.thickness = m.durchlass > 0 ? 0.6 : 0;
@@ -77,8 +79,204 @@ export function erstelle(D) {
   function leere(gruppe) {
     for (const k of [...gruppe.children]) { gruppe.remove(k); k.dispose?.(); }
   }
+  /** Gibt frei, was einem Objekt allein gehört. Geteilte Formen aus dem Vorrat bleiben. */
   function entsorge(netz) {
-    netz.geometry.dispose(); netz.material.dispose();
+    netz.traverse((k) => { if (k.userData.eigenGeo) k.geometry.dispose(); if (k.userData.eigenMat) k.material.dispose(); });
+    netz.userData.mat?.dispose();
+  }
+
+  // ───────────────────────── Etappe 11.2 · Modelle, 3D-Text, SVG-Logos ─────────────────────────
+  // Der Vorrat hält jede geladene Form einmal: Schlüssel → { zustand: 'laedt'|'da'|'fehler', wert, fehler, hinweis, fertig }.
+  // Objekte mit gleicher Datei teilen sich die Form. Solange etwas lädt, steht ein Drahtwürfel an seiner Stelle.
+  const vorrat = new Map(), rohdaten = new Map();
+  let beiNeu = null;
+  const DATEI = '/modell110/datei/';
+  async function hole(adresse, art) {
+    const r = await fetch(adresse);
+    if (!r.ok) { let t = ''; try { t = (await r.json()).error; } catch { /* kein JSON */ } throw Error(t || 'Die Datei konnte nicht geladen werden.'); }
+    return art === 'bytes' ? r.arrayBuffer() : art === 'json' ? r.json() : r.text();
+  }
+  /** Lädt Rohdaten (SVG-Text, Umrisse) einmal, auch wenn Tiefe und Fase sich ändern. */
+  function roh(key, lade) {
+    if (!rohdaten.has(key)) { const v = lade(); rohdaten.set(key, v); v.catch(() => rohdaten.delete(key)); }
+    return rohdaten.get(key);
+  }
+  let gltfLader = null;
+  async function ladeModell(datei) {
+    if (!gltfLader) {
+      gltfLader = (async () => {
+        const [g, dr, mo] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
+        // Ein Modell darf nichts nachladen: nur eingebettete Daten. Alles andere wird durch eine leere Adresse ersetzt.
+        const wache = new THREE.LoadingManager();
+        wache.setURLModifier((u) => (/^(data:|blob:)/i.test(u) ? u : 'data:,'));
+        const lader = new g.GLTFLoader(wache);
+        lader.setDRACOLoader(new dr.DRACOLoader().setDecoderPath('/drei110/three/examples/jsm/libs/draco/gltf/'));
+        lader.setMeshoptDecoder(mo.MeshoptDecoder);
+        const { clone } = await import('three/addons/utils/SkeletonUtils.js');
+        return { lader, clone };
+      })();
+      gltfLader.catch(() => { gltfLader = null; });
+    }
+    const { lader, clone } = await gltfLader;
+    modellKopie = clone; // kopiert auch Modelle mit Skelett richtig
+    const gltf = await lader.parseAsync(await hole(DATEI + datei, 'bytes'), '');
+    const inhalt = gltf.scene || gltf.scenes?.[0];
+    if (!inhalt) throw Error('Das Modell enthält keine Szene.');
+    const fremd = [];
+    let dreiecke = 0;
+    inhalt.traverse((k) => {
+      if (k.isLight || k.isCamera) fremd.push(k);
+      if (k.isMesh && k.geometry) dreiecke += (k.geometry.index ? k.geometry.index.count : k.geometry.attributes.position?.count || 0) / 3;
+    });
+    for (const k of fremd) k.removeFromParent(); // Licht und Kamera kommen aus der 3D-Ebene, nicht aus dem Modell
+    inhalt.updateMatrixWorld(true);
+    const kasten = new THREE.Box3().setFromObject(inhalt);
+    if (kasten.isEmpty()) throw Error('Das Modell enthält keine sichtbaren Flächen.');
+    const mass = kasten.getSize(new THREE.Vector3()), mitte = kasten.getCenter(new THREE.Vector3());
+    inhalt.position.sub(mitte);
+    const huelle = new THREE.Group();
+    huelle.add(inhalt);
+    huelle.scale.setScalar(1 / Math.max(mass.x, mass.y, mass.z, 1e-9)); // grösste Kante = 1, Mitte im Nullpunkt
+    return { wert: huelle, hinweis: dreiecke > 1500000 ? 'Das Modell hat ' + Math.round(dreiecke / 100000) / 10 + ' Mio. Dreiecke und rechnet langsam.' : '' };
+  }
+  const kanten = (tiefe, fase, groesse) => ({ depth: Math.max(tiefe, 0), bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase / groesse, bevelOffset: -fase / groesse, bevelSegments: 3 });
+  async function ladeText(o) {
+    const u = await roh('u|' + o.schrift + '|' + o.text, () => hole('/modell110/umriss/' + o.schrift + '?text=' + encodeURIComponent(o.text), 'json'));
+    const weg = new THREE.ShapePath();
+    for (const p of u.pfade) for (const b of p) {
+      if (b[0] === 'M') weg.moveTo(b[1], b[2]); else if (b[0] === 'L') weg.lineTo(b[1], b[2]); else weg.quadraticCurveTo(b[1], b[2], b[3], b[4]);
+    }
+    const formen = weg.toShapes(false);
+    if (!formen.length) throw Error('Der Text ergibt keine Fläche.');
+    const flach = o.tiefe === 0 && o.fase === 0;
+    const geo = flach ? new THREE.ShapeGeometry(formen, 8) : new THREE.ExtrudeGeometry(formen, { ...kanten(o.tiefe, o.fase, 1), curveSegments: 8 });
+    geo.translate(0, 0, -o.tiefe / 2);
+    return { wert: geo, hinweis: u.fehlend.length ? 'Diese Zeichen fehlen in der Schrift: ' + u.fehlend.slice(0, 12).join(' ') : '' };
+  }
+  async function ladeLogo(o) {
+    const daten = await roh('s|' + o.datei, async () => {
+      const { SVGLoader } = await import('three/addons/loaders/SVGLoader.js');
+      const teile = [];
+      for (const p of new SVGLoader().parse(await hole(DATEI + o.datei, 'text')).paths) {
+        const stil = p.userData?.style || {};
+        if (!stil.fill || stil.fill === 'none') continue; // nur gefüllte Flächen
+        const formen = SVGLoader.createShapes(p);
+        if (formen.length) teile.push({ formen, farbe: '#' + p.color.getHexString(), deckkraft: stil.fillOpacity ?? 1 });
+        if (teile.length > 1500) throw Error('Das SVG hat mehr als 1500 Flächen. Bitte vereinfachen.');
+      }
+      if (!teile.length) throw Error('Das SVG enthält keine gefüllten Flächen. Konturen bitte vor dem Export in Flächen umwandeln.');
+      const kasten = new THREE.Box2();
+      for (const t of teile) for (const f of t.formen) for (const punkt of f.getPoints(6)) kasten.expandByPoint(punkt);
+      const mass = kasten.getSize(new THREE.Vector2());
+      return { teile, mitte: kasten.getCenter(new THREE.Vector2()), mass: 1 / Math.max(mass.x, mass.y, 1e-9) };
+    });
+    const gruppe = new THREE.Group(), flach = o.tiefe === 0 && o.fase === 0;
+    daten.teile.forEach((t, i) => {
+      const geo = flach ? new THREE.ShapeGeometry(t.formen, 10) : new THREE.ExtrudeGeometry(t.formen, { ...kanten(o.tiefe, o.fase, daten.mass), curveSegments: 10 });
+      geo.translate(-daten.mitte.x, -daten.mitte.y, -o.tiefe / 2);
+      const netz = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide }));
+      netz.userData = { farbe: t.farbe, deckkraft: t.deckkraft };
+      netz.position.z = i * 0.0006; // spätere Flächen liegen eine Spur weiter vorn, damit sie nicht flimmern
+      gruppe.add(netz);
+    });
+    gruppe.scale.set(daten.mass, -daten.mass, 1); // grösste Kante = 1; SVG zählt y nach unten
+    return { wert: gruppe, hinweis: '' };
+  }
+  const schluessel = (o) => (o.art === 'modell' ? 'm|' + o.datei : o.art === 'text' ? 't|' + o.schrift + '|' + o.tiefe + '|' + o.fase + '|' + o.text : 's|' + o.datei + '|' + o.tiefe + '|' + o.fase);
+  /** Eintrag im Vorrat für ein Objekt; beginnt beim ersten Aufruf zu laden. */
+  function eintrag(o) {
+    const key = schluessel(o);
+    let e = vorrat.get(key);
+    if (e) return e;
+    e = { zustand: 'laedt', wert: null, fehler: '', hinweis: '', fertig: null };
+    e.fertig = (o.art === 'modell' ? ladeModell(o.datei) : o.art === 'text' ? ladeText(o) : ladeLogo(o)).then(
+      (r) => { e.zustand = 'da'; e.wert = r.wert; e.hinweis = r.hinweis; },
+      (x) => { e.zustand = 'fehler'; e.fehler = (x && x.message) || 'Die Datei konnte nicht gelesen werden.'; },
+    ).then(() => { for (const w of welten.values()) w.stand = ''; plane(); beiNeu?.(); });
+    vorrat.set(key, e);
+    return e;
+  }
+  function platzhalter(farbe) {
+    const k = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: farbe, wireframe: true }));
+    k.userData = { eigenGeo: true, eigenMat: true, platzhalter: true };
+    return k;
+  }
+  /** Füllt den Knoten eines Datei-Objekts mit der geladenen Form oder mit dem Platzhalter. */
+  function fuelle(n, o) {
+    const key = schluessel(o);
+    if (n.userData.key !== key) { n.userData.key = key; n.userData.voll = null; }
+    const e = eintrag(o);
+    if (n.userData.voll === e.zustand) return;
+    for (const k of [...n.children]) { n.remove(k); entsorge(k); }
+    n.userData.mat?.dispose(); n.userData.mat = null;
+    n.userData.voll = e.zustand;
+    if (e.zustand !== 'da') { n.add(platzhalter(e.zustand === 'fehler' ? 0xff5566 : 0x7f8aa3)); return; }
+    if (o.art === 'text') {
+      const netz = new THREE.Mesh(e.wert, new THREE.MeshPhysicalMaterial({ side: o.tiefe === 0 && o.fase === 0 ? THREE.DoubleSide : THREE.FrontSide }));
+      netz.userData = { eigenMat: true };
+      n.add(netz);
+    } else if (o.art === 'svg') {
+      const kopie = e.wert.clone(true);
+      kopie.traverse((k) => { if (k.isMesh) { k.material = k.material.clone(); k.userData.eigenMat = true; } });
+      n.add(kopie);
+    } else {
+      const kopie = modellKopie(e.wert);
+      kopie.traverse((k) => { if (k.isMesh) k.userData.eigen = k.material; });
+      n.add(kopie);
+    }
+  }
+  let modellKopie = (quelle) => quelle.clone(true);
+  /** Überträgt das Material auf ein Datei-Objekt. «Wie in der Datei» lässt Modellen ihr Material und Logos ihre Farben. */
+  function faerbeDatei(n, o, spiegel) {
+    if (n.userData.voll !== 'da') return;
+    const wieDatei = D.material(o).aus === 'datei';
+    if (o.art === 'modell') {
+      if (!wieDatei && !n.userData.mat) n.userData.mat = new THREE.MeshPhysicalMaterial();
+      if (!wieDatei) faerbe(n.userData.mat, o, spiegel);
+      n.traverse((k) => { if (k.isMesh && k.userData.eigen) k.material = wieDatei ? k.userData.eigen : n.userData.mat; });
+      return;
+    }
+    n.traverse((k) => {
+      if (!k.isMesh) return;
+      faerbe(k.material, o, spiegel);
+      if (o.art !== 'svg') return;
+      if (wieDatei) { k.material.color.set(k.userData.farbe); if (!o.material.leuchtfarbe) k.material.emissive.set(k.userData.farbe); }
+      const deck = D.material(o).deckkraft * (k.userData.deckkraft ?? 1);
+      k.material.opacity = deck; k.material.transparent = deck < 1;
+    });
+  }
+  /** Was an einer 3D-Ebene noch lädt, fehlt oder auffällt. Für Hinweise im Editor. */
+  function zustand(d) {
+    const aus = { laedt: 0, fehler: [], hinweise: [] };
+    for (const o of d.objekte) {
+      if (!D.ARTEN[o.art].felder) continue;
+      const e = eintrag(o);
+      if (e.zustand === 'laedt') aus.laedt++;
+      else if (e.zustand === 'fehler') aus.fehler.push(o.name + ': ' + e.fehler);
+      else if (e.hinweis) aus.hinweise.push(o.name + ': ' + e.hinweis);
+    }
+    return aus;
+  }
+  /** Wartet, bis alle Dateien einer 3D-Ebene geladen sind. Wirft, wenn eine fehlt oder nicht lesbar ist. Vor jedem Export. */
+  async function bereit(id, d) {
+    const offen = d.objekte.filter((o) => D.ARTEN[o.art].felder).map((o) => eintrag(o));
+    await Promise.all(offen.map((e) => e.fertig));
+    const z = zustand(d);
+    if (z.fehler.length) throw Error(z.fehler[0]);
+    gleiche(id, d);
+  }
+  /** Räumt den Vorrat auf: Formen, die keine 3D-Ebene mehr verwendet, werden ab 40 Einträgen freigegeben. */
+  function raeume() {
+    if (vorrat.size <= 40) return;
+    const gebraucht = new Set();
+    for (const w of welten.values()) for (const n of w.netze.values()) if (n.userData.key) gebraucht.add(n.userData.key);
+    for (const [key, e] of [...vorrat]) {
+      if (vorrat.size <= 40) break;
+      if (gebraucht.has(key) || e.zustand === 'laedt') continue;
+      vorrat.delete(key);
+      if (e.wert?.isBufferGeometry) e.wert.dispose();
+      else e.wert?.traverse?.((k) => { k.geometry?.dispose?.(); for (const m of [].concat(k.material || [])) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose?.(); } });
+    }
   }
   /** Gleicht die Three.js-Szene mit den Daten ab. Unveränderte Daten kosten nichts. */
   function gleiche(id, d) {
@@ -92,15 +290,18 @@ export function erstelle(D) {
       da.add(o.id);
       let n = w.netze.get(o.id);
       if (n && n.userData.art !== o.art) { w.objekte.remove(n); entsorge(n); w.netze.delete(o.id); n = null; }
+      const ausDatei = !!D.ARTEN[o.art].felder;
       if (!n) {
-        n = new THREE.Mesh(FORMEN[o.art](), new THREE.MeshPhysicalMaterial({ side: o.art === 'flaeche' ? THREE.DoubleSide : THREE.FrontSide }));
-        n.userData = { art: o.art, id: o.id };
+        if (ausDatei) n = new THREE.Group();
+        else n = new THREE.Mesh(FORMEN[o.art](), new THREE.MeshPhysicalMaterial({ side: o.art === 'flaeche' ? THREE.DoubleSide : THREE.FrontSide }));
+        n.userData = { art: o.art, id: o.id, eigenGeo: !ausDatei, eigenMat: !ausDatei };
         w.netze.set(o.id, n); w.objekte.add(n);
       }
+      if (ausDatei) fuelle(n, o);
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
-      faerbe(n, o, spiegel);
+      if (ausDatei) faerbeDatei(n, o, spiegel); else faerbe(n.material, o, spiegel);
     }
     for (const [nr, n] of [...w.netze]) if (!da.has(nr)) { w.objekte.remove(n); entsorge(n); w.netze.delete(nr); }
     leere(w.lichter);
@@ -144,6 +345,7 @@ export function erstelle(D) {
       leere(w.lichter);
       welten.delete(id);
     }
+    raeume();
   }
 
   // ───────────────────────── Arbeitsansicht ─────────────────────────
@@ -212,8 +414,9 @@ export function erstelle(D) {
       if (!u || sicht.zieht || griff.axis || Math.hypot(e.clientX - u[0], e.clientY - u[1]) > 4) return;
       const r = ziel.getBoundingClientRect();
       strahl.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), kamera);
-      const t = strahl.intersectObjects([...w.netze.values()], false)[0];
-      sicht.o.waehle(t ? t.object.userData.id : null);
+      let t = strahl.intersectObjects([...w.netze.values()], true)[0]?.object || null;
+      while (t && t.parent !== w.objekte) t = t.parent; // Treffer in einem Modell gehört zum ganzen Objekt
+      sicht.o.waehle(t ? t.userData.id : null);
     };
     ziel.addEventListener('pointerdown', sicht.runter);
     ziel.addEventListener('pointerup', sicht.hoch);
@@ -250,5 +453,5 @@ export function erstelle(D) {
     return [(p.x + 1) / 2, (1 - p.y) / 2];
   }
 
-  return { version: THREE.REVISION, zeichne, behalte, sichtAn, sichtNeu, sichtAus, kameraAusSicht, ortInSicht, aktiv: () => (sicht ? sicht.id : null), verloren: () => verloren };
+  return { version: THREE.REVISION, zustand, bereit, beiNeu: (fn) => { beiNeu = fn; }, zeichne, behalte, sichtAn, sichtNeu, sichtAus, kameraAusSicht, ortInSicht, aktiv: () => (sicht ? sicht.id : null), verloren: () => verloren };
 }

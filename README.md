@@ -42,8 +42,10 @@ C:\AnimationStudio\
 │  ├─ film94.cjs        Filmdateien und Verbinden mit FFmpeg (9.4)
 │  ├─ marke100.js       Regeln: Website auslesen, Farben, Schriften (10.0)
 │  ├─ web100.cjs        Website abrufen, Ablage in StudioDaten/Web (10.0)
-│  ├─ drei110.js        Regeln der 3D-Ebene (11.0, 11.1)
+│  ├─ drei110.js        Regeln der 3D-Ebene (11.0 bis 11.2)
 │  ├─ drei110-seite.js  Zeichner der 3D-Ebene mit Three.js (11.0)
+│  ├─ schrift110.js     TrueType-Leser für 3D-Text (11.2)
+│  ├─ modell110.cjs     Ablage für Modelle, SVG-Logos und Schriften (11.2)
 │  ├─ drei110.cjs       Three.js aus der Remotion-Installation ausliefern (11.0)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
@@ -132,6 +134,15 @@ Jedes Objekt trägt unter `material` neben `farbe` wahlweise `metall`, `rauheit`
 - `Drei110.VORGABEN`: Gold, Chrom, Metall gebürstet, Glas, Kunststoff matt und glänzend, Leuchtend. `vorgabe(d, id, name)` setzt die Werte, `setzeMaterial(d, id, feld, wert)` einen einzelnen Wert (löst die Vorgabe), `material(objekt)` liefert alle Werte ausgefüllt.
 - `umgebung.spiegelung` (0–5) schaltet die Umgebung für Spiegelungen zu (`RoomEnvironment` aus Three.js, als weitere freigegebene Datei). Fehlt das Feld, gilt 0.
 - Der Zeichner verwendet `MeshPhysicalMaterial`. Glas bricht nur Objekte derselben 3D-Ebene.
+
+### Modelle, 3D-Text und SVG-Logos (11.2)
+
+Drei weitere Objektarten tragen eine Datei: `modell` (`datei`, `quelle`), `text` (`text`, `schrift`, `quelle`, `tiefe`, `fase`) und `svg` (`datei`, `quelle`, `tiefe`, `fase`). `Drei110.hinzuDatei(d, art, {datei, quelle, text})` legt sie an, `dateien(d)` nennt alle gebrauchten Dateien, `wieDatei(d, id)` setzt `material.aus = 'datei'` (Modell behält sein Material, Logo seine Farben).
+
+- `modell110.cjs`: Ablage nach Inhalt in `StudioDaten/Modelle` (`.glb`, `.gltf`, `.svg`) und `StudioDaten/Schriften` (`.ttf`). `POST /modell110/import` (Kopf `x-name`, nur vom Studio selbst), `GET /modell110/datei/<datei>`, `GET /modell110/schriften`, `POST /modell110/schrift` (`{id}`, übernimmt eine Schrift des Rechners), `GET /modell110/umriss/<schrift>?text=…`. Grenzen: Modell 100 MB, SVG 2 MB, Schrift 30 MB.
+- Ein Modell darf nur eingebettete Daten enthalten. `pruefeGltf` weist Verweise auf Dateien und Adressen ab, ebenso unbekannte `extensionsRequired` und KTX2. Im Zeichner lässt ein `LoadingManager` nur `data:` und `blob:` zu. SVG läuft durch `Marke100.svgSauber`.
+- `schrift110.js`: eigener TrueType-Leser (head, hhea, maxp, hmtx, cmap 4 und 12, loca, glyf mit zusammengesetzten Glyphen, name). `umriss(schrift, text)` liefert Konturen als `M`/`L`/`Q` mit Schrifthöhe 1. Er läuft im Server, die Seite lädt ihn nicht. Die Schriftordner des Rechners lassen sich mit `KODINI_SCHRIFTEN` ersetzen.
+- `drei110-seite.js` lädt `GLTFLoader`, `DRACOLoader`, `SVGLoader`, `SkeletonUtils` und den Meshopt-Dekoder erst bei Bedarf. Formen liegen einmal im Vorrat, Objekte teilen sie. `zustand(d)` meldet, was lädt oder fehlt, `bereit(id, d)` wartet vor dem Export.
 
 ## Marke aus Website (10.0 und 10.1)
 

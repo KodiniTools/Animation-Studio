@@ -1,3 +1,102 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.2 · MODELLE, 3D-TEXT UND SVG-LOGOS
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.2“.
+Neu sind schrift110.js, modell110.cjs und test/modell110.test.cjs.
+Geändert sind drei110.js, drei110.cjs, drei110-seite.js, server.cjs,
+szene.html und studio.html (nur Versionsanzeige). Enthält 11.0 bis 11.1
+vollständig. Der Studio-Server muss neu gestartet werden.
+
+Was ist neu
+In der 3D-Ebene stehen unter „Objekt hinzufügen“ drei neue Knöpfe:
+„3D-Text“, „Modell …“ und „SVG-Logo …“. Alle drei Objekte verhalten sich
+wie die Grundkörper: Lage, Drehung, Grösse, Material, Verdoppeln,
+Löschen, Griffe in der Arbeitsansicht, Rückgängig.
+
+3D-Text
+• „3D-Text“ legt den Schriftzug KODINI an. Rechts erscheinen Text,
+  Schrift, Tiefe und Fase.
+• Text: bis 200 Zeichen in bis zu 4 Zeilen, mittig gesetzt. Die Bühne
+  zeichnet beim Tippen mit.
+• Schrift: die Liste zeigt die TrueType-Schriften deines Rechners
+  (C:\Windows\Fonts und deine eigenen Schriften). Mit „Schrift laden
+  (.ttf) …“ nimmst du eine beliebige .ttf-Datei.
+• Tiefe (0–5): Dicke der Buchstaben, 0 = flach. Fase (0–0,2):
+  abgeschrägte Kante, die das Licht fängt.
+• Mit den Vorgaben aus 11.1 wird daraus Gold-, Chrom- oder Glasschrift.
+Das Studio liest die Schriftdatei selbst (schrift110.js), ohne
+Zusatzpaket und ohne Internet. Die gewählte Schrift wird nach
+StudioDaten\Schriften kopiert, damit die Szene sie immer findet.
+
+Modell (GLB oder GLTF)
+• „Modell …“ wählt eine Datei bis 100 MB. Sie wird nach
+  StudioDaten\Modelle kopiert und erscheint mittig, grösste Kante 2.
+• Das Modell zeigt zuerst sein eigenes Material („Wie in der Datei“).
+  Eine Vorgabe oder eine Farbe ersetzt es für das ganze Modell.
+  „Wie in der Datei“ stellt es wieder her.
+• Draco-komprimierte Modelle werden gelesen. Meshopt-Kompression ist
+  eingebaut, aber noch nicht mit einem echten Modell geprüft.
+• Am einfachsten ist GLB: Dort steckt alles in einer Datei. Ein Modell,
+  das auf weitere Dateien verweist (.bin, Texturen daneben), wird mit
+  einem Hinweis abgewiesen. In Blender: Export „glTF Binary (.glb)“.
+• Licht und Kamera aus dem Modell werden nicht übernommen, sie kommen
+  aus der 3D-Ebene.
+
+SVG-Logo
+• „SVG-Logo …“ macht aus den gefüllten Flächen eines SVG einen Körper.
+  Löcher bleiben Löcher. Tiefe und Fase wie beim Text.
+• Das Logo behält zuerst seine Farben („Wie in der Datei“). Metall,
+  Rauheit und die anderen Werte wirken trotzdem auf alle Flächen. Eine
+  Vorgabe wie Gold oder Chrom färbt das ganze Logo einheitlich.
+• Nur Flächen zählen. Konturen und Schrift im SVG vor dem Export in
+  Flächen umwandeln (Inkscape: Pfad → Objekt in Pfad umwandeln und
+  Kontur in Pfad umwandeln).
+
+So probierst du es aus
+1. „3D-Ebene hinzufügen“, dann „3D-Text“. Text ändern, Tiefe auf 0,5,
+   Vorgabe „Gold“.
+2. „SVG-Logo …“, dein Logo wählen, Tiefe 0,3. Danach Vorgabe „Chrom“ und
+   wieder „Wie in der Datei“.
+3. „Modell …“, eine GLB-Datei wählen. In der Arbeitsansicht anklicken
+   und mit den Griffen verschieben.
+4. „MP4 exportieren“. Der Export wartet, bis alle Dateien geladen sind.
+
+Gut zu wissen
+• Solange eine Datei lädt, steht an ihrer Stelle ein grauer Drahtwürfel.
+  Ein roter Drahtwürfel heisst: Die Datei fehlt oder ist nicht lesbar.
+  Der Grund steht unter den drei Knöpfen. Der Export bricht dann mit
+  derselben Meldung ab, damit kein Platzhalter im Video landet.
+• Modelle, Logos und Schriften liegen in StudioDaten. Wer eine Szene
+  auf einen anderen Rechner trägt, nimmt die Ordner StudioDaten\Modelle
+  und StudioDaten\Schriften mit.
+• Modelle und SVG dürfen nichts nachladen. Verweise auf Adressen
+  werden beim Import abgewiesen oder entfernt, Skripte im SVG ebenso.
+• Nicht unterstützt: OpenType-Schriften mit CFF-Umrissen (.otf),
+  Schriftsammlungen (.ttc), Unterschneidung und Ligaturen, Konturen im
+  SVG, Modelle mit KTX2-Texturen.
+• Animationen in Modellen werden noch nicht abgespielt. Das kommt mit
+  11.4, zusammen mit den Keyframes für 3D-Objekte.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Prüfung
+npm test: alle Tests bestanden (elf neue: Schriftleser mit selbst
+gebauter Schrift, auch gegen beschädigte Dateien, Ablage und Prüfung
+der Modelle, Bereinigung von SVG, Schriftliste, Routen, Regeln).
+Im Browser ohne Fenster geprüft: 3D-Text mit zwei Schriften, Umlauten
+und fehlenden Zeichen, GLB, GLTF mit eingebetteten Daten, ein
+Draco-Modell, Modell mit Verweis nach aussen (abgewiesen), SVG mit
+Loch und Skript, SVG ohne Flächen, Speichern und Neuladen, MP4 direkt
+nach dem Laden, fehlende Modelldatei, keine Abrufe fremder Adressen.
+Nicht geprüft: dein Rechner mit echter Grafikkarte, die Schriftliste
+unter Windows, grosse Modelle aus Blender oder von Sketchfab.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.1 · MATERIALIEN
 
 Update unter Windows

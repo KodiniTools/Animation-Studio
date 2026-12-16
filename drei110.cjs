@@ -13,6 +13,11 @@ const FREI = [
   /^build\/three\.(module|core)(\.min)?\.js$/,
   /^examples\/jsm\/controls\/(TransformControls|OrbitControls)\.js$/,
   /^examples\/jsm\/environments\/RoomEnvironment\.js$/, // 11.1 · Umgebung für Spiegelungen
+  // 11.2 · Modelle (GLB/GLTF, auch Draco und Meshopt) und SVG-Logos
+  /^examples\/jsm\/loaders\/(GLTFLoader|DRACOLoader|SVGLoader)\.js$/,
+  /^examples\/jsm\/utils\/(BufferGeometryUtils|SkeletonUtils)\.js$/,
+  /^examples\/jsm\/libs\/meshopt_decoder\.module\.js$/,
+  /^examples\/jsm\/libs\/draco\/gltf\/(draco_decoder\.js|draco_wasm_wrapper\.js|draco_decoder\.wasm)$/,
 ];
 const standardWurzel = () => process.env.KODINI_THREE || path.join(__dirname, '..', 'Remotion', 'node_modules', 'three');
 
@@ -55,7 +60,7 @@ function erstelle({ wurzel } = {}) {
     try { rel = decodeURIComponent(pfad.slice('/drei110/three/'.length)); } catch { rel = null; }
     const ziel = datei(rel);
     if (!ziel) return json({ error: 'Diese Datei ist nicht freigegeben.' }, 404);
-    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, { 'Content-Type': ziel.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(ziel));
     return true;
   }
