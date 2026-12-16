@@ -100,6 +100,12 @@ input,select,button,textarea{padding:5px 7px}label{gap:3px}.layer{padding:2px 8p
 #art{width:min(100%,calc((100vh - 470px)*16/9))}
 @media(max-height:850px){#art{width:min(100%,calc((100vh - 435px)*16/9))}#kfPanel{max-height:calc(100vh - 308px)}.track53{height:30px}}
 @media(max-width:1050px){#art{width:100%}#kfPanel{max-height:none}}
+/* 11.0.1 · Bühne bleibt im Blick: Die rechte Spalte scrollt als Ganzes mit einer einzigen Leiste, die Bühne bleibt stehen. Schmale Fenster (bis 1050 px) bleiben unverändert. */
+@media(min-width:1051px){
+#rechts111{position:sticky;top:8px;align-self:start;max-height:calc(100vh - var(--oben111,86px) - 10px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:3px;border-radius:12px}
+#rechts111 #props,#rechts111 #effects,#rechts111 #scene6,#rechts111 #kfPanel,#rechts111 #ki82{max-height:none;overflow:visible}
+.middle>section:first-child{position:sticky;top:8px;z-index:4}
+}
 </style>
 <header><button id=return hidden>← Studio</button><img id=brand width=40 height=40 alt=""><span>Kodini <em>Animation Studio</em></span><span class=grow></span><small id=project55>Ungespeichert</small><small id=auto62 role=status></small><button id=manage55>Meine Szenen</button><button id=film94btn title="Mehrere Szenen mit Übergängen zu einem Film verbinden. Arbeitet ohne Internet und ohne KI">Film</button><button id=versions62btn title="Frühere Stände der aktiven Szene">Versionen</button><button id=theme title="Hell oder dunkel" data-i=sun></button><button id=clear data-i=plus>Neue Szene</button><button id=store title="Speichert die aktive Szene im Browser">Szene sichern</button><button id=save data-i=down>PNG exportieren</button><button id=mp54 class=primary disabled>MP4 exportieren</button></header><style>
 #projects55{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(920px,94vw);max-height:88vh;font:14px Supreme,sans-serif}
@@ -270,7 +276,7 @@ header #save,header #mp54{white-space:nowrap}
 <div id=kiBand82 role=status hidden>Vorschau des KI-Vorschlags · Bearbeiten ist gesperrt · Rechts im Bedienfeld „KI-Regisseur“ übernehmen oder verwerfen</div><div id=work class=workspace><div id=art><canvas width=1920 height=1080 id=cv></canvas><div id=outline hidden><i style="left:0;top:0"></i><i style="left:100%;top:0"></i><i style="left:0;top:100%"></i><i style="left:100%;top:100%"></i><i class=turn title="Drehen"></i></div><canvas id=sicht110 width=1920 height=1080 hidden aria-label="3D-Arbeitsansicht"></canvas></div></div>
 <div id=pathHint hidden></div><div id=transport class=row><button id=stop52 class=tiny title="Stopp und bearbeiten">■</button><button class=tiny id=loop52 title="Wiederholen">↻</button><input aria-label="Zeitposition" type=range id=scrub min=0 max=8 step=.01 value=0><small id=clock52></small><small>Dauer (s)</small><input type=number aria-label="Szenendauer in Sekunden" min=1 max=60 id=duration52 value=8></div><footer><span id=status class=grow role=status></span><span>16 : 9 &nbsp; · &nbsp; Full HD</span></footer></section>
 <section><div class=bar id=trackTools><button id=timelineTab class=activeBtn>Zeitleiste</button><button id=layersTab>Ebenen</button><span class=grow></span><button id=taktVorB81 class=tiny title="Zum vorigen Marker" aria-label="Zum vorigen Marker">◀♪</button><button id=taktNachB81 class=tiny title="Zum nächsten Marker" aria-label="Zum nächsten Marker">♪▶</button><button id=rast81 title="Beim Ziehen an Markern einrasten (Alt zieht frei)" aria-pressed=false>Einrasten</button><button id=add53>◆ Keyframe setzen</button></div><div id=timeline></div><div id=layers hidden></div></section></div>
-<div class=stack><section id=regisseur91 class=zu91><div class=bar><button id=regAuf91 aria-expanded=false aria-controls=ki82 title="Bedienfeld KI-Regisseur auf- und zuklappen">▸ KI-Regisseur</button><small id=regKurz91 class=grow role=status></small></div><div class="pad stack" id=ki82 hidden>
+<div class=stack id=rechts111><section id=regisseur91 class=zu91><div class=bar><button id=regAuf91 aria-expanded=false aria-controls=ki82 title="Bedienfeld KI-Regisseur auf- und zuklappen">▸ KI-Regisseur</button><small id=regKurz91 class=grow role=status></small></div><div class="pad stack" id=ki82 hidden>
 <div class=row><small id=kiStatus82 role=status class=grow>Verbindung wird geprüft …</small><button id=kiTest82 class=schmal82 title="Sendet eine sehr kurze Testanfrage an die Claude API">Verbindung testen</button></div>
 <div class="row stufen91" role=group aria-label="Stufe des KI-Regisseurs"><button id=stufeA91 aria-pressed=false title="Claude berät und macht Vorschläge im Text. An der Szene ändert sich nichts">Assistent</button><button id=stufeC91 aria-pressed=true title="Claude erstellt konkrete Änderungen, die du übernimmst oder verwirfst">Co-Regisseur</button><button id=stufeR91 aria-pressed=false title="Claude plant und baut die ganze Szene als prüfbaren Entwurf in einer eigenen Szene">Regisseur</button></div>
 <small id=stufeText91></small>
@@ -2033,6 +2039,10 @@ go54.onclick=async()=>{
  running54=false;exit54.disabled=fps54.disabled=go54.disabled=false;exit54.textContent='Schliessen';time52(clock)
  }
 };
+
+/* ── 11.0.1 · Bühne bleibt im Blick: Höhe der rechten Spalte = Fensterhöhe unter der Kopfzeile ───── */
+function oben111(){document.documentElement.style.setProperty('--oben111',Math.round(document.querySelector('main').getBoundingClientRect().top+scrollY)+'px')}
+addEventListener('resize',oben111);if(window.ResizeObserver)new ResizeObserver(oben111).observe(document.querySelector('header'));oben111();
 
 /* ── Etappe 11.0 · 3D-Ebene: Grundkörper mit Three.js. Lokale Funktion ohne Internet und ohne KI ─────
    Die Daten liegen in o.d (Regeln: drei110.js). Three.js und der Zeichner drei110-seite.js werden erst

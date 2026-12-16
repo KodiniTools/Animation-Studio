@@ -1,3 +1,40 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.0.1 · BÜHNE BLEIBT IM BLICK
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.0.1“.
+Geändert sind szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 vollständig.
+
+Geändert in 11.0.1
+Bisher hatten das Bedienfeld „KI-Regisseur“ und die Reiter
+„Eigenschaften“, „Animation“, „Keyframes“ und „Szene“ je eine eigene
+Scrollleiste. Wer weiter unten etwas einstellen wollte, musste die
+ganze Seite scrollen und verlor die Bühne aus dem Blick.
+
+Jetzt gilt im Szeneneditor (Fenster ab 1051 px Breite):
+• Die rechte Spalte scrollt als Ganzes mit einer einzigen Leiste, vom
+  KI-Regisseur über die Reiter bis zum Hintergrund. Mausrad über der
+  rechten Spalte genügt.
+• Bühne, Abspielleiste und Zeitleiste bleiben dabei stehen und sind
+  ganz sichtbar.
+• Scrollt die Seite selbst einmal (sehr kleines Fenster), bleibt die
+  Bühne oben haften.
+Kurze Listen innerhalb der Spalte (Verlauf der KI, Abschnitte,
+3D-Objekte) behalten ihre eigene kleine Leiste. Schmale Fenster bis
+1050 px bleiben wie bisher.
+
+Prüfung
+npm test: alle Tests bestanden. Im Browser ohne Fenster geprüft in
+1920 × 911, 1500 × 950, 1366 × 768 und 1280 × 1400: rechte Spalte passt
+ins Fenster, scrollt bis zum Ende, Bühne bleibt an ihrem Platz.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.0 · 3D-EBENE UND GRUNDKÖRPER
 
 Update unter Windows
