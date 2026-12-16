@@ -1,3 +1,80 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.4.4 · REGISSEUR BETRACHTET DIE GEÖFFNETE SZENE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten, weil sich die
+   Vorgaben für Claude geändert haben), Strg+F5 drücken. Oben rechts
+   steht „Lokal · Etappe 11.4.4“.
+Neu ist test/blick1144.test.cjs. Geändert sind ki82.js, szene.html,
+studio.html (nur Versionsanzeige) und die Tests. Enthält 11.0 bis
+11.4.3 vollständig.
+
+Was war das Problem
+Der Regisseur schien immer an derselben Szene zu hängen. Die Prüfung
+zeigt: Die Ebenen der Bühne wurden bei jeder Anfrage richtig und frisch
+gesendet. Drei andere Dinge haben Claude aber immer wieder auf dasselbe
+gelenkt:
+1. 3D-Ebenen waren für Claude leer. Gesendet wurde nur „3D-Ebene mit n
+   Objekten“, nicht der 3D-Text und nicht die Körper. Eine Bühne, die
+   nur aus 3D besteht, sah für Claude aus wie eine leere Szene.
+2. Die Medienbibliothek galt als Teil der Szene. Die vier mitgelieferten
+   Bilder (Kodini Logo, Lichtwellen, Sternenstaub, Orbit) gingen bei
+   jeder Anfrage als „Bilder der Szene“ mit, auch bei leerer Bühne.
+   Claude hat seine Ideen deshalb immer um dieselben Bilder gebaut.
+3. Das Gespräch einer gespeicherten Szene geht bei jeder Anfrage mit.
+   Frühere Antworten zu einem älteren Stand haben neue Antworten
+   mitgeprägt.
+
+Was ist neu
+- Claude sieht den Inhalt der 3D-Ebenen: je Objekt Art, Name, bei
+  3D-Text den Text, Farbe, Material, ob es sich bewegt und welche
+  Buchstaben-Animation läuft. Ändern kann der Regisseur den 3D-Inhalt
+  weiterhin nicht.
+- Jedes Bild trägt die Angabe, ob es auf der Bühne liegt oder nur in der
+  Medienbibliothek. Bibliotheksbilder sind für Claude nur verfügbares
+  Material, kein Thema.
+- Eine leere Bühne ist als leer gekennzeichnet. Claude beschreibt dann
+  nichts und verbessert nichts, sondern bringt eine eigene Idee. Ohne
+  Anweisung schlägt er von sich aus ein Thema vor.
+- Claude bekommt die feste Regel: Massgeblich ist die Szene, die jetzt
+  auf der Bühne liegt. Wo das frühere Gespräch dem widerspricht, gilt
+  die Szene.
+- Im Bedienfeld des Regisseurs steht neu die Zeile „Claude betrachtet:
+  «Name der Szene» · n Ebenen“ oder „Bühne leer, bereit für eine eigene
+  Idee“, dazu wie viele Einträge das Gespräch dieser Szene hat.
+
+So prüfst du es
+1. „Neue Szene“ wählen. Im Bedienfeld steht „Bühne leer, bereit für
+   eine eigene Idee“. „Ideen“ anklicken: Claude bringt neue Konzepte,
+   ohne die Beispielbilder als Thema zu nehmen.
+2. Eine 3D-Ebene mit 3D-Text anlegen, den Text ändern, „Szene
+   analysieren“: Claude nennt den 3D-Text.
+3. Eine andere Szene öffnen: Die Zeile „Claude betrachtet“ wechselt mit.
+
+Gut zu wissen
+- Jede gespeicherte Szene hat ihr eigenes Gespräch. „Neue Szene“ beginnt
+  ohne Gespräch. „Verlauf leeren“ löscht das Gespräch der offenen Szene.
+- „Regie übernehmen“ und „Szene erstellen“ brauchen bei leerer Bühne
+  weiterhin einen Satz, was entstehen soll. „Ideen“ geht ohne.
+
+Grenzen
+- Ob die Ideen jetzt wirklich abwechslungsreich sind, zeigt nur ein
+  Lauf mit echtem Schlüssel. In der Prüfumgebung gibt es keinen
+  Schlüssel; geprüft ist, was an Claude gesendet wird.
+- Der Regisseur kann den 3D-Inhalt nur lesen, nicht ändern.
+- Von einer 3D-Ebene gehen höchstens 30 Objekte in die Beschreibung.
+
+Prüfung
+npm test: alle Tests grün. Im Browser mit nachgestellten Antworten
+geprüft: gesendeter Stand bei Beispielszene, neuer Szene, 3D-Ebene,
+Szenenwechsel und nach dem Speichern.
+
+----------------------------------------------------------------------
+
 KODINI ANIMATION STUDIO · ETAPPE 11.4.3 · BUCHSTABENWEISES VERSCHWINDEN
 
 Update unter Windows

@@ -222,7 +222,7 @@ test('8.3: Logo-Beispiel ergibt eine vollständige, gültige Szene', () => {
   assert.deepEqual(K.wendeAn(basis, logoListe(), opt83()).szene.items.map((o) => o.id), [4, 5, 6, 7, 8]);
   // Beschreibung nennt Bilder, Schriften, Kamera und Partikelwerte
   const b = K.beschreibe(s, { bilder: [{ name: 'K.png', breite: 800, hoehe: 1000 }], schriften: ['Supreme'] });
-  assert.deepEqual([b.bilder, b.schriften, b.kamera.length, b.ebenen[2].anzahl, b.ebenen[2].streuung], [[{ name: 'K.png', breite: 800, hoehe: 1000 }], ['Supreme'], 2, 160, 180]);
+  assert.deepEqual([b.bilder, b.schriften, b.kamera.length, b.ebenen[2].anzahl, b.ebenen[2].streuung], [[{ name: 'K.png', breite: 800, hoehe: 1000, aufBuehne: true }], ['Supreme'], 2, 160, 180]);
 });
 
 test('8.3: Ebenen entfernen, Reihenfolge, Dauer kürzen, Partikel ändern, Kamera entfernen', () => {
@@ -503,7 +503,7 @@ test('Einbindung 8.2 und 8.3: Szeneneditor, Server, Version und Anleitung', () =
   assert.match(html, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(fs.readFileSync(path.join(wurzel, 'ki.cjs'), 'utf8'), /Authorization: 'Bearer ' \+ key/, 'Anmeldung unverändert');
   assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.4/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.3');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.4');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.2/m);
   for (const id of ['kiSzene83', 'kiFrage83', 'kiDazu83', 'kiErsetzen83', 'kiLassen83']) assert.ok(html.includes('id=' + id), id);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 8\.3/m);

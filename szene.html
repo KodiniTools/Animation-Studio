@@ -293,7 +293,7 @@ header #save,header #mp54{white-space:nowrap}
 <div class=cat>Szene · Ebenen</div>
 <button id=kiSzene83 title="Claude baut aus der Anweisung eine ganze Animation: Ebenen, Bewegungen, Hintergrund, Dauer, Partikel und Kamera">Szene aus Text erstellen</button>
 <div class=plan91><button id=kiAnalyse82 title="Claude beurteilt die Szene und ändert nichts">Szene analysieren</button><button id=kiEbene82>Ebene bearbeiten</button><button id=kiAnim82>Animationsassistent</button></div>
-<small id=kiZiel82></small>
+<small id=kiBlick1144 role=status title="Das sieht Claude bei der nächsten Anfrage: immer die Szene, die jetzt auf der Bühne liegt"></small><small id=kiZiel82></small>
 <div class=row><select id=regWahl92 aria-label="Abschnitt, den „Abschnitt umsetzen“ bearbeitet" style="flex:1;min-width:0"></select><button id=regAbschnitt92 class=schmal82>Abschnitt umsetzen</button></div>
 <div class=row><button id=regZeit92 title="Timeline optimieren: Claude stimmt Beginn, Ende, Auftritte und Keyframes über alle Abschnitte ab. Inhalt und Lage bleiben">Timeline optimieren</button><button id=regTakt92>Audioassistent</button></div>
 <div class=cat>Regie · ganzer Entwurf</div>
@@ -1328,7 +1328,7 @@ async function save55(copy=false,legacy=false){
  c.items=c.items.filter(x=>x.id!==item.id);c.items.unshift(item);c.last=item.id;
  table.put(data,item.id);saved62(tx,item,zerlegt,medien);return true
  });
- current55=item;dirty=false;title55();note(name+' gespeichert');if(manager55.open)manager55.close();after62(item,data);if(kiSid82)laden82()
+ current55=item;dirty=false;title55();note(name+' gespeichert');if(manager55.open)manager55.close();after62(item,data);if(kiSid82)laden82();if(ki82)control82()
 }
 function leave55(){return !dirty||confirm('Ungesicherte Änderungen verwerfen? Mit Abbrechen kannst du zuerst speichern.')}
 function reset55(){
@@ -2539,6 +2539,8 @@ function control82(){
  $('kiEbene82').disabled=zu||!o;$('kiEbene82').title=o?'Die Anweisung gilt nur für die gewählte Ebene':'Zuerst eine Ebene auswählen';
  $('kiTest82').disabled=lauf||!kiStand82?.bereit;$('kiLeeren82').disabled=lauf||!kiListe82.length;
  $('kiStopp82').hidden=!lauf;$('kiText82').disabled=!!vor82;$('kiBild82').disabled=lauf;
+ {const n=S.items.length,d3=S.items.filter(x=>x.d).length,v=kiListe82.length; // Etappe 11.4.4 · sagt, welchen Stand Claude bekommt
+  $('kiBlick1144').textContent='Claude betrachtet: «'+(current55?.name||'Neue Szene')+'» · '+(n?(n===1?'1 Ebene':n+' Ebenen')+(d3?' (davon '+d3+' in 3D)':''):'Bühne leer, bereit für eine eigene Idee')+(v?' · Gespräch dieser Szene: '+v+(v===1?' Eintrag':' Einträge')+', «Verlauf leeren» beginnt neu':'')}
  $('kiZiel82').textContent=o?'Nur „Ebene bearbeiten“ und „Animationsassistent“ beschränken sich auf die gewählte Ebene: '+name6(o).slice(0,50):'Keine Ebene gewählt · „Ebene bearbeiten“ braucht eine gewählte Ebene';
  $('kiVorschlag82').hidden=!kiVor82;$('kiSchau82').textContent=vor82?'Vorschau aus':'Vorschau';
  if(kiVor82)$('kiZeilen82').replaceChildren(...kiVor82.zeilen.map(z=>Object.assign(document.createElement('li'),{textContent:z})));
