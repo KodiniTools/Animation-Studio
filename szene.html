@@ -420,7 +420,7 @@ function dims(o){
  return [Math.max(24,...lines.map(t=>ctx.measureText(t).width))+14,lines.length*o.size*1.2]
 }
 function draw(exporting=false,time=null){
- zeit110=time??0;ctx.clearRect(0,0,1920,1080);
+ zeit110=time??0;ruhe110=time==null;ctx.clearRect(0,0,1920,1080);
  let b=S.bg;
  if(b.mode==='pic'){
  const a=assets[b.pic],w=Math.max(1920,1080*a.ratio),h=w/a.ratio;
@@ -1047,7 +1047,9 @@ function controls52(){
  head('Kamera');r=row();input(r,'depth','Tiefe (%)',null,0,300,5);
  if(!o.p){head('Licht');r=row();input(r,'glow','Glühen (px)',null,0,200,1);input(r,'glowColor','Glühfarbe','color');r=row();input(r,'glowPulse','Glühpuls (%)',null,0,100,5);input(r,'shine','Reflex alle (s)',null,0,30,.5);
  r=row();input(r,'shineWidth','Reflexbreite (%)',null,5,100,1);input(r,'shineAngle','Reflexwinkel (°)',null,-90,90,5);r=row();input(r,'shineColor','Reflexfarbe','color')}
- if(o.i==null&&!o.p){head('Buchstaben');r=row();input(r,'letters','Effekt',E.BUCHSTABEN);input(r,'lorder','Reihenfolge',E.REIHENFOLGE);r=row();input(r,'lstep','Versatz (s)',null,0,2,.01);input(r,'ldur','Dauer (s)',null,.05,5,.05);r=row();input(r,'lamp','Wellenhöhe (%)',null,0,100,5)}
+ if(o.d){const w3=o.d.objekte.find(x=>x.id===wahl110.get(o.id)&&x.art==='text')||o.d.objekte.find(x=>x.art==='text'),k=document.createElement('div');k.id='fxBuch110';k.className='stack';
+  if(w3){k.innerHTML=buchst110(w3,'Buchstaben · 3D-Text «'+w3.name.replace(/[&<>"]/g,'')+'»');panel.append(k);bindeBuchst110(k,o)}else{head('Buchstaben');const s=document.createElement('small');s.textContent='Diese 3D-Ebene hat noch keinen 3D-Text. Im Reiter «Eigenschaften» auf «3D-Text» klicken.';k.append(s);panel.append(k)}}
+ else if(o.i==null&&!o.p){head('Buchstaben');r=row();input(r,'letters','Effekt',E.BUCHSTABEN);input(r,'lorder','Reihenfolge',E.REIHENFOLGE);r=row();input(r,'lstep','Versatz (s)',null,0,2,.01);input(r,'ldur','Dauer (s)',null,.05,5,.05);r=row();input(r,'lamp','Wellenhöhe (%)',null,0,100,5)}
  const info=document.createElement('small');info.id='fxInfo';panel.append(info);summary();
  r=row();const button=(parent,title,fn)=>{const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b};
  button(r,f.path?'Pfad ändern':'Pfad zeichnen',()=>{stop();pathMode=[];$('pathHint').hidden=false;$('pathHint').textContent='1 · Klicke auf den Steuerpunkt der Kurve. Esc bricht ab.'});
@@ -2053,7 +2055,7 @@ let mod110=null,laden110=null,stand110=null,fehler110='',sicht110=false,modus110
 const wahl110=new Map(),gut110=new WeakSet(),licht110=new Map(),lichtGriff110=new Map();
 /* Etappe 11.4 · Zeit in der 3D-Ebene: u = Stelle zwischen Beginn (0) und Ende (1) der Ebene, wie bei den 2D-Keyframes.
    zeit110 ist die Zeit des Bildes, das draw() gerade zeichnet. */
-var zeit110=0,panelU110='';
+var zeit110=0,panelU110='',ruhe110=true;
 const u110=(o,t=now53())=>clamp((t-start53(o))/(end53(o)-start53(o)),0,1),sek110=(o,t=now53())=>Math.max(0,t-start53(o)),zeitVon110=(o,u)=>start53(o)+(end53(o)-start53(o))*u;
 /** Die 3D-Ebene, wie sie an der Zeitmarke aussieht (ohne Keyframes dieselben Daten). */
 const auge110=o=>D110.stand(o.d,u110(o));
@@ -2081,7 +2083,7 @@ const dreiGut110=d=>{if(gut110.has(d))return true;if(!D110.pruefe(d))return fals
 function male110(c,o,w,h){
  if(!dreiGut110(o.d))return;
  if(!mod110){if(!laden110)lade110().then(()=>draw(false,clock),e=>note('Die 3D-Ebene wird nicht gezeichnet · '+e.message));return}
- const b=mod110.zeichne(o.id,D110.stand(o.d,u110(o,zeit110)),sek110(o,zeit110));if(b)c.drawImage(b,-w/2,-h/2,w,h)
+ const b=mod110.zeichne(o.id,D110.stand(o.d,u110(o,zeit110)),sek110(o,zeit110),ruhe110);if(b)c.drawImage(b,-w/2,-h/2,w,h)
 }
 /** Vor einem Export: Three.js muss geladen sein, sonst fehlte die 3D-Ebene im Video. */
 async function bereit110(){
@@ -2107,7 +2109,7 @@ const wahlLicht110=o=>Math.min(Math.max(licht110.get(o.id)??0,0),o.d.lichter.len
 const griffLicht110=o=>{const g=lichtGriff110.get(o.id),nr=wahlLicht110(o);if(!g||nr<0||g.wahl!==(wahlObj110(o)?.id??null)||!D110.licht(o.d.lichter[nr])[g.teil])return null;return{nr,teil:g.teil}};
 /** Etappe 11.4 · Bahnen für die Arbeitsansicht: die Kamerafahrt und der Weg des gewählten Objekts oder Lichts. */
 const wege110=o=>{const g=griffLicht110(o),w=wahlObj110(o);return [{punkte:D110.pfad(o.d,{typ:'kamera'}),farbe:'#ffd98a'},g?{punkte:D110.pfad(o.d,{typ:'licht',nr:g.nr}),farbe:'#ffffff'}:w?{punkte:D110.pfad(o.d,{typ:'objekt',id:w.id}),farbe:'#94e9ed'}:{punkte:[]}]};
-const sichtNeu110=o=>mod110?.sichtNeu(auge110(o),wahlObj110(o)?.id??null,modus110,griffLicht110(o),sek110(o),wege110(o));
+const sichtNeu110=o=>mod110?.sichtNeu(auge110(o),wahlObj110(o)?.id??null,modus110,griffLicht110(o),sek110(o),wege110(o),clock==null);
 /** Eine Änderung an den Daten: prüfen, ein Schritt für Strg+Z, neu zeichnen. fn liefert die neue Kopie. */
 function tu110(o,fn,ganz=true){
  let neu;try{neu=fn(o.d)}catch(e){if(!(e instanceof D110.DreiFehler))throw e;note(e.message);return false}
@@ -2153,13 +2155,32 @@ function schriften110Holen(neu=false){
  if(neu)schriften110=null;
  return schriften110??=fetch('/modell110/schriften').then(r=>r.ok?r.json():{schriften:[],vorgabe:null}).then(l=>{schriften110.liste=l;return l}).catch(()=>{schriften110=null;return {schriften:[],vorgabe:null}})
 }
+/** Etappe 11.4.2 · Felder der Buchstaben-Animation eines 3D-Textes. Stehen bei den Eigenschaften des Textes und im Reiter Animation. */
+function buchst110(w,titel){
+ const b=D110.buchstaben(w),B=D110.BUCHSTABEN_BEREICH,an=b.effekt!=='ohne',welle=b.effekt==='welle',ende=D110.buchstabenDauer(w);
+ const wahl=(k,liste,name)=>'<label>'+name+'<select data-b='+k+'>'+Object.entries(liste).map(([a,t])=>'<option value='+a+(b[k]===a?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+ const z=(k,name,schritt,tipp)=>'<label title="'+tipp+'">'+name+'<input type=number data-b='+k+' min='+B[k][0]+' max='+B[k][1]+' step='+schritt+' value="'+b[k]+'"></label>';
+ return '<div class="buch110 stack" data-o='+w.id+'><div class=cat>'+titel+'</div><div class=pair>'+wahl('effekt',D110.BUCHSTABEN,'Effekt')+(an&&!welle?wahl('folge',D110.FOLGEN,'Reihenfolge'):'<span></span>')+'</div>'+
+  (welle?'<div class=pair>'+z('hoehe','Wellenhöhe (%)',5,'Ausschlag in Prozent der Schrifthöhe')+z('tempo','Tempo (Hz)',.1,'Wellen pro Sekunde')+'</div>':
+   an?'<div class=pair>'+z('beginn','Beginn (s)',.1,'Sekunden nach dem Beginn der 3D-Ebene')+z('versatz','Versatz (s)',.01,'Abstand von Buchstabe zu Buchstabe')+'</div>'+(b.effekt==='schreib'?'':'<div class=pair>'+z('dauer','Dauer (s)',.05,'So lange braucht ein einzelner Buchstabe')+'<span></span></div>'):'')+
+  (an?'<small>'+(welle?'Die Welle läuft über die ganze Dauer der Ebene.':'Fertig nach '+String(ende).replace('.',',')+' s ab Beginn der Ebene.')+' «Vorschau» spielt die Bewegung. Steht die Zeitmarke vor dem Beginn, ist der Text noch nicht zu sehen, ■ zeigt ihn wieder ganz.</small>':'')+'</div>'
+}
+/** Verbindet die Felder aus buchst110 innerhalb von wurzel mit der 3D-Ebene o. */
+function bindeBuchst110(wurzel,o){
+ wurzel.querySelectorAll('.buch110 [data-b]').forEach(n=>n.onchange=()=>{
+  const id=+n.closest('.buch110').dataset.o,k=n.dataset.b,v=n.type==='number'?(n.value.trim()===''||!Number.isFinite(+n.value)?null:+n.value):n.value;
+  if(v==null||!tu110(o,d=>D110.setzeBuchstaben(d,id,k,v),false)){if(v==null)note('Bitte eine Zahl eingeben.');const w=o.d.objekte.find(x=>x.id===id);if(w)n.value=D110.buchstaben(w)[k];return}
+  if(k==='effekt')note(v==='ohne'?'Buchstaben-Animation aus':'Buchstaben · '+D110.BUCHSTABEN[v]+' · «Vorschau» spielt die Bewegung');
+  props();if(!$('effects').hidden)controls52()
+ })
+}
 function datei110(w){
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),G=D110.GRENZEN;
  if(w.art!=='text'&&w.art!=='svg')return '';
  const liste=schriften110?.liste?.schriften||[],eigen='datei:'+w.schrift;
  return (w.art==='text'?'<label>Text<textarea id=dText110 rows=2 maxlength='+G.zeichen+' title="Bis '+G.zeichen+' Zeichen in '+G.zeilen+' Zeilen">'+esc(w.text)+'</textarea></label>'+
   '<label>Schrift<select id=dSchrift110>'+(liste.some(x=>x.id===eigen)?'':'<option value="'+eigen+'" selected>'+esc(w.quelle)+'</option>')+liste.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===eigen?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'<option value="laden">Schrift laden (.ttf) …</option></select></label>':'')+
- '<div class=pair><label title="Dicke des Körpers · 0 = flach">Tiefe (0–'+G.tiefe[1]+')<input type=number id=dTiefe110 min=0 max='+G.tiefe[1]+' step=.05 value="'+w.tiefe+'"></label><label title="Abgeschrägte Kante, fängt das Licht">Fase (0–0,2)<input type=number id=dFase110 min=0 max='+G.fase[1]+' step=.005 value="'+w.fase+'"></label></div>'
+ '<div class=pair><label title="Dicke des Körpers · 0 = flach">Tiefe (0–'+G.tiefe[1]+')<input type=number id=dTiefe110 min=0 max='+G.tiefe[1]+' step=.05 value="'+w.tiefe+'"></label><label title="Abgeschrägte Kante, fängt das Licht">Fase (0–0,2)<input type=number id=dFase110 min=0 max='+G.fase[1]+' step=.005 value="'+w.fase+'"></label></div>'+(w.art==='text'?buchst110(w,'Buchstaben-Animation'):'')
 }
 /** Zeigt unter «Objekt hinzufügen», was an der gewählten 3D-Ebene noch lädt, fehlt oder auffällt. */
 function status110(){
@@ -2234,6 +2255,7 @@ function binde110(o,p){
   eins('dName110',(d,v)=>D110.setze(d,w.id,'name',v),()=>jetzt().name);$('dName110').addEventListener('change',()=>props());
   eins('dArt110',(d,v)=>D110.setze(d,w.id,'art',v),()=>jetzt().art);$('dArt110')?.addEventListener('change',()=>props());
   eins('dTiefe110',(d,v)=>D110.setze(d,w.id,'tiefe',v),()=>jetzt().tiefe);eins('dFase110',(d,v)=>D110.setze(d,w.id,'fase',v),()=>jetzt().fase);
+  bindeBuchst110(p,o);
   const tx=$('dText110');
   if(tx){let offenT=false;
    // Beim Tippen zeichnet die Bühne mit; ein Schritt für Strg+Z je Bearbeitung. Leerer Text gilt erst beim Verlassen als Fehler.
@@ -2350,7 +2372,7 @@ function aendere110(nr,werte){
  if(!tu110(e,d=>D110.setzeBei(D110.setzeBei(D110.setzeBei(d,z,u,'lage',werte.lage),z,u,'drehung',werte.drehung),z,u,'groesse',werte.groesse),false))sichtNeu110(e);
  props()
 }
-const sichtOpt110=o=>({wahl:wahlObj110(o)?.id??null,modus:modus110,waehle:waehle110,aendere:aendere110,licht:griffLicht110(o),waehleLicht:waehleLicht110,aendereLicht:aendereLicht110,zeit:sek110(o),wege:wege110(o)});
+const sichtOpt110=o=>({wahl:wahlObj110(o)?.id??null,modus:modus110,waehle:waehle110,aendere:aendere110,licht:griffLicht110(o),waehleLicht:waehleLicht110,aendereLicht:aendereLicht110,zeit:sek110(o),wege:wege110(o),ruhe:clock==null});
 /** Arbeitsansicht über der Bühne: frei drehbare Arbeitskamera, Griffe am gewählten Objekt. */
 async function sicht110An(){
  const o=selected();if(!o?.d)return;

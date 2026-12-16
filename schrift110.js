@@ -224,20 +224,24 @@
    * der ganze Block liegt mittig um den Nullpunkt, y zeigt nach oben.
    * @param {ReturnType<typeof lese>} schrift
    * @param {string} text bis 200 Zeichen, bis 4 Zeilen
-   * @returns {{pfade:Array<Array>, breite:number, hoehe:number, fehlend:string[]}} pfade = Konturen als Befehle ['M',x,y], ['L',x,y], ['Q',cx,cy,x,y]
+   * @returns {{pfade:Array<Array>, breite:number, hoehe:number, fehlend:string[], zeichen:Array<number[]>, anzahl:number}} zeichen = [Nummer, erster Pfad, Zahl der Pfade] je sichtbarem Zeichen, anzahl = alle Zeichen ohne Zeilenwechsel; pfade = Konturen als Befehle ['M',x,y], ['L',x,y], ['Q',cx,cy,x,y]
    */
   function umriss(schrift, text) {
     const s = ordne(text), mass = 1 / schrift.einheiten;
     const zeile = Math.max(0.5, Math.min(3, (schrift.auf - schrift.ab + schrift.luft) * mass)) || 1.2;
-    const roh = [], fehlend = new Set();
-    let punkte = 0;
+    const roh = [], fehlend = new Set(), zeichenListe = [];
+    let punkte = 0, anzahl = 0;
     s.split('\n').forEach((z, nr) => {
       let x = 0;
       const teile = [];
       for (const zeichen of z) {
         const g = schrift.glyphe(zeichen.codePointAt(0));
         if (!g && zeichen.trim()) fehlend.add(zeichen);
+        const vorher = teile.length;
         for (const k of schrift.konturen(g)) { punkte += k.length; teile.push([k, x]); }
+        // Etappe 11.4.2: welche Pfade zu welchem Zeichen gehören, [Nummer des Zeichens, erster Pfad, Zahl der Pfade]
+        if (teile.length > vorher) zeichenListe.push([anzahl, roh.length + vorher, teile.length - vorher]);
+        anzahl++;
         if (punkte > GRENZEN.punkte) fehler('Der Text hat zu viele Punkte für diese Schrift. Bitte kürzen.');
         x += schrift.vorschub(g);
       }
@@ -248,7 +252,7 @@
     if (!roh.length) fehler('Die Schrift enthält keines dieser Zeichen.');
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     for (const p of roh) for (const b of p) for (let i = 1; i < b.length; i += 2) { b[i] = rund(b[i] - mx); b[i + 1] = rund(b[i + 1] - my); }
-    return { pfade: roh, breite: rund(x1 - x0), hoehe: rund(y1 - y0), fehlend: [...fehlend] };
+    return { pfade: roh, breite: rund(x1 - x0), hoehe: rund(y1 - y0), fehlend: [...fehlend], zeichen: zeichenListe, anzahl };
   }
 
   return { SchriftFehler, GRENZEN, lese, name, ordne, umriss };

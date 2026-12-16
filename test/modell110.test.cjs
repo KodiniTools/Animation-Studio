@@ -110,6 +110,13 @@ test('Umrisse: Geraden, Loch, Kurven aus reinen Kurvenpunkten, zusammengesetzte 
   assert.ok(Math.abs(zeilen.hoehe - 1.9) < 1e-9, 'Zeilenabstand aus der Schrift (1,2)');
   assert.deepEqual(S.umriss(s, 'AZ€').fehlend, ['Z', '€']);
   assert.equal(JSON.stringify(S.umriss(s, 'AoÄ')), JSON.stringify(S.umriss(s, 'AoÄ')), 'gleicher Text ergibt gleiche Umrisse');
+  // Etappe 11.4.2 · Zuordnung der Pfade zu den Zeichen, für die Buchstaben-Animation
+  const zu = S.umriss(s, 'A o\nA');
+  assert.equal(zu.anzahl, 4, 'Leerzeichen zählen mit, Zeilenwechsel nicht');
+  assert.deepEqual(zu.zeichen.map((z) => z[0]), [0, 2, 3], 'das Leerzeichen hat keine Pfade');
+  assert.equal(zu.zeichen.reduce((n, z) => n + z[2], 0), zu.pfade.length, 'jeder Pfad gehört zu genau einem Zeichen');
+  zu.zeichen.reduce((ab, z) => { assert.equal(z[1], ab); return ab + z[2]; }, 0);
+  assert.deepEqual(S.umriss(s, 'A').pfade, a.pfade, 'die Pfade selbst sind unverändert');
 });
 
 test('Umrisse: Grenzen für Text und klare Meldungen', () => {

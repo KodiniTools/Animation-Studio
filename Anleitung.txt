@@ -1,3 +1,86 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.4.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.2“.
+Neu ist test/buchstaben1142.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, schrift110.js, szene.html, studio.html (nur
+Versionsanzeige) und die Tests. Enthält 11.0 bis 11.4.1 vollständig.
+
+Was ist neu
+3D-Texte lassen sich Buchstabe für Buchstabe animieren, mit denselben
+Effekten wie 2D-Texte und drei zusätzlichen, die nur in 3D gehen:
+- Schreibmaschine, Einblenden, Aufsteigen, Fallen, Zoomen, Drehen, Welle
+- Kippen (3D): jeder Buchstabe klappt aus der Waagrechten hoch
+- Wirbeln (3D): jeder Buchstabe dreht sich einmal um die senkrechte
+  Achse
+- Anflug aus der Tiefe (3D): jeder Buchstabe fliegt von vorn an seinen
+  Platz
+Jeder Buchstabe bleibt ein echter 3D-Körper: Licht, Schatten, Material
+und Spiegelung wirken während der Bewegung weiter.
+
+Bisher zeigte der Reiter „Animation“ bei einer 3D-Ebene die Felder der
+2D-Buchstaben an, sie hatten dort aber keine Wirkung. Jetzt stehen dort
+die Felder des 3D-Textes.
+
+So geht es
+1. 3D-Ebene wählen, 3D-Text wählen (oder hinzufügen).
+2. Im Reiter „Eigenschaften“ unter Tiefe und Fase den Abschnitt
+   „Buchstaben-Animation“ öffnen, oder im Reiter „Animation“ den
+   Abschnitt „Buchstaben · 3D-Text“. Beide zeigen dieselben Werte.
+3. Effekt wählen, zum Beispiel „Schreibmaschine“.
+4. „Vorschau“ spielt die Bewegung.
+
+Die Felder
+- Effekt: siehe oben. „Ohne“ schaltet die Animation aus.
+- Reihenfolge: Vorwärts, Rückwärts, Von der Mitte, Zufällig.
+- Beginn (s): Sekunden nach dem Beginn der 3D-Ebene.
+- Versatz (s): Abstand von Buchstabe zu Buchstabe. Leerzeichen zählen
+  als Schritt.
+- Dauer (s): so lange braucht ein einzelner Buchstabe (nicht bei
+  Schreibmaschine).
+- Wellenhöhe (%) und Tempo (Hz): nur bei „Welle“. Die Welle läuft über
+  die ganze Dauer der Ebene.
+Unter den Feldern steht, nach wie vielen Sekunden der Text fertig ist.
+
+Gut zu wissen
+- Jeder 3D-Text hat seine eigene Buchstaben-Animation. Zwei Texte in
+  derselben Ebene können verschieden laufen.
+- Solange die Bühne ruht (■), ist der ganze Text zu sehen. Steht die
+  Zeitmarke in der Zeitleiste vor dem Beginn, ist der Text noch nicht
+  da. Das ist kein Fehler: ■ zeigt ihn wieder ganz.
+- Keyframes des Objekts (Lage, Drehung, Grösse, Material) und die
+  Buchstaben-Animation laufen zusammen. So kann der Text hereinfahren,
+  während er geschrieben wird.
+- Auftritt und Abgang der Ebene (Reiter „Animation“ oben) wirken
+  weiter auf das ganze 3D-Bild.
+- PNG-Export zeigt den fertigen Text.
+- Bestehende Szenen bleiben unverändert. Ohne Effekt wird der Text wie
+  bisher als ein Stück gezeichnet.
+
+Grenzen
+- Die Werte der Buchstaben-Animation haben keine eigenen Keyframes.
+- Es gibt nur das Erscheinen, kein buchstabenweises Verschwinden.
+- Beim Einblenden sind die Buchstaben kurz halb durchsichtig. Bei
+  dicken Körpern kann man dabei durch die Vorderseite auf die
+  Rückseite sehen.
+- Der KI-Regisseur lässt 3D-Ebenen weiterhin unverändert.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: jeder Effekt beginnt
+verändert und endet im fertigen Text, Reihenfolgen, Beginn, mehrzeiliger
+Text, beide Bedienfelder, Rückgängig, MP4-Export, dazu die Prüfläufe der
+Etappen 11.0 bis 11.4.1.
+
+----------------------------------------------------------------------
+
 KODINI ANIMATION STUDIO · ETAPPE 11.4.1 · LICHT WIRKT SICHTBAR
 
 Update unter Windows

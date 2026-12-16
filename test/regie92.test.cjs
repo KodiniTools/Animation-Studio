@@ -210,7 +210,7 @@ test('Einbindung 9.2: Knöpfe, Ankündigung vor dem Start, Entwurf als eigene Sz
   assert.ok(!/id=stufeR91[^>]* disabled/.test(html), 'Stufe Regisseur ist wählbar');
   for (const wort of ['K82.regiePlan', 'K82.regieNochmal', 'K82.regieLokal', 'R90.aufMarker', 'nurAbschnitt', 'nurZeit', 'Entwurf · ', '(unvollständig)']) assert.ok(html.includes(wort), wort);
   assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.4/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.1');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.2');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.2/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.2/);
 });

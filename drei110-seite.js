@@ -151,16 +151,41 @@ export function erstelle(D) {
   const kanten = (tiefe, fase, groesse) => ({ depth: Math.max(tiefe, 0), bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase / groesse, bevelOffset: -fase / groesse, bevelSegments: 3 });
   async function ladeText(o) {
     const u = await roh('u|' + o.schrift + '|' + o.text, () => hole('/modell110/umriss/' + o.schrift + '?text=' + encodeURIComponent(o.text), 'json'));
-    const weg = new THREE.ShapePath();
-    for (const p of u.pfade) for (const b of p) {
-      if (b[0] === 'M') weg.moveTo(b[1], b[2]); else if (b[0] === 'L') weg.lineTo(b[1], b[2]); else weg.quadraticCurveTo(b[1], b[2], b[3], b[4]);
-    }
-    const formen = weg.toShapes(false);
-    if (!formen.length) throw Error('Der Text ergibt keine Fläche.');
     const flach = o.tiefe === 0 && o.fase === 0;
-    const geo = flach ? new THREE.ShapeGeometry(formen, 8) : new THREE.ExtrudeGeometry(formen, { ...kanten(o.tiefe, o.fase, 1), curveSegments: 8 });
-    geo.translate(0, 0, -o.tiefe / 2);
-    return { wert: geo, hinweis: u.fehlend.length ? 'Diese Zeichen fehlen in der Schrift: ' + u.fehlend.slice(0, 12).join(' ') : '' };
+    const form = (pfade) => {
+      const weg = new THREE.ShapePath();
+      for (const p of pfade) for (const b of p) {
+        if (b[0] === 'M') weg.moveTo(b[1], b[2]); else if (b[0] === 'L') weg.lineTo(b[1], b[2]); else weg.quadraticCurveTo(b[1], b[2], b[3], b[4]);
+      }
+      const formen = weg.toShapes(false);
+      if (!formen.length) return null;
+      const geo = flach ? new THREE.ShapeGeometry(formen, 8) : new THREE.ExtrudeGeometry(formen, { ...kanten(o.tiefe, o.fase, 1), curveSegments: 8 });
+      geo.translate(0, 0, -o.tiefe / 2);
+      return geo;
+    };
+    const hinweis = u.fehlend.length ? 'Diese Zeichen fehlen in der Schrift: ' + u.fehlend.slice(0, 12).join(' ') : '';
+    if (D.buchstabenAn(o) && Array.isArray(u.zeichen)) {
+      // Etappe 11.4.2 · Ein Netz je Buchstabe. Jedes dreht und wächst um seine eigene Mitte; zusammen ergeben sie dasselbe Bild wie das eine Netz.
+      const gruppe = new THREE.Group();
+      gruppe.userData.anzahl = u.anzahl;
+      for (const [nr, ab, zahl] of u.zeichen) {
+        const geo = form(u.pfade.slice(ab, ab + zahl));
+        if (!geo) continue;
+        geo.computeBoundingBox();
+        const mitte = geo.boundingBox.getCenter(new THREE.Vector3());
+        mitte.z = 0;
+        geo.translate(-mitte.x, -mitte.y, 0);
+        const netz = new THREE.Mesh(geo);
+        netz.position.copy(mitte);
+        netz.userData = { nr, ruhe: [mitte.x, mitte.y, 0] };
+        gruppe.add(netz);
+      }
+      if (!gruppe.children.length) throw Error('Der Text ergibt keine Fläche.');
+      return { wert: gruppe, hinweis };
+    }
+    const geo = form(u.pfade);
+    if (!geo) throw Error('Der Text ergibt keine Fläche.');
+    return { wert: geo, hinweis };
   }
   async function ladeLogo(o) {
     const daten = await roh('s|' + o.datei, async () => {
@@ -191,7 +216,7 @@ export function erstelle(D) {
     gruppe.scale.set(daten.mass, -daten.mass, 1); // grösste Kante = 1; SVG zählt y nach unten
     return { wert: gruppe, hinweis: '' };
   }
-  const schluessel = (o) => (o.art === 'modell' ? 'm|' + o.datei : o.art === 'text' ? 't|' + o.schrift + '|' + o.tiefe + '|' + o.fase + '|' + o.text : 's|' + o.datei + '|' + o.tiefe + '|' + o.fase);
+  const schluessel = (o) => (o.art === 'modell' ? 'm|' + o.datei : o.art === 'text' ? (D.buchstabenAn(o) ? 'b|' : 't|') + o.schrift + '|' + o.tiefe + '|' + o.fase + '|' + o.text : 's|' + o.datei + '|' + o.tiefe + '|' + o.fase);
   /** Eintrag im Vorrat für ein Objekt; beginnt beim ersten Aufruf zu laden. */
   function eintrag(o) {
     const key = schluessel(o);
@@ -221,7 +246,15 @@ export function erstelle(D) {
     n.userData.mixer = null; n.userData.clip = null;
     n.userData.voll = e.zustand;
     if (e.zustand !== 'da') { n.add(platzhalter(e.zustand === 'fehler' ? 0xff5566 : 0x7f8aa3)); return; }
-    if (o.art === 'text') {
+    if (o.art === 'text' && e.wert.isGroup) {
+      n.userData.anzahl = e.wert.userData.anzahl;
+      for (const vorlage of e.wert.children) {
+        const netz = new THREE.Mesh(vorlage.geometry, new THREE.MeshPhysicalMaterial({ side: o.tiefe === 0 && o.fase === 0 ? THREE.DoubleSide : THREE.FrontSide }));
+        netz.position.copy(vorlage.position);
+        netz.userData = { eigenMat: true, nr: vorlage.userData.nr, ruhe: vorlage.userData.ruhe };
+        n.add(netz);
+      }
+    } else if (o.art === 'text') {
       const netz = new THREE.Mesh(e.wert, new THREE.MeshPhysicalMaterial({ side: o.tiefe === 0 && o.fase === 0 ? THREE.DoubleSide : THREE.FrontSide }));
       netz.userData = { eigenMat: true };
       n.add(netz);
@@ -259,6 +292,21 @@ export function erstelle(D) {
     return eintrag(o).clips.map((c, i) => ({ name: c.name || 'Animation ' + (i + 1), dauer: Math.round(c.duration * 100) / 100 }));
   }
   /** Überträgt das Material auf ein Datei-Objekt. «Wie in der Datei» lässt Modellen ihr Material und Logos ihre Farben. */
+  /** Etappe 11.4.2 · Stellt die Buchstaben eines 3D-Textes für die Zeit (Sekunden seit Beginn der Ebene). Nach faerbeDatei aufrufen. */
+  function buchstabiere(n, o, zeit, ruhe) {
+    if (n.userData.voll !== 'da' || !D.buchstabenAn(o) || n.userData.anzahl === undefined) return;
+    // ruhe: der Editor steht still (keine Vorschau, keine Zeitmarke gesetzt) und zeigt den fertigen Text.
+    const st = ruhe ? [] : D.buchstabenBei(o, zeit, n.userData.anzahl), fertig = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
+    for (const k of n.children) {
+      const s = ruhe ? fertig : st[k.userData.nr], r = k.userData.ruhe;
+      if (!s || !r) continue;
+      k.visible = s.a > 0.002 && s.s > 0.002;
+      k.position.set(r[0] + s.dx, r[1] + s.dy, r[2] + s.dz);
+      k.rotation.set(s.rx, s.ry, s.rz);
+      k.scale.setScalar(Math.max(s.s, 0.002));
+      if (s.a < 1) { k.material.opacity *= s.a; k.material.transparent = true; }
+    }
+  }
   function faerbeDatei(n, o, spiegel) {
     if (n.userData.voll !== 'da') return;
     const wieDatei = D.material(o).aus === 'datei';
@@ -386,8 +434,8 @@ export function erstelle(D) {
   }
 
   /** Gleicht die Three.js-Szene mit den Daten ab. Unveränderte Daten kosten nichts. */
-  function gleiche(id, d, zeit = 0) {
-    const w = welt(id), stand = JSON.stringify(d) + (d.objekte.some((o) => o.clip !== undefined) ? '|' + zeit : '');
+  function gleiche(id, d, zeit = 0, ruhe = false) {
+    const w = welt(id), stand = JSON.stringify(d) + (d.objekte.some((o) => o.clip !== undefined) ? '|' + zeit : '') + (d.objekte.some((o) => D.buchstabenAn(o)) ? '|b' + (ruhe ? 'ruhe' : zeit) : '');
     if (w.stand === stand) return w;
     const spiegel = D.spiegelung(d);
     w.szene.environment = spiegel > 0 ? umgebung() : null;
@@ -410,7 +458,7 @@ export function erstelle(D) {
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
-      if (ausDatei) faerbeDatei(n, o, spiegel);
+      if (ausDatei) { faerbeDatei(n, o, spiegel); if (o.art === 'text') buchstabiere(n, o, zeit, ruhe); }
       else if (o.art === 'faenger') { const m = D.material(o); n.material.color.set(m.farbe); n.material.opacity = m.deckkraft; }
       else faerbe(n.material, o, spiegel);
       // Etappe 11.3 · Schatten je Objekt. Der Schattenfänger empfängt nur, Platzhalter nehmen nicht teil.
@@ -436,9 +484,9 @@ export function erstelle(D) {
    * Zeichnet das Filmbild einer 3D-Ebene (1920 × 1080, durchsichtiger Grund) und gibt die Zeichenfläche zurück.
    * Das Ergebnis muss sofort übernommen werden; der nächste Aufruf überschreibt es.
    */
-  function zeichne(id, d, zeit = 0) {
+  function zeichne(id, d, zeit = 0, ruhe = false) {
     if (verloren) return null;
-    const w = gleiche(id, d, zeit);
+    const w = gleiche(id, d, zeit, ruhe);
     const hilfen = sicht && sicht.id === id ? sicht.hilfen : null;
     if (hilfen) hilfen.visible = false;
     renderer.setClearColor(0x000000, 0);
@@ -494,7 +542,7 @@ export function erstelle(D) {
    */
   function sichtAn(ziel, id, d, o) {
     sichtAus();
-    const w = gleiche(id, d, o.zeit || 0);
+    const w = gleiche(id, d, o.zeit || 0, !!o.ruhe);
     const kamera = new THREE.PerspectiveCamera(45, B / H, 0.05, 5000);
     const k = d.kamera;
     kamera.position.set(k.ziel[0] + (k.lage[0] - k.ziel[0]) * 1.6 + 2, k.ziel[1] + Math.abs(k.lage[1] - k.ziel[1]) * 1.6 + 2, k.ziel[2] + (k.lage[2] - k.ziel[2]) * 1.6 + 2);
@@ -547,9 +595,9 @@ export function erstelle(D) {
    * @param {number} [zeit] Seit 11.4: Sekunden seit Beginn der Ebene (für Modell-Animationen).
    * @param {{punkte:number[][], farbe?:string}[]} [wege] Seit 11.4: Bahnen, die als Linien erscheinen.
    */
-  function sichtNeu(d, wahl, modus, licht, zeit = 0, wege = []) {
+  function sichtNeu(d, wahl, modus, licht, zeit = 0, wege = [], ruhe = false) {
     if (!sicht) return;
-    gleiche(sicht.id, d, zeit);
+    gleiche(sicht.id, d, zeit, ruhe);
     markiere(d);
     // Etappe 11.4 · Wege: die Bahn der Kamera und des gewählten Objekts oder Lichts durch die Keyframes.
     for (const k of [...sicht.wege.children]) { sicht.wege.remove(k); k.geometry.dispose(); k.material.dispose(); }

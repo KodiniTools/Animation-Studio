@@ -71,10 +71,90 @@
   const kopie = (d) => JSON.parse(JSON.stringify(d));
   const rund = (n) => Math.round(n * 1000) / 1000;
 
+  // ───────────────────────── Etappe 11.4.2 · Buchstaben-Animation für 3D-Text ─────────────────────────
+  // Optionales Feld «buchstaben» am 3D-Text: { effekt, folge, beginn, versatz, dauer, hoehe, tempo }, dünn besetzt.
+  // Fehlt es oder ist der Effekt «ohne», bleibt der Text ein einziges Netz wie bisher.
+  const BUCHSTABEN = {
+    ohne: 'Ohne', schreib: 'Schreibmaschine', blenden: 'Einblenden', steigen: 'Aufsteigen', fallen: 'Fallen', zoom: 'Zoomen', drehen: 'Drehen', welle: 'Welle',
+    kippen: 'Kippen (3D)', wirbel: 'Wirbeln (3D)', anflug: 'Anflug aus der Tiefe (3D)',
+  };
+  const FOLGEN = { vor: 'Vorwärts', rueck: 'Rückwärts', mitte: 'Von der Mitte', zufall: 'Zufällig' };
+  const BUCHSTABEN_VORGABE = { effekt: 'ohne', folge: 'vor', beginn: 0, versatz: 0.06, dauer: 0.5, hoehe: 30, tempo: 0.8 };
+  const BUCHSTABEN_BEREICH = { beginn: [0, 60], versatz: [0, 2], dauer: [0.05, 5], hoehe: [0, 100], tempo: [0.1, 5] };
+  const hat = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  function buchstabenGueltig(b) {
+    if (!nurFelder(b, Object.keys(BUCHSTABEN_VORGABE))) return false;
+    if (b.effekt !== undefined && !(typeof b.effekt === 'string' && hat(BUCHSTABEN, b.effekt))) return false;
+    if (b.folge !== undefined && !(typeof b.folge === 'string' && hat(FOLGEN, b.folge))) return false;
+    return Object.keys(BUCHSTABEN_BEREICH).every((k) => b[k] === undefined || zwischen(b[k], BUCHSTABEN_BEREICH[k][0], BUCHSTABEN_BEREICH[k][1]));
+  }
+  /** Die Buchstaben-Animation eines Objekts mit allen Vorgaben. */
+  const buchstaben = (o) => ({ ...BUCHSTABEN_VORGABE, ...(o.buchstaben || {}) });
+  /** true, wenn der 3D-Text je Buchstabe bewegt wird. */
+  const buchstabenAn = (o) => o.art === 'text' && buchstaben(o).effekt !== 'ohne';
+  /** Zahl der Zeichen eines Textes, wie die Reihenfolge sie zählt: alle Zeichen ohne Zeilenwechsel, Leerzeichen zählen mit. */
+  const zeichenZahl = (text) => Array.from(String(text).replace(/\n/g, '')).length;
+  const streu = (n, i) => { const x = Math.sin((n + 1) * 12.9898 + (i + 1) * 78.233) * 43758.5453; return x - Math.floor(x); };
+  /** Startrang je Zeichen. Rang × Versatz = Startzeit. */
+  function raenge(folge, n) {
+    const r = [];
+    for (let i = 0; i < n; i++) r.push(folge === 'rueck' ? n - 1 - i : folge === 'mitte' ? Math.abs(i - (n - 1) / 2) : i);
+    if (folge === 'zufall') { const sortiert = r.slice().sort((a, b) => streu(n, a) - streu(n, b) || a - b); sortiert.forEach((i, rang) => { r[i] = rang; }); }
+    return r;
+  }
+  /**
+   * Zustand je Zeichen eines 3D-Textes zur Zeit t (Sekunden seit Beginn der Ebene).
+   * Längen in Schrifthöhen (1 = Geviert), Winkel im Bogenmass, y zeigt nach oben, z zum Betrachter.
+   * @returns {Array<{a:number,dx:number,dy:number,dz:number,s:number,rx:number,ry:number,rz:number}>}
+   */
+  function buchstabenBei(o, t, anzahl) {
+    const b = buchstaben(o), n = anzahl === undefined ? zeichenZahl(o.text) : anzahl, r = raenge(b.folge, n), aus = [], zeit = t - b.beginn;
+    for (let i = 0; i < n; i++) {
+      const s = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
+      if (b.effekt === 'welle') s.dy = Math.sin(2 * Math.PI * (b.tempo * zeit - r[i] * 0.08)) * b.hoehe / 100;
+      else if (b.effekt !== 'ohne') {
+        const start = r[i] * b.versatz, p = Math.min(1, Math.max(0, (zeit - start) / b.dauer)), e = 1 - (1 - p) ** 3;
+        switch (b.effekt) {
+          case 'schreib': s.a = zeit >= start ? 1 : 0; break;
+          case 'blenden': s.a = e; break;
+          case 'steigen': s.a = e; s.dy = (e - 1) * 0.6; break;
+          case 'fallen': s.a = e; s.dy = (1 - e) * 0.8; break;
+          case 'zoom': s.a = Math.min(1, p * 3); s.s = e; break;
+          case 'drehen': s.a = e; s.rz = (1 - e) * Math.PI; s.s = 0.4 + 0.6 * e; break;
+          case 'kippen': s.a = Math.min(1, p * 3); s.rx = (e - 1) * Math.PI / 2; break;
+          case 'wirbel': s.a = Math.min(1, p * 3); s.ry = (1 - e) * 2 * Math.PI; s.s = 0.3 + 0.7 * e; break;
+          case 'anflug': s.a = Math.min(1, p * 3); s.dz = (1 - e) * 4; break;
+          default: break;
+        }
+      }
+      aus.push(s);
+    }
+    return aus;
+  }
+  /** Sekunden, bis die Buchstaben-Animation fertig ist (Welle: 0, sie läuft durch). */
+  function buchstabenDauer(o) {
+    const b = buchstaben(o);
+    if (b.effekt === 'ohne' || b.effekt === 'welle') return 0;
+    const n = zeichenZahl(o.text), max = Math.max(0, ...raenge(b.folge, n));
+    return rund(b.beginn + max * b.versatz + (b.effekt === 'schreib' ? 0 : b.dauer));
+  }
+  /** Ändert ein Feld der Buchstaben-Animation eines 3D-Textes: effekt, folge, beginn, versatz, dauer, hoehe, tempo. */
+  function setzeBuchstaben(alt, id, feld, wert) {
+    const d = kopie(alt), o = finde(d, id);
+    if (o.art !== 'text') fehler('Buchstaben-Animationen gibt es nur für 3D-Text.');
+    if (!hat(BUCHSTABEN_VORGABE, feld)) fehler('Dieses Feld gibt es nicht.');
+    const b = { ...(o.buchstaben || {}) };
+    b[feld] = zahl(wert) ? rund(wert) : wert;
+    if (b[feld] === BUCHSTABEN_VORGABE[feld]) delete b[feld];
+    if (Object.keys(b).length) o.buchstaben = b; else delete o.buchstaben;
+    if (!objektGueltig(o)) fehler('Der Wert für «' + feld + '» ist ungültig.');
+    return sicher(d);
+  }
+
   function objektGueltig(o) {
     if (o === null || typeof o !== 'object' || !Object.prototype.hasOwnProperty.call(ARTEN, o.art)) return false;
     const mehr = ARTEN[o.art].felder || [];
-    if (!nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material', 'schatten', 'keys', ...(o.art === 'modell' ? ['clip', 'tempo', 'schleife'] : []), ...mehr]) || mehr.some((f) => o[f] === undefined)) return false;
+    if (!nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material', 'schatten', 'keys', ...(o.art === 'modell' ? ['clip', 'tempo', 'schleife'] : []), ...(o.art === 'text' ? ['buchstaben'] : []), ...mehr]) || mehr.some((f) => o[f] === undefined)) return false;
     if (o.schatten !== undefined && (!Object.prototype.hasOwnProperty.call(SCHATTEN, o.schatten) || o.schatten === 'beide' || o.art === 'faenger')) return false;
     const ablage = mehr.includes('schrift') ? o.schrift : o.datei;
     if (mehr.length && !(typeof ablage === 'string' && DATEI.test(ablage) && ARTEN[o.art].endung.test(ablage)
@@ -86,6 +166,7 @@
     if (o.clip !== undefined && !(Number.isSafeInteger(o.clip) && o.clip >= 0 && o.clip < GRENZEN.clips)) return false;
     if (o.tempo !== undefined && !zwischen(o.tempo, GRENZEN.tempo[0], GRENZEN.tempo[1])) return false;
     if (o.schleife !== undefined && o.schleife !== false) return false;
+    if (o.buchstaben !== undefined && !buchstabenGueltig(o.buchstaben)) return false;
     return Number.isSafeInteger(o.id) && o.id > 0
       && typeof o.name === 'string' && o.name.length >= 1 && o.name.length <= GRENZEN.name
       && drei(o.lage, -GRENZEN.lage, GRENZEN.lage)
@@ -538,5 +619,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, STIMMUNGEN, stimmung, setzeStimmung, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, BUCHSTABEN, FOLGEN, BUCHSTABEN_VORGABE, BUCHSTABEN_BEREICH, buchstaben, buchstabenAn, buchstabenBei, buchstabenDauer, setzeBuchstaben, zeichenZahl, STIMMUNGEN, stimmung, setzeStimmung, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });
