@@ -105,15 +105,58 @@ test('11.4.2 Zusammenspiel: Keyframes, Verdoppeln und Material lassen die Buchst
   assert.deepEqual(JSON.parse(JSON.stringify(e)), e, 'speicherbar als JSON');
 });
 
+test('11.4.3 Verschwinden: endet mit der Ebene, je Buchstabe, mit eigener Reihenfolge', () => {
+  const { d, id } = mitText('KODINI');
+  assert.deepEqual(Object.keys(D.ABGAENGE), ['ohne', 'schreib', 'blenden', 'sinken', 'steigen', 'zoom', 'drehen', 'kippen', 'wirbel', 'anflug']);
+  const fertig = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
+  let e = D.setzeBuchstaben(d, id, 'ab', 'schreib');
+  assert.deepEqual(obj(e, id).buchstaben, { ab: 'schreib' });
+  assert.equal(D.buchstabenAn(obj(e, id)), true, 'auch nur mit Verschwinden wird der Text je Buchstabe gezeichnet');
+  const sichtbar = (dd, t, laenge) => D.buchstabenBei(obj(dd, id), t, undefined, laenge).map((s) => (s.a > 0 ? 1 : 0)).join('');
+  assert.equal(D.abgangDauer(obj(e, id)), 0.36);
+  assert.equal(sichtbar(e, 7.6, 8), '111111');
+  assert.equal(sichtbar(e, 7.65, 8), '011111');
+  assert.equal(sichtbar(e, 7.8, 8), '000111');
+  assert.equal(sichtbar(e, 8, 8), '000000', 'am Ende der Ebene ist der Text weg');
+  assert.equal(sichtbar(e, 7.99, undefined), '111111', 'ohne Dauer der Ebene gibt es kein Verschwinden');
+  assert.equal(sichtbar(D.setzeBuchstaben(e, id, 'abFolge', 'rueck'), 7.65, 8), '111110');
+  assert.equal(sichtbar(e, 3.8, 4), '000111', 'kürzere Ebene: das Verschwinden rückt mit');
+  for (const ab of Object.keys(D.ABGAENGE)) {
+    if (ab === 'ohne') continue;
+    const o = obj(D.setzeBuchstaben(d, id, 'ab', ab), id), weg = D.abgangDauer(o);
+    assert.ok(weg > 0);
+    for (const s of D.buchstabenBei(o, 8 - weg - 0.01, undefined, 8)) assert.deepEqual(s, fertig, ab + ': vorher steht der Text');
+    const mitte = D.buchstabenBei(o, 8 - weg + 0.3, undefined, 8)[0];
+    assert.notDeepEqual(mitte, fertig, ab + ' verändert den ersten Buchstaben');
+    for (const s of D.buchstabenBei(o, 8, undefined, 8)) assert.ok(s.a < 1e-9 || s.s < 1e-9, ab + ': am Ende unsichtbar');
+    for (const s of D.buchstabenBei(o, 8 - weg / 2, undefined, 8)) for (const k of Object.keys(fertig)) assert.ok(Number.isFinite(s[k]));
+  }
+  const o1 = obj(D.setzeBuchstaben(d, id, 'ab', 'sinken'), id), o2 = obj(D.setzeBuchstaben(d, id, 'ab', 'steigen'), id), o3 = obj(D.setzeBuchstaben(d, id, 'ab', 'anflug'), id);
+  assert.ok(D.buchstabenBei(o1, 7.6, undefined, 8)[0].dy < 0 && D.buchstabenBei(o2, 7.6, undefined, 8)[0].dy > 0 && D.buchstabenBei(o3, 7.6, undefined, 8)[0].dz > 0);
+  // Erscheinen und Verschwinden zusammen, auch mit Welle
+  e = D.setzeBuchstaben(D.setzeBuchstaben(d, id, 'effekt', 'schreib'), id, 'ab', 'blenden');
+  assert.equal(sichtbar(e, 0, 8), '100000');
+  assert.equal(sichtbar(e, 4, 8), '111111');
+  assert.ok(D.buchstabenBei(obj(e, id), 7.7, undefined, 8)[0].a < 1);
+  const welle = obj(D.setzeBuchstaben(D.setzeBuchstaben(d, id, 'effekt', 'welle'), id, 'ab', 'blenden'), id);
+  assert.notEqual(D.buchstabenBei(welle, 7.7, undefined, 8)[0].dy, 0);
+  assert.ok(D.buchstabenBei(welle, 7.7, undefined, 8)[0].a < 1);
+  for (const [feld, wert] of [['ab', 'welle'], ['ab', 'toString'], ['abFolge', 'x'], ['abVersatz', 2.1], ['abDauer', 0]]) wirft(() => D.setzeBuchstaben(d, id, feld, wert));
+  assert.equal(obj(D.setzeBuchstaben(e, id, 'ab', 'ohne'), id).buchstaben.ab, undefined);
+  const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
+  for (const teil of ["wahl('ab',D110.ABGAENGE,'Verschwinden')", 'abFolge', 'abVersatz', 'abDauer', 'end53(o)-start53(o)']) assert.ok(szene.includes(teil), teil);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.4\.3 · BUCHSTABENWEISES VERSCHWINDEN/);
+});
+
 test('11.4.2 Einbindung: Zeichner, Bedienfelder, Version und Anleitung', () => {
   const seite = fs.readFileSync(path.join(wurzel, 'drei110-seite.js'), 'utf8');
-  for (const teil of ['D.buchstabenAn(o)', 'D.buchstabenBei(o, zeit, n.userData.anzahl)', 'function buchstabiere', "'b|'", 'ruhe']) assert.ok(seite.includes(teil), teil);
+  for (const teil of ['D.buchstabenAn(o)', 'D.buchstabenBei(o, zeit, n.userData.anzahl, laenge)', 'function buchstabiere', "'b|'", 'ruhe']) assert.ok(seite.includes(teil), teil);
   assert.doesNotMatch(seite, /https?:\/\//);
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const teil of ['function buchst110', 'function bindeBuchst110', 'D110.setzeBuchstaben', 'id=\'fxBuch110\'', 'ruhe110', 'data-b=']) assert.ok(szene.includes(teil), teil);
   assert.ok(fs.readFileSync(path.join(wurzel, 'schrift110.js'), 'utf8').includes('zeichen: zeichenListe, anzahl'));
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.2');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.4\.2/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.4\.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.3');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.4\.3/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /KODINI ANIMATION STUDIO · ETAPPE 11\.4\.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Buchstaben-Animation für 3D-Text \(11\.4\.2\)/);
 });

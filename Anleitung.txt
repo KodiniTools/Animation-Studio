@@ -1,3 +1,61 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.4.3 · BUCHSTABENWEISES VERSCHWINDEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht
+   „Lokal · Etappe 11.4.3“.
+Geändert sind drei110.js, drei110-seite.js, szene.html, studio.html
+(nur Versionsanzeige) und die Tests. Enthält 11.0 bis 11.4.2
+vollständig.
+
+Was ist neu
+3D-Texte können jetzt auch Buchstabe für Buchstabe verschwinden. Im
+Abschnitt „Buchstaben-Animation“ (Eigenschaften des 3D-Textes und Reiter
+„Animation“) heisst die bisherige Auswahl „Erscheinen“, darunter steht
+neu „Verschwinden“:
+- Löschen (Schreibmaschine): Buchstabe für Buchstabe weg
+- Ausblenden
+- Absinken, Aufsteigen
+- Schrumpfen, Wegdrehen
+- Umkippen (3D), Wegwirbeln (3D), Abflug nach vorn (3D)
+Dazu eine eigene Reihenfolge (Vorwärts, Rückwärts, Von der Mitte,
+Zufällig), ein eigener Versatz und eine eigene Dauer.
+
+Wann der Text verschwindet
+Das Verschwinden endet immer mit der 3D-Ebene. Unter den Feldern steht,
+wie viele Sekunden vor dem Ende es beginnt. Soll der Text früher
+verschwinden, das Ende der Ebene in der Zeitleiste nach vorn ziehen.
+Wird die Ebene verlängert oder gekürzt, rückt das Verschwinden mit.
+
+Gut zu wissen
+- Erscheinen und Verschwinden lassen sich frei mischen, zum Beispiel
+  „Schreibmaschine“ herein und „Abflug nach vorn“ hinaus. Auch die Welle
+  kann am Ende buchstabenweise verschwinden.
+- Ist die Ebene kürzer als Erscheinen und Verschwinden zusammen,
+  überlagern sich beide. Dann die Ebene verlängern oder Versatz und
+  Dauer kleiner stellen.
+- Solange die Bühne ruht (■), ist der ganze Text zu sehen.
+- Szenen aus 11.4.2 bleiben unverändert.
+
+Grenzen
+- Der Zeitpunkt des Verschwindens ist an das Ende der Ebene gebunden,
+  ein freier Zeitpunkt lässt sich nicht eintragen.
+- Die Werte haben keine eigenen Keyframes.
+- Geprüft mit dem Software-Renderer, nicht unter Windows mit echter
+  Grafikkarte.
+
+Prüfung
+npm test: alle Tests grün. Im Browser geprüft: jeder Abgang beginnt beim
+fertigen Text und endet unsichtbar, Reihenfolge, kürzere Ebene, beide
+Bedienfelder, MP4-Export, dazu die Prüfläufe der Etappen 11.0 bis
+11.4.2.
+
+----------------------------------------------------------------------
+
 KODINI ANIMATION STUDIO · ETAPPE 11.4.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT
 
 Update unter Windows

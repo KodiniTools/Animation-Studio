@@ -293,10 +293,10 @@ export function erstelle(D) {
   }
   /** Überträgt das Material auf ein Datei-Objekt. «Wie in der Datei» lässt Modellen ihr Material und Logos ihre Farben. */
   /** Etappe 11.4.2 · Stellt die Buchstaben eines 3D-Textes für die Zeit (Sekunden seit Beginn der Ebene). Nach faerbeDatei aufrufen. */
-  function buchstabiere(n, o, zeit, ruhe) {
+  function buchstabiere(n, o, zeit, ruhe, laenge) {
     if (n.userData.voll !== 'da' || !D.buchstabenAn(o) || n.userData.anzahl === undefined) return;
     // ruhe: der Editor steht still (keine Vorschau, keine Zeitmarke gesetzt) und zeigt den fertigen Text.
-    const st = ruhe ? [] : D.buchstabenBei(o, zeit, n.userData.anzahl), fertig = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
+    const st = ruhe ? [] : D.buchstabenBei(o, zeit, n.userData.anzahl, laenge), fertig = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
     for (const k of n.children) {
       const s = ruhe ? fertig : st[k.userData.nr], r = k.userData.ruhe;
       if (!s || !r) continue;
@@ -434,8 +434,8 @@ export function erstelle(D) {
   }
 
   /** Gleicht die Three.js-Szene mit den Daten ab. Unveränderte Daten kosten nichts. */
-  function gleiche(id, d, zeit = 0, ruhe = false) {
-    const w = welt(id), stand = JSON.stringify(d) + (d.objekte.some((o) => o.clip !== undefined) ? '|' + zeit : '') + (d.objekte.some((o) => D.buchstabenAn(o)) ? '|b' + (ruhe ? 'ruhe' : zeit) : '');
+  function gleiche(id, d, zeit = 0, ruhe = false, laenge = undefined) {
+    const w = welt(id), stand = JSON.stringify(d) + (d.objekte.some((o) => o.clip !== undefined) ? '|' + zeit : '') + (d.objekte.some((o) => D.buchstabenAn(o)) ? '|b' + (ruhe ? 'ruhe' : zeit + '/' + laenge) : '');
     if (w.stand === stand) return w;
     const spiegel = D.spiegelung(d);
     w.szene.environment = spiegel > 0 ? umgebung() : null;
@@ -458,7 +458,7 @@ export function erstelle(D) {
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
-      if (ausDatei) { faerbeDatei(n, o, spiegel); if (o.art === 'text') buchstabiere(n, o, zeit, ruhe); }
+      if (ausDatei) { faerbeDatei(n, o, spiegel); if (o.art === 'text') buchstabiere(n, o, zeit, ruhe, laenge); }
       else if (o.art === 'faenger') { const m = D.material(o); n.material.color.set(m.farbe); n.material.opacity = m.deckkraft; }
       else faerbe(n.material, o, spiegel);
       // Etappe 11.3 · Schatten je Objekt. Der Schattenfänger empfängt nur, Platzhalter nehmen nicht teil.
@@ -484,9 +484,9 @@ export function erstelle(D) {
    * Zeichnet das Filmbild einer 3D-Ebene (1920 × 1080, durchsichtiger Grund) und gibt die Zeichenfläche zurück.
    * Das Ergebnis muss sofort übernommen werden; der nächste Aufruf überschreibt es.
    */
-  function zeichne(id, d, zeit = 0, ruhe = false) {
+  function zeichne(id, d, zeit = 0, ruhe = false, laenge = undefined) {
     if (verloren) return null;
-    const w = gleiche(id, d, zeit, ruhe);
+    const w = gleiche(id, d, zeit, ruhe, laenge);
     const hilfen = sicht && sicht.id === id ? sicht.hilfen : null;
     if (hilfen) hilfen.visible = false;
     renderer.setClearColor(0x000000, 0);
@@ -542,7 +542,7 @@ export function erstelle(D) {
    */
   function sichtAn(ziel, id, d, o) {
     sichtAus();
-    const w = gleiche(id, d, o.zeit || 0, !!o.ruhe);
+    const w = gleiche(id, d, o.zeit || 0, !!o.ruhe, o.laenge);
     const kamera = new THREE.PerspectiveCamera(45, B / H, 0.05, 5000);
     const k = d.kamera;
     kamera.position.set(k.ziel[0] + (k.lage[0] - k.ziel[0]) * 1.6 + 2, k.ziel[1] + Math.abs(k.lage[1] - k.ziel[1]) * 1.6 + 2, k.ziel[2] + (k.lage[2] - k.ziel[2]) * 1.6 + 2);
@@ -595,9 +595,9 @@ export function erstelle(D) {
    * @param {number} [zeit] Seit 11.4: Sekunden seit Beginn der Ebene (für Modell-Animationen).
    * @param {{punkte:number[][], farbe?:string}[]} [wege] Seit 11.4: Bahnen, die als Linien erscheinen.
    */
-  function sichtNeu(d, wahl, modus, licht, zeit = 0, wege = [], ruhe = false) {
+  function sichtNeu(d, wahl, modus, licht, zeit = 0, wege = [], ruhe = false, laenge = undefined) {
     if (!sicht) return;
-    gleiche(sicht.id, d, zeit, ruhe);
+    gleiche(sicht.id, d, zeit, ruhe, laenge);
     markiere(d);
     // Etappe 11.4 · Wege: die Bahn der Kamera und des gewählten Objekts oder Lichts durch die Keyframes.
     for (const k of [...sicht.wege.children]) { sicht.wege.remove(k); k.geometry.dispose(); k.material.dispose(); }

@@ -78,20 +78,28 @@
     ohne: 'Ohne', schreib: 'Schreibmaschine', blenden: 'Einblenden', steigen: 'Aufsteigen', fallen: 'Fallen', zoom: 'Zoomen', drehen: 'Drehen', welle: 'Welle',
     kippen: 'Kippen (3D)', wirbel: 'Wirbeln (3D)', anflug: 'Anflug aus der Tiefe (3D)',
   };
+  // Etappe 11.4.3 · Verschwinden je Buchstabe. Jeder Abgang ist der Lauf eines Auftritts rückwärts (form).
+  const ABGAENGE = {
+    ohne: { label: 'Ohne' }, schreib: { label: 'Löschen (Schreibmaschine)', form: 'schreib' }, blenden: { label: 'Ausblenden', form: 'blenden' },
+    sinken: { label: 'Absinken', form: 'steigen' }, steigen: { label: 'Aufsteigen', form: 'fallen' }, zoom: { label: 'Schrumpfen', form: 'zoom' }, drehen: { label: 'Wegdrehen', form: 'drehen' },
+    kippen: { label: 'Umkippen (3D)', form: 'kippen' }, wirbel: { label: 'Wegwirbeln (3D)', form: 'wirbel' }, anflug: { label: 'Abflug nach vorn (3D)', form: 'anflug' },
+  };
   const FOLGEN = { vor: 'Vorwärts', rueck: 'Rückwärts', mitte: 'Von der Mitte', zufall: 'Zufällig' };
-  const BUCHSTABEN_VORGABE = { effekt: 'ohne', folge: 'vor', beginn: 0, versatz: 0.06, dauer: 0.5, hoehe: 30, tempo: 0.8 };
-  const BUCHSTABEN_BEREICH = { beginn: [0, 60], versatz: [0, 2], dauer: [0.05, 5], hoehe: [0, 100], tempo: [0.1, 5] };
+  const BUCHSTABEN_VORGABE = { effekt: 'ohne', folge: 'vor', beginn: 0, versatz: 0.06, dauer: 0.5, hoehe: 30, tempo: 0.8, ab: 'ohne', abFolge: 'vor', abVersatz: 0.06, abDauer: 0.5 };
+  const BUCHSTABEN_BEREICH = { beginn: [0, 60], versatz: [0, 2], dauer: [0.05, 5], hoehe: [0, 100], tempo: [0.1, 5], abVersatz: [0, 2], abDauer: [0.05, 5] };
   const hat = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function buchstabenGueltig(b) {
     if (!nurFelder(b, Object.keys(BUCHSTABEN_VORGABE))) return false;
     if (b.effekt !== undefined && !(typeof b.effekt === 'string' && hat(BUCHSTABEN, b.effekt))) return false;
     if (b.folge !== undefined && !(typeof b.folge === 'string' && hat(FOLGEN, b.folge))) return false;
+    if (b.ab !== undefined && !(typeof b.ab === 'string' && hat(ABGAENGE, b.ab))) return false;
+    if (b.abFolge !== undefined && !(typeof b.abFolge === 'string' && hat(FOLGEN, b.abFolge))) return false;
     return Object.keys(BUCHSTABEN_BEREICH).every((k) => b[k] === undefined || zwischen(b[k], BUCHSTABEN_BEREICH[k][0], BUCHSTABEN_BEREICH[k][1]));
   }
   /** Die Buchstaben-Animation eines Objekts mit allen Vorgaben. */
   const buchstaben = (o) => ({ ...BUCHSTABEN_VORGABE, ...(o.buchstaben || {}) });
   /** true, wenn der 3D-Text je Buchstabe bewegt wird. */
-  const buchstabenAn = (o) => o.art === 'text' && buchstaben(o).effekt !== 'ohne';
+  const buchstabenAn = (o) => o.art === 'text' && (buchstaben(o).effekt !== 'ohne' || buchstaben(o).ab !== 'ohne');
   /** Zahl der Zeichen eines Textes, wie die Reihenfolge sie zählt: alle Zeichen ohne Zeilenwechsel, Leerzeichen zählen mit. */
   const zeichenZahl = (text) => Array.from(String(text).replace(/\n/g, '')).length;
   const streu = (n, i) => { const x = Math.sin((n + 1) * 12.9898 + (i + 1) * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -102,30 +110,48 @@
     if (folge === 'zufall') { const sortiert = r.slice().sort((a, b) => streu(n, a) - streu(n, b) || a - b); sortiert.forEach((i, rang) => { r[i] = rang; }); }
     return r;
   }
+  /** Ein Buchstabe auf dem Weg zu seinem Platz: p = 0 (Anfang) … 1 (fertig); da = false heisst, die Schreibmaschine hat ihn noch nicht gesetzt. */
+  function unterwegs(form, p, da) {
+    const s = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 }, e = 1 - (1 - p) ** 3;
+    switch (form) {
+      case 'schreib': s.a = da ? 1 : 0; break;
+      case 'blenden': s.a = e; break;
+      case 'steigen': s.a = e; s.dy = (e - 1) * 0.6; break;
+      case 'fallen': s.a = e; s.dy = (1 - e) * 0.8; break;
+      case 'zoom': s.a = Math.min(1, p * 3); s.s = e; break;
+      case 'drehen': s.a = e; s.rz = (1 - e) * Math.PI; s.s = 0.4 + 0.6 * e; break;
+      case 'kippen': s.a = Math.min(1, p * 3); s.rx = (e - 1) * Math.PI / 2; break;
+      case 'wirbel': s.a = Math.min(1, p * 3); s.ry = (1 - e) * 2 * Math.PI; s.s = 0.3 + 0.7 * e; break;
+      case 'anflug': s.a = Math.min(1, p * 3); s.dz = (1 - e) * 4; break;
+      default: break;
+    }
+    return s;
+  }
+  /** Sekunden, die das Verschwinden aller Buchstaben braucht. Es endet mit der Ebene. */
+  function abgangDauer(o, anzahl) {
+    const b = buchstaben(o);
+    if (b.ab === 'ohne') return 0;
+    const n = anzahl === undefined ? zeichenZahl(o.text) : anzahl, max = Math.max(0, ...raenge(b.abFolge, n));
+    return rund(b.ab === 'schreib' ? (max + 1) * b.abVersatz : max * b.abVersatz + b.abDauer);
+  }
   /**
    * Zustand je Zeichen eines 3D-Textes zur Zeit t (Sekunden seit Beginn der Ebene).
    * Längen in Schrifthöhen (1 = Geviert), Winkel im Bogenmass, y zeigt nach oben, z zum Betrachter.
+   * @param {number} [anzahl] Zahl der Zeichen, wenn der Zeichner sie kennt
+   * @param {number} [laenge] Dauer der Ebene in Sekunden; nur damit gibt es das Verschwinden, es endet mit der Ebene
    * @returns {Array<{a:number,dx:number,dy:number,dz:number,s:number,rx:number,ry:number,rz:number}>}
    */
-  function buchstabenBei(o, t, anzahl) {
+  function buchstabenBei(o, t, anzahl, laenge) {
     const b = buchstaben(o), n = anzahl === undefined ? zeichenZahl(o.text) : anzahl, r = raenge(b.folge, n), aus = [], zeit = t - b.beginn;
+    const geht = b.ab !== 'ohne' && zahl(laenge), rAb = geht ? raenge(b.abFolge, n) : null, abStart = geht ? laenge - abgangDauer(o, n) : 0;
     for (let i = 0; i < n; i++) {
-      const s = { a: 1, dx: 0, dy: 0, dz: 0, s: 1, rx: 0, ry: 0, rz: 0 };
-      if (b.effekt === 'welle') s.dy = Math.sin(2 * Math.PI * (b.tempo * zeit - r[i] * 0.08)) * b.hoehe / 100;
-      else if (b.effekt !== 'ohne') {
-        const start = r[i] * b.versatz, p = Math.min(1, Math.max(0, (zeit - start) / b.dauer)), e = 1 - (1 - p) ** 3;
-        switch (b.effekt) {
-          case 'schreib': s.a = zeit >= start ? 1 : 0; break;
-          case 'blenden': s.a = e; break;
-          case 'steigen': s.a = e; s.dy = (e - 1) * 0.6; break;
-          case 'fallen': s.a = e; s.dy = (1 - e) * 0.8; break;
-          case 'zoom': s.a = Math.min(1, p * 3); s.s = e; break;
-          case 'drehen': s.a = e; s.rz = (1 - e) * Math.PI; s.s = 0.4 + 0.6 * e; break;
-          case 'kippen': s.a = Math.min(1, p * 3); s.rx = (e - 1) * Math.PI / 2; break;
-          case 'wirbel': s.a = Math.min(1, p * 3); s.ry = (1 - e) * 2 * Math.PI; s.s = 0.3 + 0.7 * e; break;
-          case 'anflug': s.a = Math.min(1, p * 3); s.dz = (1 - e) * 4; break;
-          default: break;
-        }
+      let s;
+      if (b.effekt === 'welle') { s = unterwegs('', 1, true); s.dy = Math.sin(2 * Math.PI * (b.tempo * zeit - r[i] * 0.08)) * b.hoehe / 100; }
+      else { const start = r[i] * b.versatz; s = unterwegs(b.effekt, Math.min(1, Math.max(0, (zeit - start) / b.dauer)), zeit >= start); }
+      if (geht) {
+        const start = abStart + rAb[i] * b.abVersatz, q = Math.min(1, Math.max(0, (t - start) / b.abDauer));
+        const w = unterwegs(ABGAENGE[b.ab].form, 1 - q, t < start);
+        s.a *= w.a; s.dx += w.dx; s.dy += w.dy; s.dz += w.dz; s.s *= w.s; s.rx += w.rx; s.ry += w.ry; s.rz += w.rz;
       }
       aus.push(s);
     }
@@ -619,5 +645,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, BUCHSTABEN, FOLGEN, BUCHSTABEN_VORGABE, BUCHSTABEN_BEREICH, buchstaben, buchstabenAn, buchstabenBei, buchstabenDauer, setzeBuchstaben, zeichenZahl, STIMMUNGEN, stimmung, setzeStimmung, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, BUCHSTABEN, ABGAENGE, abgangDauer, FOLGEN, BUCHSTABEN_VORGABE, BUCHSTABEN_BEREICH, buchstaben, buchstabenAn, buchstabenBei, buchstabenDauer, setzeBuchstaben, zeichenZahl, STIMMUNGEN, stimmung, setzeStimmung, KURVEN, KEYFELDER, keyFelder, werteBei, keys, keyBei, animiert, zeiten, stand, keySetzen, keyEntfernen, keysLoeschen, keyKurve, keyZeit, setzeBei, bahn, setzeBahn, pfad, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });
