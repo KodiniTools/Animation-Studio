@@ -1,3 +1,96 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.0 · 3D-EBENE UND GRUNDKÖRPER
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.0“.
+Neu sind drei110.js, drei110.cjs, drei110-seite.js und
+test/drei110.test.cjs. Geändert sind server.cjs, szene.html, ki82.js,
+pruef93.js und studio.html (nur Versionsanzeige). Enthält 10.1.1
+vollständig.
+
+Was ist neu
+Der Szeneneditor hat eine neue Ebenenart: die 3D-Ebene. Sie ist eine
+kleine 3D-Welt mit Objekten, Licht und eigener Kamera. Three.js zeichnet
+sie Bild für Bild, das Ergebnis liegt wie jede andere Ebene zwischen
+Texten, Bildern und Partikeln. Vorschau und MP4 zeigen dasselbe.
+Alles läuft lokal, ohne Internet und ohne KI.
+
+Woher Three.js kommt
+Der Studio-Server liefert Three.js aus deiner vorhandenen Installation:
+C:\AnimationStudio\Remotion\node_modules\three (bei dir 0.187.0).
+Es wird nichts kopiert und nichts installiert. Mindestversion ist
+0.160.0. Fehlt der Ordner oder ist die Version zu alt, nennt der Knopf
+„3D-Ebene hinzufügen“ den Grund. Alle anderen Funktionen laufen dann
+unverändert. Three.js wird erst geladen, wenn eine Szene eine 3D-Ebene
+enthält. Szenen ohne 3D laden es nie.
+
+So probierst du es aus
+1. Szeneneditor öffnen, links „3D-Ebene hinzufügen“. Auf der Bühne
+   erscheint ein beleuchteter goldfarbener Würfel.
+2. Rechts unter „Eigenschaften“:
+   • Objekt hinzufügen: Würfel, Kugel, Zylinder, Kegel, Ring, Fläche.
+   • Objekt in der Liste anklicken, dann Name, Form, Lage, Drehung,
+     Grösse und Farbe einstellen. Zahl eingeben und Enter drücken.
+   • Verdoppeln und Löschen für das gewählte Objekt.
+   • Filmkamera: Standort, Blickziel, Brennweite in mm.
+   • Licht: Stärke, Farbe und Lage des Richtungslichts, Grundhelligkeit.
+3. „Arbeitsansicht“ öffnet den 3D-Raum zum Bauen:
+   • Linke Maustaste ziehen dreht die Arbeitskamera, das Rad zoomt,
+     die rechte Maustaste verschiebt.
+   • Objekt anklicken, dann am farbigen Griff ziehen. Oben wählst du
+     Verschieben, Drehen oder Skalieren.
+   • Das orange Drahtgestell zeigt die Filmkamera.
+   • „Blick der Arbeitsansicht übernehmen“ setzt die Filmkamera auf
+     deinen jetzigen Blick.
+   • Entf löscht das gewählte Objekt, Esc schliesst die Arbeitsansicht.
+   Die Arbeitskamera ändert das Video nicht. Massgeblich ist die
+   Filmkamera, die Bühne zeigt ihr Bild.
+4. Einen Text hinzufügen und in der Ebenenliste über oder unter die
+   3D-Ebene schieben: Darüber verdeckt er sie, darunter scheint er durch
+   die leeren Stellen.
+5. Reiter „Animation“: Auftritt, Abgang, Deckkraft und Zeiten wirken auf
+   die 3D-Ebene als Ganzes, zum Beispiel Einblenden.
+6. „MP4 exportieren“ wie gewohnt.
+
+Gut zu wissen
+• Jede Änderung ist ein Schritt für Strg+Z, auch das Ziehen am Griff.
+• Die 3D-Ebene füllt immer das ganze Bild. Sie wird in der Ebenenliste
+  oder in der Zeitleiste gewählt, nicht durch Klick auf die Bühne.
+• Grenzen: höchstens 2 3D-Ebenen je Szene, 60 Objekte je Ebene.
+• Speichern, Versionen, Sicherung und .kodini-Paket enthalten die
+  3D-Ebene vollständig.
+• Eine Szene mit 3D-Ebene nicht mit einem älteren Studio (10.1.1 oder
+  früher) öffnen. Es kennt die Ebenenart nicht.
+• Fehlt Three.js, öffnet sich eine Szene mit 3D-Ebene trotzdem. Das
+  Studio meldet, dass die 3D-Ebene nicht gezeichnet wird. Der Export
+  bricht dann mit einer Meldung ab, bis du die 3D-Ebene ausblendest
+  oder Three.js wieder bereitsteht.
+• KI-Regisseur: Claude sieht die 3D-Ebene als eine Ebene und kann Lage,
+  Deckkraft, Zeiten und Effekte der Ebene ändern. Den 3D-Inhalt
+  (Objekte, Licht, Kamera) ändert Claude nicht.
+• Materialien wie Gold, Chrom und Glas folgen in 11.1, Modelle, 3D-Text
+  und SVG-Logos in 11.2, weitere Lichter und Schatten in 11.3,
+  Keyframes und Kamerafahrten in 11.4.
+
+Für Fortgeschrittene
+Liegt Three.js an einem anderen Ort, kann der Ordner über die
+Umgebungsvariable KODINI_THREE gewählt werden, in PowerShell vor dem
+Start: $env:KODINI_THREE="D:\Pfad\node_modules\three"; .\Start.cmd
+
+Prüfung
+npm test: alle Tests bestanden, 11 davon neu (Regeln der 3D-Ebene,
+Auslieferung nur freigegebener Dateien, Verhalten ohne Three.js).
+Im Browser ohne Fenster geprüft mit Three.js 0.187.0: Anlegen,
+Zahlenfelder, Griffe, Strg+Z, Reihenfolge mit 2D-Ebenen, Speichern und
+Neuladen, gleiches Bild bei gleicher Zeit, echter MP4-Export.
+Nicht geprüft: Windows mit deiner Grafikkarte und Edge oder Chrome.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 10.1.1 · REGISSEUR MIT EIGENEN IDEEN
 
 Update unter Windows

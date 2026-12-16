@@ -167,7 +167,8 @@
   const fxArt = (k) => (Object.hasOwn(E.FX_FELDER.zahlen, k) ? 'zahl' : Object.hasOwn(E.FX_FELDER.auswahl, k) ? 'wahl' : E.FX_FELDER.farben.includes(k) ? 'farbe' : null);
   const FX_NAMEN = Object.keys(FX_TEXT).filter((k) => fxArt(k));
 
-  const artVon = (o) => (o.p != null ? 'partikel' : o.i == null ? 'text' : 'bild');
+  // Etappe 11.0: Eine 3D-Ebene trägt ihre Daten in o.d. Die KI sieht sie als Ebene der Art «drei» und ändert ihren Inhalt nicht.
+  const artVon = (o) => (o.d != null ? 'drei' : o.p != null ? 'partikel' : o.i == null ? 'text' : 'bild');
   const dauerVon = (s) => (typeof s.seconds === 'number' && s.seconds > 0 ? s.seconds : 8);
   /** Beginn und Ende einer Ebene in Sekunden, wie der Editor sie rechnet. */
   function spanne(o, dauer) {
@@ -184,7 +185,7 @@
    */
   function beschreibe(szene, info = {}) {
     const dauer = dauerVon(szene);
-    const name = info.name || ((o) => (o.i == null ? o.text || '' : 'Bild ' + o.i));
+    const name = info.name || ((o) => (o.d != null ? '3D-Ebene' : o.i == null ? o.text || '' : 'Bild ' + o.i));
     const b = szene.bg || {};
     const aus = {
       breite: info.breite || 1920, hoehe: info.hoehe || 1080, dauer: rund(dauer),
@@ -198,6 +199,7 @@
         if (o.abschnitt != null) e.abschnitt = o.abschnitt;
         if (art === 'text') Object.assign(e, { text: String(o.text).slice(0, 400), groesse: rund(o.size, 1), farbe: o.color, schrift: (info.schriften && info.schriften[o.font]) || o.font });
         if (art === 'bild') e.breite = rund(o.w, 1);
+        if (art === 'drei') Object.assign(e, { objekte: Array.isArray(o.d.objekte) ? o.d.objekte.length : 0, hinweis: '3D-Ebene, füllt das ganze Bild. Der 3D-Inhalt ist nicht änderbar; Lage, Deckkraft, Zeiten und Effekte der Ebene schon.' });
         if (art === 'partikel') Object.assign(e, { partikel: o.p.preset, anzahl: o.p.count, farbe1: o.p.c1, farbe2: o.p.c2, teilchen: o.p.size, tempo: o.p.speed, richtung: o.p.dir, streuung: o.p.spread, feldbreite: o.p.w, feldhoehe: o.p.h });
         const fx = {};
         for (const k of FX_NAMEN) if (o.fx && o.fx[k] !== undefined && o.fx[k] !== E.FX6_STANDARD[k]) fx[k] = o.fx[k];
@@ -494,7 +496,7 @@
     const neu = structuredClone(szene), zeilen = [], ebenen = new Set(), nummern = new Map();
     neu.items ||= [];
     let dauer = dauerVon(neu), lauf = Math.max(Number.isSafeInteger(seq) ? seq : 0, ...neu.items.map((x) => x.id));
-    const nenne = (o) => 'Ebene ' + o.id + ' «' + kurz(name ? name(o) : o.i == null && o.p == null ? o.text : o.p ? 'Partikel' : (bilder[o.i] && bilder[o.i].name) || 'Bild', 32) + '»';
+    const nenne = (o) => 'Ebene ' + o.id + ' «' + kurz(name ? name(o) : o.d != null ? '3D-Ebene' : o.i == null && o.p == null ? o.text : o.p ? 'Partikel' : (bilder[o.i] && bilder[o.i].name) || 'Bild', 32) + '»';
 
     /** Setzt Felder von „aendern“ und der Anlege-Arten. */
     function setze(e, felder, wer, teile, still) {

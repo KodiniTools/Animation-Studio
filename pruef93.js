@@ -46,7 +46,7 @@
 
   const rund = (n, stellen = 2) => +Number(n).toFixed(stellen);
   const kurz = (t, n = 40) => { const s = String(t).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-  const artVon = (o) => (o.p != null ? 'partikel' : o.i == null ? 'text' : 'bild');
+  const artVon = (o) => (o.d != null ? 'drei' : o.p != null ? 'partikel' : o.i == null ? 'text' : 'bild');
   const dauerVon = (s) => (typeof s.seconds === 'number' && s.seconds > 0 ? s.seconds : 8);
   const fxVon = (o) => ({ entry: 'none', exit: 'none', tin: 1, tout: 1, glow: 0, shine: 0, letters: 'none', zoom: 100, ...(o.fx || {}) });
   const bewegt = (o) => (Array.isArray(o.keys) && o.keys.length > 0) || Boolean(o.fx && o.fx.path);
@@ -79,6 +79,7 @@
     if (Array.isArray(m) && m.length === 2 && m.every((n) => Number.isFinite(n) && n > 0)) return m;
     const art = artVon(o);
     if (art === 'partikel') return [Math.max(40, o.p.w), Math.max(40, o.p.h)];
+    if (art === 'drei') return [1920, 1080];
     if (art === 'bild') {
       const b = info.bilder && info.bilder[o.i];
       return [o.w, b && b.breite > 0 && b.hoehe > 0 ? (o.w * b.hoehe) / b.breite : o.w];
@@ -87,7 +88,7 @@
     return [Math.round(Math.max(24, ...zeilen.map((z) => z.length * o.size * 0.55)) + 14), Math.round(zeilen.length * o.size * 1.2)];
   }
 
-  const name = (o, info) => '«' + kurz(info.name ? info.name(o) : artVon(o) === 'text' ? o.text : artVon(o) === 'bild' ? 'Bild ' + o.i : 'Partikel', 40) + '»';
+  const name = (o, info) => '«' + kurz(info.name ? info.name(o) : artVon(o) === 'text' ? o.text : artVon(o) === 'bild' ? 'Bild ' + o.i : artVon(o) === 'drei' ? '3D-Ebene' : 'Partikel', 40) + '»';
   const abschnitte = (szene) => (szene.regie && Array.isArray(szene.regie.abschnitte) ? szene.regie.abschnitte : []);
   /** Abschnitt der Ebene: der zugeordnete, sonst der, in dem sie beginnt. */
   function abschnittVon(szene, o, start) {

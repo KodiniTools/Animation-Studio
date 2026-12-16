@@ -42,6 +42,9 @@ C:\AnimationStudio\
 │  ├─ film94.cjs        Filmdateien und Verbinden mit FFmpeg (9.4)
 │  ├─ marke100.js       Regeln: Website auslesen, Farben, Schriften (10.0)
 │  ├─ web100.cjs        Website abrufen, Ablage in StudioDaten/Web (10.0)
+│  ├─ drei110.js        Regeln der 3D-Ebene (11.0)
+│  ├─ drei110-seite.js  Zeichner der 3D-Ebene mit Three.js (11.0)
+│  ├─ drei110.cjs       Three.js aus der Remotion-Installation ausliefern (11.0)
 │  ├─ Beispiele\        gold.mp4, orbit.mp4 (im Repo)
 │  ├─ Vorlagen\         Remotion-Vorlagen
 │  ├─ test\             Tests
@@ -111,6 +114,16 @@ Eine Änderung hat die Form `{ art, ebene, felder: [{ name, wert }], schluessel:
 Grenzen für `/ki/szene`: Anweisung bis 4 000 Zeichen, die letzten 12 Einträge des Verlaufs, Antwort bis 8 000 Tokens, Wartezeit 2 Minuten, Anfrage bis 1 MB (mit Vorschaubild). Bei `stopp` = `max_tokens` oder `refusal` bleibt die Änderungsliste leer. Bricht die Oberfläche ab, endet auch die Anfrage an die API. Der Gesprächsverlauf liegt als `StudioDaten/KI/<Szenen-ID>.json`.
 
 Seit 8.3 kommen sieben Arten dazu: `text_neu`, `bild_neu`, `partikel_neu` (legen eine Ebene an, `ebene` ist eine neue freie Nummer, auf die sich spätere Einträge derselben Liste beziehen), `entfernen`, `reihenfolge`, `szene` (Dauer und Hintergrund, `ebene` = 0) und `kamera` (Kamerapunkte in `schluessel`, `s` = Zoom, `ebene` = 0). Bilder werden über ihren Dateinamen gewählt und müssen im Editor geladen sein. Claude erzeugt keine Bilder. Die Aufgabe `erstellen` bekommt eine Antwort bis 16 000 Tokens und 3 Minuten Wartezeit. Bei `modus` = `ersetzen` rechnet das Studio auf einer geleerten Kopie (`KI82.leere`: keine Ebenen, keine Kamerafahrt, Format und Musik bleiben). Höchstens 80 Änderungen je Vorschlag und 200 Ebenen je Szene.
+
+## 3D-Ebene im Szeneneditor (11.0)
+
+Der Szeneneditor kennt die Ebenenart «3D-Ebene»: Grundkörper (Würfel, Kugel, Zylinder, Kegel, Ring, Fläche), ein Richtungslicht und eine Filmkamera, gezeichnet mit Three.js und wie jede Ebene mit 2D-Ebenen gemischt. Die Funktion ist lokal und braucht weder Internet noch KI.
+
+- `drei110.js`: Regeln für Node und Seite (prüfen, Grenzen, Änderungen als geprüfte Kopien). Kennt Three.js nicht und wird mit `npm test` geprüft.
+- `drei110-seite.js`: Zeichner (ES-Modul). Baut aus den Daten die Three.js-Szene, zeichnet das Filmbild und die Arbeitsansicht mit Griffen. Wird erst geladen, wenn eine 3D-Ebene vorhanden ist.
+- `drei110.cjs`: liefert Three.js aus `../Remotion/node_modules/three` aus, nur eine feste Liste von Dateien. `GET /drei110/stand` meldet Version und Verfügbarkeit, `GET /drei110/three/<Datei>` die Dateien. Mindestversion 0.160.0. Der Ordner lässt sich über die Umgebungsvariable `KODINI_THREE` wählen.
+- Die Daten liegen in der Ebene unter `d` (Objekte, Lichter, Kamera, Umgebung). `szene.html` bindet Three.js über eine Import Map ein.
+- Grenzen: 2 3D-Ebenen je Szene, 60 Objekte je Ebene.
 
 ## Marke aus Website (10.0 und 10.1)
 
