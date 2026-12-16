@@ -375,7 +375,7 @@ test('Einbindung: Server kennt Abruf und Regeln, Oberfläche und Anleitung sind 
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const id of ['marke100btn', 'marke100', 'markeDomain100', 'markeHolen100', 'markeNehmen100', 'markeFoto100', 'markeProfil100', 'markeMitFoto100']) assert.ok(szene.includes('id=' + id), id);
   assert.ok(szene.includes('src=/marke100.js'));
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.2.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.2.1');
   assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.2/);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 11\.2/);
   assert.ok(!/ß/.test(fs.readFileSync(path.join(wurzel, 'web100.cjs'), 'utf8') + fs.readFileSync(path.join(wurzel, 'marke100.js'), 'utf8').replace(/szlig: 'ß'/, '')));

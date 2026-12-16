@@ -2088,13 +2088,15 @@ $('addDrei110').onclick=async()=>{
  remember();const o=item({d:D110.neu()});wahl110.set(o.id,o.d.objekte[0].id);activeTab=false;scene6=false;refresh();
  note('3D-Ebene · Rechts Objekte hinzufügen · «Arbeitsansicht» zum Bauen mit Griffen')
 };
-const wahlObj110=o=>o.d.objekte.find(x=>x.id===wahl110.get(o.id))||null;
+/** Gewähltes Objekt der 3D-Ebene. 11.2.1: Gibt es Objekte, ist immer eines gewählt (sonst das zuletzt angelegte),
+    damit Form, Lage und Material nach Löschen, Rückgängig, Neuladen oder einem Klick ins Leere sichtbar bleiben. */
+const wahlObj110=o=>{let w=o.d.objekte.find(x=>x.id===wahl110.get(o.id));if(!w&&o.d.objekte.length){w=o.d.objekte[o.d.objekte.length-1];wahl110.set(o.id,w.id)}return w||null};
 /** Eine Änderung an den Daten: prüfen, ein Schritt für Strg+Z, neu zeichnen. fn liefert die neue Kopie. */
 function tu110(o,fn,ganz=true){
  let neu;try{neu=fn(o.d)}catch(e){if(!(e instanceof D110.DreiFehler))throw e;note(e.message);return false}
  if(JSON.stringify(neu)===JSON.stringify(o.d))return true;
  remember();o.d=neu;
- if(ganz)refresh();else{draw(false,clock);layers();mod110?.sichtNeu(o.d,wahl110.get(o.id)??null,modus110)}
+ if(ganz)refresh();else{draw(false,clock);layers();mod110?.sichtNeu(o.d,wahlObj110(o)?.id??null,modus110)}
  return true
 }
 function panel110(o){
@@ -2105,10 +2107,10 @@ function panel110(o){
  '<button id=dSicht110 title="Frei drehbare Arbeitskamera mit Griffen · ändert das Video nicht">Arbeitsansicht</button><div id=dModus110 class=drei3 role=group aria-label="Griff in der Arbeitsansicht">'+[['verschieben','Verschieben'],['drehen','Drehen'],['skalieren','Skalieren']].map(([m,t])=>'<button class=tiny data-m='+m+'>'+t+'</button>').join('')+'</div>'+
  '<label>Objekt hinzufügen<select id=dNeu110><option value="">Grundkörper wählen …</option>'+D110.GRUNDFORMEN.map(a=>'<option value='+a+'>'+D110.ARTEN[a].label+'</option>').join('')+'</select></label>'+
  '<div id=dDazu110 class=drei3 role=group aria-label="Objekt aus Datei oder Text hinzufügen"><button class=tiny data-a=text title="Schriftzug mit Tiefe aus einer TrueType-Schrift">3D-Text</button><button class=tiny data-a=modell title="GLB oder GLTF, alles in einer Datei, bis 100 MB">Modell …</button><button class=tiny data-a=svg title="SVG mit gefüllten Flächen wird zu einem Körper mit Tiefe">SVG-Logo …</button></div><input type=file id=dDatei110 hidden><small id=dStatus110 role=status></small>'+
- '<div id=dListe110>'+o.d.objekte.map(x=>'<button data-o='+x.id+(w&&w.id===x.id?' class=activeBtn':'')+'>'+esc(x.name)+' · '+D110.ARTEN[x.art].label+'</button>').join('')+(o.d.objekte.length?'':'<small>Noch kein Objekt.</small>')+'</div>'+
+ '<div id=dListe110>'+o.d.objekte.map(x=>'<button data-o='+x.id+(w&&w.id===x.id?' class=activeBtn':'')+'>'+esc(x.name)+' · '+D110.ARTEN[x.art].label+'</button>').join('')+'</div>'+
  (w?'<div class=pair><label>Name<input id=dName110 maxlength='+D110.GRENZEN.name+' value="'+esc(w.name)+'"></label>'+(D110.ARTEN[w.art].felder?'<label>'+(w.art==='text'?'Art':'Datei')+'<input id=dQuelle110 readonly value="'+esc(w.art==='text'?'3D-Text':w.quelle)+'" title="'+esc(w.quelle)+'"></label>':'<label>Form<select id=dArt110>'+D110.GRUNDFORMEN.map(a=>'<option value='+a+(a===w.art?' selected':'')+'>'+D110.ARTEN[a].label+'</option>').join('')+'</select></label>')+'</div>'+datei110(w)+
  drei('lage','Lage',w.lage,-1000,1000,.1)+drei('drehung','Drehung (°)',w.drehung,-3600,3600,1)+drei('groesse','Grösse',w.groesse,.01,1000,.1)+
- '<div class=pair><label>Farbe<input type=color id=dFarbe110 value="'+w.material.farbe+'"></label></div><div class=pair><button id=dDoppel110>Verdoppeln</button><button id=dWeg110>Löschen</button></div>'+material110(w):'<small>Objekt in der Liste oder in der Arbeitsansicht anklicken.</small>')+
+ '<div class=pair><label>Farbe<input type=color id=dFarbe110 value="'+w.material.farbe+'"></label></div><div class=pair><button id=dDoppel110>Verdoppeln</button><button id=dWeg110>Löschen</button></div>'+material110(w):'<small>Noch kein Objekt. Oben einen Grundkörper, 3D-Text, ein Modell oder ein Logo hinzufügen.</small>')+
  '<div class=cat>Filmkamera</div>'+drei('k_lage','Standort',k.lage,-1000,1000,.1)+drei('k_ziel','Blickziel',k.ziel,-1000,1000,.1)+
  '<div class=pair><label>Brennweite (mm)<input type=number id=dBrenn110 min=10 max=200 step=1 value="'+k.brennweite+'"></label></div><button id=dKamSicht110 title="Setzt die Filmkamera auf den Blick der Arbeitsansicht">Blick der Arbeitsansicht übernehmen</button>'+
  '<div class=cat>Licht</div>'+(l?'<div class=pair><label>Stärke<input type=number id=dLicht110 min=0 max=20 step=.1 value="'+l.staerke+'"></label><label>Lichtfarbe<input type=color id=dLichtFarbe110 value="'+l.farbe+'"></label></div>'+drei('l_lage','Lage des Lichts',l.lage,-1000,1000,.1):'')+
@@ -2240,13 +2242,13 @@ function weg110(){
  const o=selected(),w=o?.d&&wahlObj110(o);if(!w)return;
  if(tu110(o,d=>D110.entfernen(d,w.id),false)){wahl110.delete(o.id);refresh()}
 }
-function waehle110(nr){const e=selected();if(!e?.d)return;if(nr==null)wahl110.delete(e.id);else wahl110.set(e.id,nr);props();mod110.sichtNeu(e.d,nr,modus110)}
+function waehle110(nr){const e=selected();if(!e?.d||nr==null)return;wahl110.set(e.id,nr);props();mod110.sichtNeu(e.d,nr,modus110)}
 function aendere110(nr,werte){
  const e=selected();if(!e?.d)return;
  if(!tu110(e,d=>D110.setze(D110.setze(D110.setze(d,nr,'lage',werte.lage),nr,'drehung',werte.drehung),nr,'groesse',werte.groesse),false))mod110.sichtNeu(e.d,nr,modus110);
  props()
 }
-const sichtOpt110=o=>({wahl:wahl110.get(o.id)??null,modus:modus110,waehle:waehle110,aendere:aendere110});
+const sichtOpt110=o=>({wahl:wahlObj110(o)?.id??null,modus:modus110,waehle:waehle110,aendere:aendere110});
 /** Arbeitsansicht über der Bühne: frei drehbare Arbeitskamera, Griffe am gewählten Objekt. */
 async function sicht110An(){
  const o=selected();if(!o?.d)return;
@@ -2266,7 +2268,7 @@ function pflege110(){
  if(sicht110&&(!o?.d||o.hidden||!dreiGut110(o.d)||mod110?.aktiv()!==o.id)){
   if(o?.d&&!o.hidden&&dreiGut110(o.d)&&mod110){mod110.sichtAn($('sicht110'),o.id,o.d,sichtOpt110(o))}
   else sicht110Aus()
- }else if(sicht110)mod110.sichtNeu(o.d,wahl110.get(o.id)??null,modus110);
+ }else if(sicht110)mod110.sichtNeu(o.d,wahlObj110(o)?.id??null,modus110);
  mod110?.behalte(S.items.filter(x=>x.d).map(x=>x.id))
 }
 stand110Holen();

@@ -1,3 +1,40 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.2.1 · MATERIAL BLEIBT SICHTBAR
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.2.1“.
+Geändert sind szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.2 vollständig: Wer 11.2 noch nicht eingespielt hat, nimmt
+nur dieses ZIP und liest den Abschnitt 11.2 weiter unten.
+
+Behoben in 11.2.1
+Gemeldet: Nach dem Hinzufügen eines Objekts fehlten in den
+Eigenschaften Name, Form, Lage und Material.
+Ursache: Die Felder erscheinen nur für das gewählte Objekt. Die Auswahl
+ging verloren, sobald ein Objekt gelöscht wurde (zum Beispiel der
+Würfel), ausserdem nach Rückgängig, nach dem Neuladen der Seite, nach
+dem Verdoppeln der 3D-Ebene und nach einem Klick ins Leere der
+Arbeitsansicht. Danach stand nur noch der Hinweis, ein Objekt
+anzuklicken.
+Jetzt: Enthält die 3D-Ebene Objekte, ist immer eines gewählt. Geht die
+Auswahl verloren, wählt das Studio das zuletzt angelegte Objekt. Ein
+Klick ins Leere der Arbeitsansicht hebt die Auswahl nicht mehr auf.
+Ein anderes Objekt wählst du wie bisher in der Liste oder in der
+Arbeitsansicht.
+
+Prüfung
+npm test: alle Tests bestanden. Im Browser ohne Fenster geprüft:
+Objekt hinzufügen, Würfel löschen, Rückgängig, Speichern und Neuladen,
+Klick ins Leere, 3D-Ebene verdoppeln. In jedem Fall sind die Felder und
+der Abschnitt „Material“ sichtbar. Derselbe Ablauf zeigt den Fehler im
+Stand 11.2.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.2 · MODELLE, 3D-TEXT UND SVG-LOGOS
 
 Update unter Windows

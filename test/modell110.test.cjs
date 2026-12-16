@@ -354,6 +354,9 @@ test('Einbindung 11.2: Server, Freigabeliste, Szeneneditor, Anleitung', () => {
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const id of ['dDazu110', 'dDatei110', 'dStatus110', 'dText110', 'dSchrift110', 'dTiefe110', 'dFase110', 'dQuelle110', 'dEigen110']) assert.ok(szene.includes('id=' + id), id);
   assert.ok(szene.includes('await mod110.bereit(o.id,o.d)'), 'vor dem Export müssen alle Dateien geladen sein');
+  // 11.2.1: Gibt es Objekte, ist immer eines gewählt; die Auswahl wird nirgends mehr aufgehoben.
+  assert.ok(szene.includes('w=o.d.objekte[o.d.objekte.length-1];wahl110.set(o.id,w.id)') && !szene.includes('if(nr==null)wahl110.delete') && !szene.includes('wahl110.get(o.id)??null'));
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 11\.2\.1 · MATERIAL BLEIBT SICHTBAR/);
   const alle = ['schrift110.js', 'modell110.cjs', 'drei110.js', 'drei110-seite.js'].map((f) => fs.readFileSync(path.join(wurzel, f), 'utf8')).join('');
   assert.ok(!/ß/.test(alle));
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 11\.2 · MODELLE, 3D-TEXT UND SVG-LOGOS/);
