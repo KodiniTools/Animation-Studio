@@ -153,6 +153,17 @@ Drei weitere Objektarten tragen eine Datei: `modell` (`datei`, `quelle`), `text`
 - `drei110-seite.js`: `renderer.shadowMap.enabled`, `beleuchte(w, d, werfer)` baut `DirectionalLight`, `PointLight`, `SpotLight` (Stärke × `NAH`, Abnahme 2) und `AmbientLight`. Das Schattenbild eines Richtungslichts wird auf die Kugel um alle werfenden Objekte eingestellt (`huelle`). Der Fänger ist eine Fläche mit `ShadowMaterial`; sein Rand (`w.nurSicht`) ist nur in der Arbeitsansicht sichtbar. `sichtNeu(d, wahl, modus, licht)` hängt den Griff an eine Lichtmarke (`{nr, teil: 'lage'|'ziel'}`), `sichtAn` nimmt dazu `waehleLicht` und `aendereLicht`.
 - `szene.html`: `wahlLicht110`, `griffLicht110`, `sichtNeu110`, `waehleLicht110`, `aendereLicht110`; Felder `#dLichtNeu110`, `#dLichter110`, `#dLicht110`, `#dLichtFarbe110`, `input[data-d=l_lage|l_ziel]`, `#dWinkel110`, `#dRand110`, `#dReich110`, `#dLichtSchatten110`, `#dLichtWeg110`, `#dWeich110`, `#dSchStaerke110`, `#dSchatten110`.
 
+### Keyframes und Kamerafahrten (11.4)
+
+Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle zwischen Beginn (0) und Ende (1) der Ebene (wie `o.keys` der 2D-Ebenen), `e` = Kurve bis zum nächsten Keyframe (`Drei110.KURVEN`: `soft`, `linear`, `ein`, `aus`, `hold`), `w` = Werte (`Drei110.KEYFELDER`; je Feld zählen nur Keyframes, die es tragen). Ein Ziel heisst `{typ:'objekt', id}`, `{typ:'licht', nr}` oder `{typ:'kamera'}`.
+
+- `stand(d, u)` liefert die Ebene für einen Augenblick als Daten ohne Keyframes (ohne Keyframes dasselbe Objekt). Zeichner, Bedienfeld und Arbeitsansicht arbeiten nur mit diesem Stand.
+- `keySetzen`, `keyEntfernen` (der letzte hinterlässt seine Werte als Grundwerte), `keysLoeschen(d, z, u)`, `keyKurve`, `keyZeit`, `setzeBei(d, z, u, feld, wert)` (schreibt in den Keyframe an der Stelle, legt ihn bei Bedarf an; ohne Keyframes oder bei festen Feldern wie bisher `setze`/`setzeMaterial`/`setzeLicht`/`setzeKamera`), `keys`, `keyBei`, `zeiten(d)`, `animiert(d)`, `pfad(d, z, n)`. Grenze `GRENZEN.keys` (40).
+- Kamera: `bahn` (`'gerade'`, fehlt = Bogen, Catmull-Rom durch die Punkte), `setzeBahn`, `bahn(d)`.
+- Modell: optionale Felder `clip` (Nummer der Animation), `tempo` (0,1–5, fehlt = 1), `schleife` (`false`, fehlt = wiederholen) über `setze`.
+- `drei110-seite.js`: `zeichne(id, stand, zeit)` und `sichtNeu(stand, wahl, modus, licht, zeit, wege)`; `zeit` = Sekunden seit Beginn der Ebene. `bewege` stellt einen `AnimationMixer` mit `setTime` auf den Augenblick, es läuft keine Uhr. `clips(o)` nennt Name und Dauer. Lichter werden nur neu gebaut, wenn sich Zahl, Art oder `schatten` ändern (`w.lichtSig`).
+- `szene.html`: `zeit110` (Zeit des Bildes in `draw`), `u110`, `sek110`, `zeitVon110`, `auge110(o)` (Stand an der Zeitmarke), `refresh110()` (behält die Zeitmarke), `kf110(o)` füllt `.kf110[data-z=objekt|kamera|licht]`, `clip110(o)` füllt `#dClipBox110` (`#dClip110`, `#dTempo110`, `#dSchleife110`), `sync110()` aus `sync53()`, Marken `.dia.drei` in `timeline53()`.
+
 ## Marke aus Website (10.0 und 10.1)
 
 Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite einer Domain ab, `marke100.js` (Node und Oberfläche) liest daraus Name, Beschreibung, Überschriften, Logo-Kandidaten, Bilder, Farben und Schriften. Ergebnis als Dateien: `StudioDaten/Web/<domain>/marke.json`, `logo.<ext>`, `bild-NN.<ext>`.

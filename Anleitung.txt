@@ -1,3 +1,127 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.4 · KEYFRAMES UND KAMERAFAHRTEN IN 3D
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.4“.
+Neu ist test/keys114.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 bis 11.3 vollständig.
+
+Was ist neu
+In der 3D-Ebene lassen sich Objekte, Lichter und die Filmkamera mit
+Keyframes bewegen. Modelle mit eingebauter Animation spielen sie ab.
+Bestehende Szenen bleiben unverändert: Ohne Keyframes steht alles still
+wie bisher.
+
+So entsteht eine Bewegung
+1. 3D-Ebene wählen. Zeitmarke an den Anfang stellen (Regler unter der
+   Bühne oder Klick in die Zeitleiste).
+2. Objekt wählen, im Abschnitt „Animation des Objekts“ auf
+   „◆ Keyframe setzen“ klicken. Der Keyframe hält alle Werte des
+   Objekts fest: Lage, Drehung, Grösse, Farbe und Material.
+3. Zeitmarke verschieben, zum Beispiel auf 4 s.
+4. Einen Wert ändern: Lage eintippen, in der Arbeitsansicht am Griff
+   ziehen, Farbe wählen. Das Studio legt an der Zeitmarke von selbst
+   einen Keyframe an.
+5. „Vorschau“ zeigt die Bewegung.
+Merke: Hat ein Objekt Keyframes, wird jede Änderung an der Zeitmarke zu
+einem Keyframe. Ohne Keyframes ändert sich wie bisher der feste Wert.
+
+Der Keyframe-Block (bei Objekt, Kamera und Licht gleich)
+• „◆ Keyframe setzen“ und „Keyframe löschen“ wirken an der Zeitmarke.
+• Darunter stehen die Zeiten aller Keyframes. Ein Klick springt hin.
+• Steht die Zeitmarke auf einem Keyframe, erscheinen zwei Felder:
+  „Kurve bis zum nächsten“: weich (Vorgabe), gleichmässig, anfahren,
+  abbremsen, halten (bleibt stehen und springt beim nächsten Keyframe).
+  „Zeit (s)“: verschiebt den Keyframe.
+• „Alle Keyframes löschen“: Das Objekt bleibt stehen, wie es an der
+  Zeitmarke aussieht.
+• In der Zeitleiste zeigt die Spur der 3D-Ebene violette Rauten für
+  alle Keyframes der Ebene.
+• Die Felder rechts zeigen immer die Werte an der Zeitmarke.
+
+Was Keyframes tragen
+• Objekt: Lage, Drehung, Grösse, Farbe, Leuchtfarbe, Metall, Rauheit,
+  Durchlässigkeit, Brechung, Leuchten, Deckkraft. Damit geht auch:
+  einblenden über Deckkraft, Farbwechsel, von matt zu Chrom.
+  Drehung reicht bis 3600 Grad, also zehn Umdrehungen.
+• Licht: Stärke, Farbe, Lage, je nach Art Ziel, Kegel, Rand und
+  Reichweite. „Wirft Schatten“ bleibt ein fester Wert.
+• Kamera: Standort, Blickziel, Brennweite.
+• Fest bleiben: Name, Form, Text, Schrift, Tiefe, Fase, Schatten je
+  Objekt, Grundhelligkeit, Spiegelung, Weichheit der Schatten.
+
+Kamerafahrt
+• Abschnitt „Kamerafahrt“ unter der Filmkamera. Ablauf wie beim Objekt:
+  Keyframe setzen, Zeitmarke verschieben, Standort oder Blickziel
+  ändern.
+• Bequemer in der Arbeitsansicht: Zeitmarke setzen, Ansicht drehen und
+  zoomen, dann „Blick der Arbeitsansicht übernehmen“. Mit Keyframes
+  entsteht so an der Zeitmarke ein Kamerapunkt.
+• „Bahn der Kamera“: Bogen (Vorgabe) führt die Kamera ohne Knick durch
+  alle Punkte. Gerade verbindet die Punkte direkt.
+• Für eine Fahrt ohne Halt an den Zwischenpunkten die Kurve der
+  Keyframes auf „gleichmässig“ stellen, beim ersten auf „anfahren“,
+  beim vorletzten auf „abbremsen“.
+• Die Arbeitsansicht zeigt die Kamerafahrt als gelbe Linie, den Weg des
+  gewählten Objekts als türkise Linie.
+• Die 2D-Kamera der Szene (Reiter „Szene“) bleibt, wie sie ist. Sie
+  bewegt das fertige Bild, die 3D-Kamera den Blick in den Raum.
+
+Animation eines Modells
+• Enthält ein GLB- oder GLTF-Modell Animationen, erscheint beim Modell
+  der Abschnitt „Animation des Modells“: Auswahl der Animation mit
+  Dauer, Tempo (0,1 bis 5) und „Wiederholen“.
+• Die Animation beginnt mit der 3D-Ebene. Ohne „Wiederholen“ bleibt das
+  Modell am Ende stehen.
+• Keyframes und Modell-Animation wirken zusammen: Eine Figur kann
+  laufen und dabei durch den Raum bewegt werden.
+
+Zeit und Ebene
+• Keyframes hängen an der 3D-Ebene, nicht an der Szene. Verschiebst
+  oder kürzt du die Ebene in der Zeitleiste, wandern sie mit (wie bei
+  den Keyframes der 2D-Ebenen).
+• Beim Bearbeiten der 3D-Ebene bleibt die Zeitmarke jetzt stehen.
+  Bisher sprang sie nach jeder grösseren Änderung zurück.
+
+Meine Entscheidungen in dieser Etappe
+• Ein Keyframe hält alle Werte eines Objekts fest, nicht einzelne.
+  Das ist einfacher zu bedienen als eine Spur je Wert.
+• Automatischer Keyframe bei jeder Änderung, sobald ein Ziel Keyframes
+  hat.
+• Eine Materialvorgabe (Gold, Glas …) oder „Wie in der Datei“ gilt für
+  die ganze Dauer und nimmt Materialwerte aus den Keyframes.
+• Bogen nur für die Kamera. Objekte und Lichter fahren gerade von
+  Keyframe zu Keyframe.
+• Keyframes lassen sich in der Zeitleiste noch nicht mit der Maus
+  ziehen, nur über das Feld „Zeit (s)“.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Grenzen
+• 40 Keyframes je Objekt, Licht und Kamera.
+• Eine Animation je Modell gleichzeitig, bis 64 Animationen je Datei.
+• Rückgängig und der Wechsel zu einer anderen Ebene setzen die
+  Zeitmarke wie bisher zurück.
+
+Prüfung
+npm test: alle Tests bestanden (10 neue in test/keys114.test.cjs).
+Im Browser ohne Fenster mit Three.js 0.187 geprüft: Keyframes für
+Objekt, Material, Licht und Kamera, Kurven, Verschieben, Löschen,
+Griff in der Arbeitsansicht, Blick übernehmen, Bogen und Gerade,
+Ebene verschieben, Modell-Animation mit Tempo und Wiederholen,
+Speichern und Neuladen, Rückgängig, MP4-Export. Gleiche Zeit ergibt
+gleiches Bild. Szenen aus 11.0 bis 11.3 ergeben dasselbe Bild wie
+vorher.
+Nicht geprüft: Windows mit deiner Grafikkarte, Modelle mit Skelett
+(Figuren) und Morph-Animationen. Geprüft ist ein Modell mit bewegtem
+Knoten.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.3 · LICHT UND SCHATTEN
 
 Update unter Windows

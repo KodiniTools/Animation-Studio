@@ -1,4 +1,4 @@
-// Etappe 11.0 bis 11.3 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
+// Etappe 11.0 bis 11.4 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
 // zeichnet sie für das Filmbild oder für die Arbeitsansicht. Die Datei wird vom Szeneneditor erst geladen,
 // wenn eine 3D-Ebene vorhanden ist. Three.js kommt über die Import Map in szene.html vom Studio-Server
 // (drei110.cjs), also aus der vorhandenen Remotion-Installation.
@@ -6,6 +6,8 @@
 // Seit 11.2 kommen Modelle (GLB/GLTF), 3D-Text und extrudierte SVG-Logos dazu. Ihre Dateien liefert
 // modell110.cjs aus StudioDaten; die Lader von Three.js werden erst geladen, wenn sie gebraucht werden.
 // Seit 11.3 gibt es vier Lichtarten, Schatten und den Schattenfänger.
+// Seit 11.4 bekommt der Zeichner den Stand der Ebene für einen Augenblick (Drei110.stand) und die Zeit seit
+// Beginn der Ebene; daraus stellt er auch die Animation eines Modells ein. Es läuft weiterhin keine Uhr.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -131,6 +133,7 @@ export function erstelle(D) {
     const fremd = [];
     let dreiecke = 0;
     inhalt.traverse((k) => {
+      if (!k.name) k.name = k.uuid; // Animationen finden namenlose Knoten sonst in einer Kopie nicht wieder
       if (k.isLight || k.isCamera) fremd.push(k);
       if (k.isMesh && k.geometry) dreiecke += (k.geometry.index ? k.geometry.index.count : k.geometry.attributes.position?.count || 0) / 3;
     });
@@ -143,7 +146,7 @@ export function erstelle(D) {
     const huelle = new THREE.Group();
     huelle.add(inhalt);
     huelle.scale.setScalar(1 / Math.max(mass.x, mass.y, mass.z, 1e-9)); // grösste Kante = 1, Mitte im Nullpunkt
-    return { wert: huelle, hinweis: dreiecke > 1500000 ? 'Das Modell hat ' + Math.round(dreiecke / 100000) / 10 + ' Mio. Dreiecke und rechnet langsam.' : '' };
+    return { wert: huelle, clips: (gltf.animations || []).slice(0, D.GRENZEN.clips), hinweis: dreiecke > 1500000 ? 'Das Modell hat ' + Math.round(dreiecke / 100000) / 10 + ' Mio. Dreiecke und rechnet langsam.' : '' };
   }
   const kanten = (tiefe, fase, groesse) => ({ depth: Math.max(tiefe, 0), bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase / groesse, bevelOffset: -fase / groesse, bevelSegments: 3 });
   async function ladeText(o) {
@@ -194,9 +197,9 @@ export function erstelle(D) {
     const key = schluessel(o);
     let e = vorrat.get(key);
     if (e) return e;
-    e = { zustand: 'laedt', wert: null, fehler: '', hinweis: '', fertig: null };
+    e = { zustand: 'laedt', wert: null, clips: [], fehler: '', hinweis: '', fertig: null };
     e.fertig = (o.art === 'modell' ? ladeModell(o.datei) : o.art === 'text' ? ladeText(o) : ladeLogo(o)).then(
-      (r) => { e.zustand = 'da'; e.wert = r.wert; e.hinweis = r.hinweis; },
+      (r) => { e.zustand = 'da'; e.wert = r.wert; e.clips = r.clips || []; e.hinweis = r.hinweis; },
       (x) => { e.zustand = 'fehler'; e.fehler = (x && x.message) || 'Die Datei konnte nicht gelesen werden.'; },
     ).then(() => { for (const w of welten.values()) w.stand = ''; plane(); beiNeu?.(); });
     vorrat.set(key, e);
@@ -215,6 +218,7 @@ export function erstelle(D) {
     if (n.userData.voll === e.zustand) return;
     for (const k of [...n.children]) { n.remove(k); entsorge(k); }
     n.userData.mat?.dispose(); n.userData.mat = null;
+    n.userData.mixer = null; n.userData.clip = null;
     n.userData.voll = e.zustand;
     if (e.zustand !== 'da') { n.add(platzhalter(e.zustand === 'fehler' ? 0xff5566 : 0x7f8aa3)); return; }
     if (o.art === 'text') {
@@ -232,6 +236,28 @@ export function erstelle(D) {
     }
   }
   let modellKopie = (quelle) => quelle.clone(true);
+  /** Etappe 11.4 · Stellt die Animation eines Modells auf einen Augenblick. zeit = Sekunden seit Beginn der Ebene. */
+  function bewege(n, o, zeit) {
+    if (n.userData.voll !== 'da') return;
+    const clip = o.clip !== undefined ? eintrag(o).clips[o.clip] : null;
+    if (!clip) { if (n.userData.mixer) { n.userData.mixer.stopAllAction(); n.userData.mixer = null; n.userData.clip = null; } return; }
+    if (!n.userData.mixer) n.userData.mixer = new THREE.AnimationMixer(n.children[0]);
+    const m = n.userData.mixer, key = o.clip + '|' + (o.schleife === false);
+    if (n.userData.clip !== key) {
+      m.stopAllAction();
+      const a = m.clipAction(clip);
+      a.setLoop(o.schleife === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = true;
+      a.play();
+      n.userData.clip = key;
+    }
+    m.setTime(Math.max(0, zeit) * (o.tempo ?? 1));
+  }
+  /** Animationen eines Modells: Name und Dauer in Sekunden. Leer, solange es lädt oder wenn es keine hat. */
+  function clips(o) {
+    if (o.art !== 'modell') return [];
+    return eintrag(o).clips.map((c, i) => ({ name: c.name || 'Animation ' + (i + 1), dauer: Math.round(c.duration * 100) / 100 }));
+  }
   /** Überträgt das Material auf ein Datei-Objekt. «Wie in der Datei» lässt Modellen ihr Material und Logos ihre Farben. */
   function faerbeDatei(n, o, spiegel) {
     if (n.userData.voll !== 'da') return;
@@ -305,56 +331,63 @@ export function erstelle(D) {
     kugel.radius = Math.max(kugel.radius, 0.5);
     return kugel;
   }
-  function wirf(licht, sch, kante) {
-    licht.castShadow = true;
-    licht.shadow.mapSize.set(kante, kante);
-    licht.shadow.radius = sch.weich;
-    if ('intensity' in licht.shadow) licht.shadow.intensity = sch.staerke; // ältere Three.js-Versionen kennen den Wert nicht
-    licht.shadow.bias = -0.0004; licht.shadow.normalBias = 0.02;
-  }
-  /** Baut die Lichter einer 3D-Ebene neu auf. */
+  /**
+   * Richtet die Lichter einer 3D-Ebene ein. Neu gebaut wird nur, wenn sich Zahl, Art oder «Wirft Schatten» ändern;
+   * sonst bekommen die vorhandenen Lichter neue Werte. So entstehen bei bewegtem Licht keine neuen Schattenbilder je Bild.
+   */
   function beleuchte(w, d, werfer) {
-    leere(w.lichter);
+    const sig = d.lichter.map((l) => l.art + (l.schatten ? 1 : 0)).join();
+    if (w.lichtSig !== sig) {
+      leere(w.lichter);
+      w.lampen = d.lichter.map((l) => {
+        const licht = l.art === 'grund' ? new THREE.AmbientLight() : l.art === 'richtung' ? new THREE.DirectionalLight() : l.art === 'spot' ? new THREE.SpotLight() : new THREE.PointLight();
+        if (l.schatten) { licht.castShadow = true; const kante = l.art === 'punkt' ? 1024 : 2048; licht.shadow.mapSize.set(kante, kante); licht.shadow.bias = -0.0004; licht.shadow.normalBias = 0.02; }
+        w.lichter.add(licht);
+        if (licht.target) w.lichter.add(licht.target);
+        return licht;
+      });
+      w.lichtSig = sig;
+    }
     const sch = D.schatten(d);
     let kugel = null;
-    for (const roh of d.lichter) {
-      const l = D.licht(roh);
-      if (l.art === 'grund') { w.lichter.add(new THREE.AmbientLight(l.farbe, l.staerke)); continue; }
-      if (l.schatten && !kugel) kugel = huelle(w, werfer);
+    d.lichter.forEach((roh, nr) => {
+      const l = D.licht(roh), licht = w.lampen[nr];
+      licht.color.set(l.farbe);
+      if (l.art === 'grund') { licht.intensity = l.staerke; return; }
+      if (l.schatten) {
+        kugel = kugel || huelle(w, werfer);
+        licht.shadow.radius = sch.weich;
+        if ('intensity' in licht.shadow) licht.shadow.intensity = sch.staerke; // ältere Three.js-Versionen kennen den Wert nicht
+      }
       const ort = new THREE.Vector3(...l.lage);
+      licht.position.copy(ort);
+      if (licht.target) licht.target.position.set(...l.ziel);
       if (l.art === 'richtung') {
-        const licht = new THREE.DirectionalLight(l.farbe, l.staerke);
-        licht.position.copy(ort); licht.target.position.set(...l.ziel);
+        licht.intensity = l.staerke;
         if (l.schatten) {
           // Ein Richtungslicht hat keinen Ort, nur eine Richtung. Für den Schatten rückt es so weit zurück,
           // dass sein Schattenbild alle werfenden Objekte und ihre Umgebung fasst.
           const richtung = ort.clone().sub(licht.target.position).normalize(), r = kugel.radius, ab = r * 3 + 10, halb = r * 3 + 2;
           licht.position.copy(kugel.center).addScaledVector(richtung, ab);
           licht.target.position.copy(kugel.center);
-          wirf(licht, sch, 2048);
           Object.assign(licht.shadow.camera, { left: -halb, right: halb, top: halb, bottom: -halb, near: 0.1, far: ab + r * 6 + 20 });
           licht.shadow.camera.updateProjectionMatrix();
         }
-        w.lichter.add(licht, licht.target);
-        continue;
+        return;
       }
-      const licht = l.art === 'spot'
-        ? new THREE.SpotLight(l.farbe, l.staerke * NAH, l.reichweite, l.winkel * GRAD, l.rand, 2)
-        : new THREE.PointLight(l.farbe, l.staerke * NAH, l.reichweite, 2);
-      licht.position.copy(ort);
-      if (l.art === 'spot') { licht.target.position.set(...l.ziel); w.lichter.add(licht.target); }
+      licht.intensity = l.staerke * NAH; licht.distance = l.reichweite; licht.decay = 2;
+      if (l.art === 'spot') { licht.angle = l.winkel * GRAD; licht.penumbra = l.rand; }
       if (l.schatten) {
-        wirf(licht, sch, l.art === 'spot' ? 2048 : 1024);
         licht.shadow.camera.near = 0.1;
         licht.shadow.camera.far = l.reichweite || ort.distanceTo(kugel.center) + kugel.radius * 6 + 20;
+        licht.shadow.camera.updateProjectionMatrix();
       }
-      w.lichter.add(licht);
-    }
+    });
   }
 
   /** Gleicht die Three.js-Szene mit den Daten ab. Unveränderte Daten kosten nichts. */
-  function gleiche(id, d) {
-    const w = welt(id), stand = JSON.stringify(d);
+  function gleiche(id, d, zeit = 0) {
+    const w = welt(id), stand = JSON.stringify(d) + (d.objekte.some((o) => o.clip !== undefined) ? '|' + zeit : '');
     if (w.stand === stand) return w;
     const spiegel = D.spiegelung(d);
     w.szene.environment = spiegel > 0 ? umgebung() : null;
@@ -373,6 +406,7 @@ export function erstelle(D) {
         w.netze.set(o.id, n); w.objekte.add(n);
       }
       if (ausDatei) fuelle(n, o);
+      if (o.art === 'modell') bewege(n, o, zeit);
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
@@ -402,9 +436,9 @@ export function erstelle(D) {
    * Zeichnet das Filmbild einer 3D-Ebene (1920 × 1080, durchsichtiger Grund) und gibt die Zeichenfläche zurück.
    * Das Ergebnis muss sofort übernommen werden; der nächste Aufruf überschreibt es.
    */
-  function zeichne(id, d) {
+  function zeichne(id, d, zeit = 0) {
     if (verloren) return null;
-    const w = gleiche(id, d);
+    const w = gleiche(id, d, zeit);
     const hilfen = sicht && sicht.id === id ? sicht.hilfen : null;
     if (hilfen) hilfen.visible = false;
     renderer.setClearColor(0x000000, 0);
@@ -420,7 +454,7 @@ export function erstelle(D) {
       if (sicht && sicht.id === id) sichtAus();
       w.nurSicht.clear();
       for (const n of w.netze.values()) entsorge(n);
-      leere(w.lichter);
+      leere(w.lichter); w.lichtSig = null;
       welten.delete(id);
     }
     raeume();
@@ -460,7 +494,7 @@ export function erstelle(D) {
    */
   function sichtAn(ziel, id, d, o) {
     sichtAus();
-    const w = gleiche(id, d);
+    const w = gleiche(id, d, o.zeit || 0);
     const kamera = new THREE.PerspectiveCamera(45, B / H, 0.05, 5000);
     const k = d.kamera;
     kamera.position.set(k.ziel[0] + (k.lage[0] - k.ziel[0]) * 1.6 + 2, k.ziel[1] + Math.abs(k.lage[1] - k.ziel[1]) * 1.6 + 2, k.ziel[2] + (k.lage[2] - k.ziel[2]) * 1.6 + 2);
@@ -472,10 +506,10 @@ export function erstelle(D) {
     const raster = new THREE.GridHelper(20, 20, 0x5fa8c9, 0x2c3f5c);
     const achsen = new THREE.AxesHelper(1.5);
     const filmHilfe = new THREE.CameraHelper(w.kamera);
-    const marken = new THREE.Group();
-    hilfen.add(raster, achsen, filmHilfe, marken, griffBild);
+    const marken = new THREE.Group(), wege = new THREE.Group();
+    hilfen.add(raster, achsen, filmHilfe, marken, wege, griffBild);
     w.szene.add(hilfen);
-    sicht = { id, w, ziel, kamera, bahn, griff, hilfen, filmHilfe, marken, o, faellig: false, unten: null, zieht: false };
+    sicht = { id, w, ziel, kamera, bahn, griff, hilfen, filmHilfe, marken, wege, o, faellig: false, unten: null, zieht: false };
     bahn.addEventListener('change', plane);
     griff.addEventListener('change', plane);
     griff.addEventListener('dragging-changed', (e) => {
@@ -505,16 +539,26 @@ export function erstelle(D) {
     };
     ziel.addEventListener('pointerdown', sicht.runter);
     ziel.addEventListener('pointerup', sicht.hoch);
-    sichtNeu(d, o.wahl, o.modus, o.licht || null);
+    sichtNeu(d, o.wahl, o.modus, o.licht || null, o.zeit || 0, o.wege || []);
   }
   /**
    * Übernimmt geänderte Daten, Auswahl und Griffart in die Arbeitsansicht.
    * @param {{nr:number, teil:'lage'|'ziel'}|null} [licht] Seit 11.3: Hält der Griff ein Licht (oder sein Ziel), steht es hier.
+   * @param {number} [zeit] Seit 11.4: Sekunden seit Beginn der Ebene (für Modell-Animationen).
+   * @param {{punkte:number[][], farbe?:string}[]} [wege] Seit 11.4: Bahnen, die als Linien erscheinen.
    */
-  function sichtNeu(d, wahl, modus, licht) {
+  function sichtNeu(d, wahl, modus, licht, zeit = 0, wege = []) {
     if (!sicht) return;
-    gleiche(sicht.id, d);
+    gleiche(sicht.id, d, zeit);
     markiere(d);
+    // Etappe 11.4 · Wege: die Bahn der Kamera und des gewählten Objekts oder Lichts durch die Keyframes.
+    for (const k of [...sicht.wege.children]) { sicht.wege.remove(k); k.geometry.dispose(); k.material.dispose(); }
+    for (const weg of wege) {
+      if (!weg.punkte || weg.punkte.length < 2) continue;
+      const linie = new THREE.Line(new THREE.BufferGeometry().setFromPoints(weg.punkte.map((p) => new THREE.Vector3(...p))), new THREE.LineBasicMaterial({ color: weg.farbe || '#ffd98a', depthTest: false, transparent: true, opacity: 0.85 }));
+      linie.renderOrder = 4; linie.raycast = () => {};
+      sicht.wege.add(linie);
+    }
     const marke = licht ? sicht.marken.children.find((k) => k.isMesh && k.userData.licht === licht.nr && k.userData.teil === licht.teil) : null;
     const n = marke || (wahl != null ? sicht.w.netze.get(wahl) : null);
     if (n) sicht.griff.attach(n); else sicht.griff.detach();
@@ -545,7 +589,7 @@ export function erstelle(D) {
   }
   /** Zieht die Linien zwischen Licht und Ziel nach, auch während eine Marke gezogen wird. */
   function linien() {
-    for (const k of sicht.marken.children) if (k.isLine) { k.geometry.setFromPoints([k.userData.von.position, k.userData.bis.position]); }
+    for (const k of sicht.marken.children) if (k.isLine && k.userData.von) { k.geometry.setFromPoints([k.userData.von.position, k.userData.bis.position]); }
   }
   function sichtAus() {
     if (!sicht) return;
@@ -569,5 +613,5 @@ export function erstelle(D) {
     return [(p.x + 1) / 2, (1 - p.y) / 2];
   }
 
-  return { version: THREE.REVISION, zustand, bereit, beiNeu: (fn) => { beiNeu = fn; }, zeichne, behalte, sichtAn, sichtNeu, sichtAus, kameraAusSicht, ortInSicht, aktiv: () => (sicht ? sicht.id : null), verloren: () => verloren };
+  return { version: THREE.REVISION, zustand, clips, bereit, beiNeu: (fn) => { beiNeu = fn; }, zeichne, behalte, sichtAn, sichtNeu, sichtAus, kameraAusSicht, ortInSicht, aktiv: () => (sicht ? sicht.id : null), verloren: () => verloren };
 }
