@@ -81,7 +81,7 @@ test('11.4.4 Vorgaben und Einbindung: aktuelle Szene ist massgeblich, Anzeige im
   }
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const teil of ['id=kiBlick1144', 'Claude betrachtet: «', 'Bühne leer, bereit für eine eigene Idee']) assert.ok(szene.includes(teil), teil);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.2.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.2/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.3.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.3/);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /KODINI ANIMATION STUDIO · ETAPPE 11\.4\.4 · REGISSEUR BETRACHTET DIE GEÖFFNETE SZENE/);
 });

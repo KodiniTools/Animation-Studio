@@ -52,7 +52,7 @@ test('12.0 Regeln: Version, Pfad, Auflösung, Bereich', () => {
   assert.equal(B.andererAusschnitt('hd', { ...quer, breite: 1080, hoehe: 1920 }), true);
   assert.equal(B.andererAusschnitt('datei', { ...quer, breite: 1080, hoehe: 1920 }), false);
   assert.deepEqual(B.umfang({ start: 1, ende: 48 }, quer), { bilder: 48, sekunden: 2 });
-  assert.deepEqual(B.vorgabe(quer), { szene: 'S', aufloesung: 'datei', start: 1, ende: 48, engine: 'cycles', bild: 1, halb: true, skripte: false });
+  assert.deepEqual(B.vorgabe(quer), { szene: 'S', aufloesung: 'datei', start: 1, ende: 48, engine: 'cycles', bild: 1, halb: true, skripte: false, ton: false });
   assert.equal(B.zeitText(7.42), '7,4 s');
   assert.equal(B.zeitText(125), '2 min 05 s');
   assert.equal(B.zeitText(3725), '1 h 02 min');
@@ -60,7 +60,7 @@ test('12.0 Regeln: Version, Pfad, Auflösung, Bereich', () => {
 
 test('12.0 Regeln: Einstellungen werden geprüft, nichts wird still korrigiert', () => {
   const info = B.pruefeInfo({ blender: '4.5.0', dateiVersion: '4.5', szene: 'Scene', szenen: [{ name: 'Scene', start: 1, ende: 48, schritt: 1, fps: 24, breite: 1920, hoehe: 1080, prozent: 100, engine: 'CYCLES', kamera: 'Camera' }] });
-  assert.deepEqual(B.pruefe(E(), info), E());
+  assert.deepEqual(B.pruefe(E(), info), { ...E(), ton: false });
   assert.equal(B.pruefe({ ...E(), bild: undefined }, info).bild, 1);
   assert.throws(() => B.pruefe(E({ szene: 'Fehlt' }), info), /gibt es in dieser Datei nicht/);
   assert.throws(() => B.pruefe(E({ aufloesung: '8k' }), info), /Auflösung unbekannt/);
@@ -232,7 +232,7 @@ test('12.0 Einbindung: Server, Studio, Hilfsskript, Anleitung', () => {
   const studio = lies('studio.html');
   assert.match(studio, /<button id=blender120btn[^>]*>Blender<\/button>/);
   assert.match(studio, /<iframe hidden title="Blender" id=blender120 /);
-  assert.match(studio, /Lokal · Etappe 12\.2/);
+  assert.match(studio, /Lokal · Etappe 12\.3/);
   const py = lies('blender120.py');
   assert.doesNotMatch(py, /save_mainfile|save_as_mainfile|wm\.save/, 'das Hilfsskript speichert die .blend-Datei nie');
   assert.match(py, /BLENDER_EEVEE_NEXT/);
@@ -240,7 +240,7 @@ test('12.0 Einbindung: Server, Studio, Hilfsskript, Anleitung', () => {
   const seite = lies('blender.html');
   assert.doesNotMatch(seite, /ß/);
   assert.match(seite, /<script src="\/blender120\.js"><\/script>/);
-  assert.equal(JSON.parse(lies('package.json')).version, '12.2.0');
+  assert.equal(JSON.parse(lies('package.json')).version, '12.3.0');
   assert.match(lies('Anleitung.txt'), /KODINI ANIMATION STUDIO · ETAPPE 12\.0 · BLENDER: PROJEKT ÖFFNEN UND VORSCHAU/);
   assert.match(lies('.gitignore'), /^StudioDaten\/$/m);
 });

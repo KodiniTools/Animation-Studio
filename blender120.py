@@ -1,4 +1,4 @@
-# Etappe 12.0 · Blender-Integration: Hilfsskript, das Blender im Hintergrund ausführt.
+# Etappe 12.0 bis 12.3 · Blender-Integration: Hilfsskript, das Blender im Hintergrund ausführt.
 #
 # Aufruf durch das Studio (blender120.cjs), nie von Hand nötig:
 #   blender --background --disable-autoexec <Datei.blend> --python blender120.py -- <Auftrag.json>
@@ -37,6 +37,25 @@ def gleiche_datei(a, b):
         return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
+def hat_ton(s):
+    # Ton einer Szene: nicht stumme Tonspuren im Video-Editor oder Lautsprecher-Objekte mit Klang.
+    try:
+        se = s.sequence_editor
+        if se is not None:
+            alle = getattr(se, "strips_all", None)  # ab 5.0
+            if alle is None:
+                alle = se.sequences_all
+            for x in alle:
+                if x.type == "SOUND" and not x.mute:
+                    return True
+        for o in s.objects:
+            if o.type == "SPEAKER" and o.data is not None and o.data.sound is not None and not o.data.muted:
+                return True
+    except Exception:  # noqa: BLE001 · im Zweifel ohne Ton
+        pass
+    return False
+
+
 def szene_info(s):
     r = s.render
     samples = None
@@ -56,6 +75,7 @@ def szene_info(s):
         "engine": r.engine,
         "kamera": s.camera.name if s.camera else None,
         "samples": samples,
+        "ton": hat_ton(s),
     }
 
 
@@ -124,6 +144,14 @@ def folge(auftrag):
         r.resolution_x, r.resolution_y = int(mass[0]), int(mass[1])
         r.resolution_percentage = 100
     s.frame_start, s.frame_end = int(auftrag["start"]), int(auftrag["ende"])
+    ton = auftrag.get("tonDatei")
+    if ton and not os.path.isfile(ton):
+        # Ton des Bereichs als WAV mischen (dauert Sekunden). Scheitert das, entsteht das Video ohne Ton.
+        try:
+            bpy.ops.sound.mixdown(filepath=ton, check_existing=False, relative_path=False, container="WAV", codec="PCM", format="S16")
+            melde({"ton": os.path.isfile(ton)})
+        except Exception as e:  # noqa: BLE001
+            melde({"tonFehler": str(e)[:200]})
     r.use_border = False
     r.use_file_extension = True
     r.use_overwrite = False

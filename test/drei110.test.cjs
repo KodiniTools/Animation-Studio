@@ -291,9 +291,9 @@ test('Einbindung 11.0: Server, Szeneneditor, Version und Anleitung', () => {
     const rel = m[1] === 'three' ? 'build/three.module.js' : m[1].replace('three/addons/', 'examples/jsm/');
     assert.ok(drei110.FREI.some((r) => r.test(rel)), rel + ' ist freigegeben');
   }
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.2.0');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.2/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 12\.2/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.3.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.3/);
+  assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 12\.3/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /3D-Ebene im Szeneneditor \(11\.0\)/);
   // 11.0.1: rechte Spalte mit einer Scrollleiste, Bühne bleibt stehen
   assert.ok(szene.includes('id=rechts111') && /#rechts111\{position:sticky[^}]*overflow-y:auto/.test(szene) && /\.middle>section:first-child\{position:sticky/.test(szene));

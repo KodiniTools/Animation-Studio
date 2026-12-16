@@ -334,8 +334,8 @@ test('Einbindung 9.3: Datei, Knöpfe, Liste, Version und Anleitung', () => {
   const quelle = fs.readFileSync(path.join(wurzel, 'pruef93.js'), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|require\('(node:)?(http|https|fs)'\)|document\.|window\./.test(quelle), 'pruef93.js rechnet nur: kein Netz, keine Dateien, keine Seite');
   assert.ok(!quelle.includes('ß'));
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.2/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.2.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.3/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.3.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.3/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.3/);
 });

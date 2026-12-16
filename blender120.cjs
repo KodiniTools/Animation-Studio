@@ -1,5 +1,5 @@
 'use strict';
-// Etappe 12.0 bis 12.2 · Blender-Integration, Serverteil.
+// Etappe 12.0 bis 12.3 · Blender-Integration, Serverteil.
 // Findet das installierte Blender, liest die Szenendaten einer .blend-Datei, rendert ein Vorschaubild
 // und (12.1) einen Bildbereich als PNG-Folge, aus der FFmpeg das MP4 für die Videothek baut.
 // Blender läuft als eigener Prozess im Hintergrund. Gerendert wird immer nur ein Auftrag gleichzeitig;
@@ -256,7 +256,8 @@ let videos = path.join(__dirname, 'Videos');
 const folgenOrdner = (id) => path.join(daten(), 'Folgen', id);
 const auftraegeDatei = () => path.join(daten(), 'auftraege.json');
 const altDatei = () => path.join(daten(), 'auftrag.json'); // 12.1 kannte genau einen Auftrag
-const FELDER = ['id', 'datei', 'groesse', 'geaendert', 'szene', 'engine', 'aufloesung', 'mass', 'start', 'ende', 'schritt', 'fps', 'bilder', 'skripte', 'behalten', 'zustand', 'fehler', 'video', 'breite', 'hoehe', 'erstellt', 'sekunden'];
+const FELDER = ['id', 'datei', 'groesse', 'geaendert', 'szene', 'engine', 'aufloesung', 'mass', 'start', 'ende', 'schritt', 'fps', 'bilder', 'skripte', 'behalten', 'zustand', 'fehler', 'video', 'breite', 'hoehe', 'erstellt', 'sekunden', 'ton', 'hinweis'];
+const tonDatei = (id) => path.join(folgenOrdner(id), 'ton.wav');
 const ZUSTAENDE = ['wartet', 'laeuft', 'fertig', 'abgebrochen', 'unterbrochen', 'fehler'];
 const OFFEN = ['wartet', 'unterbrochen']; // diese Aufträge nimmt die Warteschlange der Reihe nach
 const naechster = () => liste.find((a) => OFFEN.includes(a.zustand)) || null;
@@ -277,14 +278,53 @@ let geladen = false;
 function lade() {
   if (geladen) return;
   geladen = true; liste = []; schlange = false; letzter = null;
-  let roh = [];
-  try { roh = JSON.parse(fs.readFileSync(auftraegeDatei(), 'utf8')).auftraege; }
-  catch { try { roh = [JSON.parse(fs.readFileSync(altDatei(), 'utf8'))]; } catch { /* keine Aufträge */ } }
+  let roh = [], gelesen = false;
+  try { roh = JSON.parse(fs.readFileSync(auftraegeDatei(), 'utf8')).auftraege; gelesen = Array.isArray(roh); }
+  catch { try { roh = [JSON.parse(fs.readFileSync(altDatei(), 'utf8'))]; gelesen = true; } catch { /* keine Aufträge */ } }
   for (const a of Array.isArray(roh) ? roh : []) {
     if (!gueltig(a) || liste.length >= B.GRENZEN.auftraege || liste.some((x) => x.id === a.id)) continue;
     if (a.zustand === 'laeuft') { a.zustand = 'unterbrochen'; a.fehler = null; }
     liste.push(a);
   }
+  raeumeReste(gelesen);
+}
+/**
+ * Reste früherer Sitzungen entfernen (12.3): Einzelbilder ohne Auftrag, liegen gebliebene Auftragsdateien
+ * und halbe Videos. Einzelbilder nur, wenn die Auftragsliste lesbar war; sonst bleibt alles liegen.
+ */
+function raeumeReste(listeGelesen) {
+  const alt = (f) => { try { return Date.now() - fs.statSync(f).mtimeMs > 3600000; } catch { return false; } };
+  const namen = (o) => { try { return fs.readdirSync(o); } catch { return []; } };
+  let weg = 0;
+  if (listeGelesen) for (const n of namen(path.join(daten(), 'Folgen'))) if (UUID.test(n) && !liste.some((a) => a.id === n)) { fs.rmSync(folgenOrdner(n), { recursive: true, force: true }); weg++; }
+  for (const n of namen(daten())) if (/^auftrag-[a-f0-9-]{36}\.json$/.test(n) && alt(path.join(daten(), n))) { fs.rmSync(path.join(daten(), n), { force: true }); weg++; }
+  for (const n of namen(videos)) if (/^[a-f0-9-]{36}\.part$/.test(n) && UUID.test(n.slice(0, 36)) && alt(path.join(videos, n))) { fs.rmSync(path.join(videos, n), { force: true }); weg++; }
+  return weg;
+}
+/** Freier Platz in Bytes auf den Laufwerken von StudioDaten und Videos (der kleinere Wert), oder null. */
+function freierPlatz() {
+  if (/^\d+$/.test(process.env.KODINI_BLENDER_FREI || '')) return Number(process.env.KODINI_BLENDER_FREI); // Prüfhilfe für die Tests
+  let min = null;
+  for (let o of [daten(), videos]) {
+    try {
+      while (!fs.existsSync(o) && path.dirname(o) !== o) o = path.dirname(o);
+      const s = fs.statfsSync(o), f = Number(s.bavail) * Number(s.bsize);
+      if (Number.isFinite(f) && (min === null || f < min)) min = f;
+    } catch { /* Laufwerk nicht abfragbar */ }
+  }
+  return min;
+}
+let ffmpegDa = null, ffmpegZeit = 0;
+/** Ist FFmpeg erreichbar? Das Ergebnis gilt eine Minute. */
+function hatFfmpeg() {
+  if (ffmpegDa !== null && Date.now() - ffmpegZeit < 60000) return Promise.resolve(ffmpegDa);
+  return new Promise((fertig) => execFile('ffmpeg', ['-version'], { windowsHide: true, timeout: 10000 }, (err) => { ffmpegDa = !err; ffmpegZeit = Date.now(); fertig(ffmpegDa); }));
+}
+/** Bytes aller Dateien eines Ordners (nicht rekursiv). */
+function ordnerGroesse(o) {
+  let n = 0;
+  try { for (const e of fs.readdirSync(o)) { try { n += fs.statSync(path.join(o, e)).size; } catch { /* eben gelöscht */ } } } catch { /* kein Ordner */ }
+  return n;
 }
 /** Ein PNG gilt als vollständig, wenn es mit dem Schlussblock IEND endet. */
 function pngGanz(datei) {
@@ -307,11 +347,13 @@ function pruefeFolge(a) {
   return da;
 }
 /** PNG-Folge an FFmpeg geben und das MP4 in den Ordner Videos legen. */
-async function baueVideo(a) {
+async function baueVideo(a, ton) {
   const name = B.videoname(a.datei, a.id), tmp = path.join(videos, a.id + '.part');
   fs.mkdirSync(videos, { recursive: true });
   fs.rmSync(tmp, { force: true });
-  const kind = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(a.fps), '-c:v', 'png', '-i', 'pipe:0', '-an',
+  // Mit Ton: das WAV aus Blender als zweite Eingabe, als AAC ins MP4, auf die Länge der Bilder begrenzt.
+  const tonArgs = ton ? [['-i', ton], ['-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k', '-t', (a.bilder / a.fps).toFixed(4)]] : [[], ['-an']];
+  const kind = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(a.fps), '-c:v', 'png', '-i', 'pipe:0', ...tonArgs[0], ...tonArgs[1],
     '-vf', 'scale=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-threads', '4', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', tmp],
   { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   const l = lauf = { art: 'video', kind, abgebrochen: false };
@@ -344,17 +386,20 @@ async function baueVideo(a) {
 /** Einen Auftrag ausführen: fehlende Bilder rendern, dann das Video bauen. Läuft im Hintergrund. */
 async function rendere(a) {
   const nummern = new Set(B.bildnummern(a.start, a.ende, a.schritt));
-  Object.assign(a, { zustand: 'laeuft', phase: 'bilder', fehler: null, zeiten: [], bild: null, sample: null, von: null, letztes: null, beginn: Date.now(), vorhanden: pruefeFolge(a) });
+  Object.assign(a, { zustand: 'laeuft', phase: 'bilder', fehler: null, hinweis: null, zeiten: [], bild: null, sample: null, von: null, letztes: null, beginn: Date.now(), vorhanden: pruefeFolge(a), platzStopp: false, belegtBytes: null });
+  const tonDa = () => { try { return fs.statSync(tonDatei(a.id)).size > 44; } catch { return false; } };
+  let tonFehler = null, gezaehlt = 0;
   sichere();
   try {
     if (a.vorhanden.size) a.letztes = Math.max(...a.vorhanden);
-    if (a.vorhanden.size < a.bilder) {
+    if (a.vorhanden.size < a.bilder || (a.ton && !tonDa())) {
       fs.mkdirSync(folgenOrdner(a.id), { recursive: true });
       let t0 = Date.now(), erstes = true;
-      const r = await starte('folge', { datei: a.datei, szene: a.szene, engine: a.engine, mass: a.mass, start: a.start, ende: a.ende, ordner: folgenOrdner(a.id) }, {
+      const r = await starte('folge', { datei: a.datei, szene: a.szene, engine: a.engine, mass: a.mass, start: a.start, ende: a.ende, ordner: folgenOrdner(a.id), tonDatei: a.ton ? tonDatei(a.id) : null }, {
         skripte: a.skripte,
         beiZeile: (g) => {
-          if (g.art === 'bild') { a.bild = g.bild; a.sample = g.sample; a.von = g.von; }
+          if (g.art === 'meldung') { if (g.daten && g.daten.tonFehler) tonFehler = String(g.daten.tonFehler).slice(0, 200); }
+          else if (g.art === 'bild') { a.bild = g.bild; a.sample = g.sample; a.von = g.von; }
           else if (g.art === 'gespeichert') {
             const n = B.bildAusPfad(g.pfad);
             if (n === null || !nummern.has(n)) return;
@@ -363,10 +408,18 @@ async function rendere(a) {
             if (!erstes) a.zeiten.push((jetzt - t0) / 1000);
             erstes = false; t0 = jetzt;
             a.vorhanden.add(n); a.letztes = n; a.sample = a.von = null;
+            // Gemessene Bildgrösse verbessert die Platzschätzung; wird der Platz knapp, hält das Studio an, bevor das Laufwerk voll ist.
+            try { const gr = fs.statSync(g.pfad).size; gezaehlt++; a.jeBildBytes = a.jeBildBytes ? a.jeBildBytes + (gr - a.jeBildBytes) / Math.min(gezaehlt, 20) : gr; } catch { /* Bild eben nicht lesbar */ }
+            if (gezaehlt % 5 === 0) { const f = freierPlatz(); if (f !== null && f < B.MINDEST_FREI / 2 && lauf) { a.platzStopp = true; beende(lauf); } }
           }
         },
       });
       a.vorhanden = pruefeFolge(a);
+      if (a.platzStopp) {
+        a.zustand = 'fehler';
+        a.fehler = 'Angehalten, weil der Speicherplatz fast aufgebraucht ist (' + B.groesseText(freierPlatz() ?? 0) + ' frei). ' + a.vorhanden.size + ' von ' + a.bilder + ' Bildern sind fertig.\nBitte Platz schaffen und «Fortsetzen» wählen.';
+        return;
+      }
       if (r.abgebrochen) { a.zustand = 'abgebrochen'; return; }
       const f = r.meldungen.find((m) => m.fehler);
       if (f) { a.zustand = 'fehler'; a.fehler = String(f.fehler).slice(0, 400); return; }
@@ -377,7 +430,9 @@ async function rendere(a) {
       }
     }
     a.phase = 'video'; a.bild = a.sample = a.von = null;
-    a.video = await baueVideo(a);
+    const mitTon = a.ton && tonDa();
+    if (a.ton && !mitTon) a.hinweis = 'Der Ton der Szene liess sich nicht schreiben' + (tonFehler ? ' (' + tonFehler + ')' : '') + '. Das Video hat keinen Ton.';
+    a.video = await baueVideo(a, mitTon ? tonDatei(a.id) : null);
     a.zustand = 'fertig';
     if (!a.behalten) { fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true }); a.vorhanden = null; a.letztes = null; }
   } catch (e) {
@@ -396,6 +451,13 @@ async function laufe(a) {
     const d = pruefeDatei(a.datei);
     if (d.groesse !== a.groesse || d.geaendert !== a.geaendert) throw Error('Die .blend-Datei wurde seit dem Einreihen geändert. Bitte das Projekt neu öffnen und neu einreihen.');
   } catch (e) { a.zustand = 'fehler'; a.fehler = e.message; sichere(); return; }
+  const f = freierPlatz();
+  if (f !== null && f < B.MINDEST_FREI) {
+    a.zustand = 'fehler'; a.platzStopp = true;
+    a.fehler = 'Auf dem Laufwerk des Studios sind nur noch ' + B.groesseText(f) + ' frei. Das Studio rendert erst ab ' + B.groesseText(B.MINDEST_FREI) + ' freiem Platz.\nBitte Platz schaffen und «Fortsetzen» wählen.';
+    sichere(); return;
+  }
+  a.platzStopp = false;
   await rendere(a);
   letzter = a.id; // der eben beendete Auftrag steht in der grossen Anzeige, auch wenn inzwischen weitere eingereiht wurden
 }
@@ -408,7 +470,8 @@ function weiter(a) {
   if (belegt()) return;
   const n = a && a.id ? a : (schlange ? naechster() : null);
   if (!n) { schlange = false; return; }
-  laufe(n).catch(() => {}).then(() => { if (n.zustand === 'abgebrochen') schlange = false; setImmediate(weiter); });
+  // Bei Platzmangel würde jeder weitere Auftrag gleich scheitern: auch dann steht die Warteschlange.
+  laufe(n).catch(() => {}).then(() => { if (n.zustand === 'abgebrochen' || n.platzStopp) schlange = false; setImmediate(weiter); });
 }
 /**
  * Einen Bildbereich als Auftrag anlegen. Kehrt sofort zurück; der Fortschritt steht im Auftrag.
@@ -435,10 +498,10 @@ async function starteRender(p, einstellungen, behalten, warten) {
   const a = {
     id: randomUUID(), datei: d.datei, groesse: d.groesse, geaendert: d.geaendert, szene: e.szene, engine: e.engine, aufloesung: e.aufloesung,
     mass: B.AUFLOESUNGEN[e.aufloesung].mass, start: e.start, ende: e.ende, schritt: szene.schritt, fps: szene.fps, bilder, skripte: e.skripte,
-    behalten: behalten === true, zustand: 'wartet', fehler: null, video: null, breite: mass[0], hoehe: mass[1], erstellt: Date.now(), sekunden: 0,
+    behalten: behalten === true, ton: e.ton, hinweis: null, zustand: 'wartet', fehler: null, video: null, breite: mass[0], hoehe: mass[1], erstellt: Date.now(), sekunden: 0,
   };
   liste.push(a); letzter = a.id;
-  merke(d.datei, { szene: e.szene, aufloesung: e.aufloesung, start: e.start, ende: e.ende, engine: e.engine, skripte: e.skripte, behalten: a.behalten });
+  merke(d.datei, { szene: e.szene, aufloesung: e.aufloesung, start: e.start, ende: e.ende, engine: e.engine, skripte: e.skripte, behalten: a.behalten, ton: e.ton });
   const eingereiht = warten === true || belegt();
   if (warten !== true && eingereiht) schlange = true;
   sichere();
@@ -483,6 +546,19 @@ function raeumeFertige() {
   if (weg.length) sichere();
   return weg.length;
 }
+/** Behaltene Einzelbilder fertiger Aufträge löschen. Aufträge und Videos bleiben. Liefert die frei gewordenen Bytes. */
+function loescheBilder() {
+  lade();
+  let frei = 0;
+  for (const a of liste) {
+    if (a.zustand !== 'fertig' || !fs.existsSync(folgenOrdner(a.id))) continue;
+    frei += ordnerGroesse(folgenOrdner(a.id));
+    fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true });
+    a.vorhanden = null; a.letztes = null; a.belegtBytes = null; a.behalten = false;
+  }
+  if (frei) sichere();
+  return frei;
+}
 /** Einen wartenden Auftrag um einen Platz nach vorn (-1) oder hinten (1) rücken. */
 function verschiebe(id, um) {
   lade();
@@ -512,7 +588,11 @@ function sichtAuftrag(a) {
   if (a.vorhanden && a.letztes == null && a.vorhanden.size) a.letztes = Math.max(...a.vorhanden);
   const z = a.zustand === 'laeuft' && a.phase === 'bilder' ? B.restzeit(a.zeiten || [], a.bilder - fertig) : null;
   const offen = OFFEN.includes(a.zustand);
+  // Platz: was der Rest des Auftrags noch braucht, und was liegen gebliebene Einzelbilder eines fertigen Auftrags belegen
+  const bedarf = a.zustand === 'fertig' ? 0 : B.platzBedarf(a.breite, a.hoehe, a.bilder - fertig, a.jeBildBytes).bilder + B.platzBedarf(a.breite, a.hoehe, a.bilder).video;
+  if (a.zustand === 'fertig' && a.vorhanden && a.belegtBytes == null) a.belegtBytes = ordnerGroesse(folgenOrdner(a.id));
   return {
+    ton: a.ton === true, hinweis: a.hinweis || null, bedarf, belegt: a.zustand === 'fertig' && a.vorhanden ? a.belegtBytes || 0 : 0,
     id: a.id, zustand: a.zustand, phase: a.phase || null, datei: a.datei, szene: a.szene, engine: a.engine, start: a.start, ende: a.ende,
     bilder: a.bilder, fertig, bild: a.bild ?? null, sample: a.sample ?? null, von: a.von ?? null, letztes: a.vorhanden && a.letztes != null ? a.letztes : null,
     jeBild: z ? z.jeBild : null, rest: z ? z.rest : null, sekunden: a.zustand === 'laeuft' ? Math.round((a.sekunden || 0) + (Date.now() - a.beginn) / 1000) : a.sekunden || 0,
@@ -552,8 +632,9 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
   try {
     if (req.method === 'GET' && teil === 'stand') {
       lade();
-      const b = await finde();
-      return sende({ blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: belegt() || (schlange && !!naechster()), vorschau: sicht(vorschau), auftrag: sichtAuftrag(aktueller()), auftraege: liste.map(sichtAuftrag), schlange: sichtSchlange() });
+      const b = await finde(), sichten = liste.map(sichtAuftrag);
+      return sende({ frei: freierPlatz(), ffmpeg: await hatFfmpeg(), belegt: sichten.reduce((n, a) => n + a.belegt, 0), ordner: path.join(daten(), 'Folgen'),
+        blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: belegt() || (schlange && !!naechster()), vorschau: sicht(vorschau), auftrag: sichtAuftrag(aktueller()), auftraege: sichten, schlange: sichtSchlange() });
     }
     const m = /^bild\/([a-f0-9-]{36})\.png$/.exec(teil);
     if (req.method === 'GET' && m && UUID.test(m[1])) {
@@ -581,6 +662,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     if (teil === 'schlange') return sende({ aktiv: setzeSchlange(p.an === true) });
     if (teil === 'verschieben') return sende({ verschoben: verschiebe(String(p.id), p.um) });
     if (teil === 'aufraeumen') return sende({ entfernt: raeumeFertige() });
+    if (teil === 'bilderweg') return sende({ frei: loescheBilder() });
     if (teil === 'fortsetzen') return sende(await fortsetzen(String(p.id)));
     if (teil === 'verwerfen') return sende({ verworfen: verwerfe(String(p.id)) });
     return sende({ error: 'Unbekannte Anfrage.' }, 404);
@@ -591,6 +673,6 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
 Object.assign(module.exports, {
   finde, kandidaten, ordner, oeffne, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: belegt,
   starteRender, fortsetzen, verwerfe, auftrag: () => sichtAuftrag(aktueller()), auftraege: () => { lade(); return liste.map(sichtAuftrag); },
-  schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, setzeVideos: (o) => { videos = o; },
+  schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, loescheBilder, freierPlatz, hatFfmpeg, setzeVideos: (o) => { videos = o; },
   neuLaden: () => { geladen = false; liste = []; schlange = false; letzter = null; },
 });

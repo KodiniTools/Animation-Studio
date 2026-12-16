@@ -1,3 +1,95 @@
+KODINI ANIMATION STUDIO · ETAPPE 12.3 · BLENDER: TON, SPEICHERPLATZ, AUFRÄUMEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.3“.
+Neu ist test/blender123.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, blender120.py, medien.cjs (eine Zeile,
+„Programme prüfen“), studio.html (Versionsanzeige),
+testhilfe/attrappe-blender120.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0 bis 12.2 und 11.0 bis 11.4.4 vollständig. Keine
+npm-Installation. Die Aufträge der Warteschlange bleiben erhalten.
+Damit ist die Blender-Integration (Etappe 12) vollständig.
+
+Was ist neu
+- Ton: Enthält die Szene Ton, kommt er mit ins Video. Der Haken „Ton
+  der Szene ins Video übernehmen“ steht unter Einstellungen.
+- Speicherplatz: Unter dem Bildbereich steht der geschätzte Platzbedarf
+  und der freie Platz. Reicht er nicht, warnt das Studio vor dem Start
+  und hält einen laufenden Auftrag an, bevor das Laufwerk voll ist.
+- Aufräumen: Die Liste „Warteschlange“ zeigt, wie viel Platz behaltene
+  Einzelbilder belegen, und löscht sie auf Knopfdruck. Reste früherer
+  Sitzungen räumt das Studio beim Start selbst weg.
+- Programme prüfen: Fehlt FFmpeg, steht das oben auf der Blender-Seite.
+  „Programme prüfen“ im Studio meldet ein zu altes Blender.
+
+Ton
+- Als Ton gilt, was Blender selbst abspielt: Tonspuren im Video-Editor
+  (Sequencer) der Szene und Lautsprecher-Objekte. Unter „Angaben der
+  Datei“ steht „Ton: ja“ oder „nein“.
+- Mit Ton ist der Haken beim Öffnen gesetzt. Blender mischt den Ton des
+  Bereichs (Start- bis Endbild) als WAV, das Studio legt ihn als AAC
+  ins MP4. Das dauert nur Sekunden.
+- Ohne Ton in der Szene ist der Haken gesperrt, mit einer Erklärung.
+- Rendert die Szene nur jedes zweite oder dritte Bild (Bildschritt in
+  Blender grösser als 1), bleibt der Ton weg, weil er nicht zum Video
+  passen würde.
+- Lässt sich der Ton nicht mischen, entsteht das Video trotzdem. Beim
+  Auftrag steht dann „Das Video hat keinen Ton“ mit Blenders Meldung.
+- Lautstärke, Schnitt und Mischung bleiben wie in Blender eingestellt.
+
+Speicherplatz
+- Die Schätzung rechnet mit PNG-Einzelbildern (Full HD etwa 3 MB,
+  4K etwa 12 MB je Bild) und dem Video. Sie ist grob. Sobald Bilder
+  fertig sind, rechnet das Studio mit ihrer wirklichen Grösse weiter.
+- Reicht der Platz voraussichtlich nicht, fragt das Studio vor dem
+  Start nach. Du kannst trotzdem starten.
+- Unter 500 MB freiem Platz startet kein Auftrag. Fällt der freie
+  Platz während des Renderns unter 250 MB, hält das Studio den Auftrag
+  an. Fertige Bilder bleiben, nach dem Platzschaffen geht es mit
+  „Fortsetzen“ weiter. Die Warteschlange steht dann ebenfalls.
+- Geprüft werden die Laufwerke von StudioDaten und Videos.
+
+Aufräumen
+- „Einzelbilder löschen“ (in der Liste „Warteschlange“, nur sichtbar,
+  wenn es behaltene Einzelbilder gibt) löscht die Einzelbilder fertiger
+  Aufträge. Aufträge und Videos bleiben. Der Ordner steht als Hinweis
+  am Text „Behaltene Einzelbilder belegen …“ (Maus darauf halten).
+- Beim Start entfernt das Studio von selbst: Einzelbilder ohne Auftrag,
+  liegen gebliebene Auftragsdateien und halbe Videos (.part), jeweils
+  nur seine eigenen und nur, wenn sie älter als eine Stunde sind.
+
+Ausprobieren
+1. Ein Projekt mit Ton öffnen (oder in Blender im Video-Editor eine
+   Tonspur hinzufügen und speichern). „Angaben der Datei“ zeigt „Ton:
+   ja“, der Haken „Ton der Szene ins Video übernehmen“ ist gesetzt.
+2. Einen kurzen Bereich rendern. Die Meldung endet mit „liegt in der
+   Videothek des Studios, mit Ton.“ Das Video auf der Bühne abspielen.
+3. Auflösung 4K und einen langen Bereich wählen: Unter dem Bildbereich
+   steht der Platzbedarf und der freie Platz.
+4. Einen Auftrag mit „Einzelbilder nach dem Video behalten“ rendern.
+   Danach zeigt die Liste „Behaltene Einzelbilder belegen …“ und den
+   Knopf „Einzelbilder löschen“.
+
+Selbst prüfen
+- npm test (Node 22 oder neuer): 324 Tests, davon 6 neue für Ton,
+  Speicherplatz und Aufräumen. Sie laufen ohne installiertes Blender.
+
+Gesamtprüfung der Etappe 12 (alle zehn Funktionen)
+- Öffnen, Vorschau, Auflösung, Renderbereich, Engine, Fortschritt,
+  Restzeit, Warteschlange, Abbrechen und Import sind mit den Tests und
+  im Browser geprüft, dazu mit echtem Blender 4.5 und Cycles.
+
+Nur unter Windows prüfbar (hier nicht getestet)
+- blender.exe und taskkill beim Abbrechen, Eevee und Grafikkarte,
+  4K-Läufe, Blender 5, Ton aus Lautsprecher-Objekten.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 12.2 · BLENDER: WARTESCHLANGE FÜR MEHRERE PROJEKTE
 
 Update unter Windows

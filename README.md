@@ -176,9 +176,9 @@ Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle 
 - `drei110-seite.js`: `zeichne(id, stand, zeit)` und `sichtNeu(stand, wahl, modus, licht, zeit, wege)`; `zeit` = Sekunden seit Beginn der Ebene. `bewege` stellt einen `AnimationMixer` mit `setTime` auf den Augenblick, es läuft keine Uhr. `clips(o)` nennt Name und Dauer. Lichter werden nur neu gebaut, wenn sich Zahl, Art oder `schatten` ändern (`w.lichtSig`).
 - `szene.html`: `zeit110` (Zeit des Bildes in `draw`), `u110`, `sek110`, `zeitVon110`, `auge110(o)` (Stand an der Zeitmarke), `refresh110()` (behält die Zeitmarke), `kf110(o)` füllt `.kf110[data-z=objekt|kamera|licht]`, `clip110(o)` füllt `#dClipBox110` (`#dClip110`, `#dTempo110`, `#dSchleife110`), `sync110()` aus `sync53()`, Marken `.dia.drei` in `timeline53()`.
 
-## Blender-Arbeitsfläche (12.0 bis 12.2)
+## Blender-Arbeitsfläche (12.0 bis 12.3)
 
-Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Seit 12.1 rendert sie den Bereich mit Fortschritt, Abbrechen, Fortsetzen und Import (siehe unten). Seit 12.2 gibt es die Warteschlange. Ton folgt mit 12.3.
+Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Seit 12.1 rendert sie den Bereich mit Fortschritt, Abbrechen, Fortsetzen und Import (siehe unten). Seit 12.2 gibt es die Warteschlange, seit 12.3 Ton, Speicherplatzprüfung und Aufräumen.
 
 - `blender120.js`: Regeln ohne Blender (Einstellungen prüfen, Auflösungen, Blenders Ausgabe lesen), in Node getestet.
 - `blender120.cjs`: sucht Blender (`KODINI_BLENDER`, `Program Files\Blender Foundation\Blender <Version>`, PATH, mindestens 4.2), startet es ohne Shell als `blender --background --disable-autoexec <Datei> --python blender120.py -- <Auftrag.json>`, immer nur ein Renderprozess (das Lesen einer Datei darf daneben laufen). Routen unter `/blender120/`, schreibende nur mit passender `Origin`.
@@ -193,6 +193,12 @@ Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vor
 ### Warteschlange (12.2)
 
 `blender120.cjs` führt eine Liste von Aufträgen (höchstens 40) mit den Zuständen `wartet`, `laeuft`, `fertig`, `abgebrochen`, `unterbrochen`, `fehler`. „In die Warteschlange“ legt einen Auftrag nur an (`render` mit `warten: true`), „Bereich rendern“ startet ihn sofort oder reiht ihn ein, wenn Blender arbeitet. „Warteschlange starten“ (`schlange` mit `an: true`) nimmt wartende und unterbrochene Aufträge in Listenreihenfolge, immer einen gleichzeitig. Ein Fehler lässt den nächsten starten, ein Abbruch von Hand hält die Schlange an. Weitere Routen: `verschieben` (`um` -1 oder 1), `aufraeumen` (fertige entfernen). `stand` liefert `auftraege`, `schlange` und für die grosse Anzeige `auftrag`. Nach einem Neustart wird ein laufender Auftrag `unterbrochen`, die Schlange steht still. Vor jedem Start prüft der Server, ob die `.blend`-Datei noch dieselbe ist. Je Datei merkt `zuletzt.json` die Einstellungen des letzten Auftrags.
+
+### Ton, Speicherplatz, Aufräumen (12.3)
+
+- Ton: `blender120.py` meldet je Szene `ton` (nicht stumme Tonspuren im Sequencer oder Lautsprecher mit Klang) und mischt im Lauf `folge` vor dem Rendern den Bereich mit `bpy.ops.sound.mixdown` als `ton.wav` in den Ordner der Einzelbilder. FFmpeg bekommt das WAV als zweite Eingabe (AAC 192 kbit/s, auf `Bilder / Bildrate` begrenzt). Scheitert das Mischen, entsteht das Video ohne Ton und der Auftrag trägt einen `hinweis`. Ton gibt es nur bei Bildschritt 1.
+- Speicherplatz: `freierPlatz()` fragt die Laufwerke von `StudioDaten` und `Videos` ab (`fs.statfsSync`). Unter 500 MB (`MINDEST_FREI`) startet kein Auftrag, unter 250 MB hält der Server den laufenden Auftrag an (geprüft nach jedem fünften Bild); beides stoppt auch die Warteschlange. `platzBedarf()` schätzt Einzelbilder und Video, ab dem ersten fertigen Bild mit der gemessenen Grösse. `stand` liefert `frei`, `ffmpeg`, `belegt`, `ordner`; je Auftrag `bedarf`, `belegt`, `ton`, `hinweis`. Die Umgebungsvariable `KODINI_BLENDER_FREI` (Bytes) ersetzt den gemessenen Wert in Tests.
+- Aufräumen: Route `bilderweg` löscht behaltene Einzelbilder fertiger Aufträge. Beim Laden der Aufträge entfernt `raeumeReste()` Bildordner ohne Auftrag (nur bei lesbarer Auftragsliste), `auftrag-<uuid>.json` und `<uuid>.part`, die älter als eine Stunde sind.
 
 ## Marke aus Website (10.0 und 10.1)
 

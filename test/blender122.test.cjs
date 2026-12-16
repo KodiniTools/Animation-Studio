@@ -59,7 +59,7 @@ test('12.2 Vorbereiten: mehrere Aufträge warten, nichts startet von selbst, Rei
   const ablage = JSON.parse(fs.readFileSync(path.join(M.daten(), 'auftraege.json'), 'utf8'));
   assert.deepEqual(ablage.auftraege.map((x) => [x.id, x.zustand, x.behalten]), [[a.id, 'wartet', false], [b.id, 'wartet', true], [c.id, 'wartet', false]]);
   // Einstellungen des letzten Auftrags je Datei
-  assert.deepEqual((await M.oeffne(EINS)).einst, { szene: 'Scene', aufloesung: 'hd', start: 10, ende: 11, engine: 'cycles', skripte: false, behalten: false });
+  assert.deepEqual((await M.oeffne(EINS)).einst, { szene: 'Scene', aufloesung: 'hd', start: 10, ende: 11, engine: 'cycles', skripte: false, behalten: false, ton: false });
   assert.deepEqual((await M.oeffne(ZWEI)).einst.behalten, true);
   assert.equal((await M.oeffne(LANGSAM)).einst, null);
   // entfernen
@@ -237,8 +237,8 @@ test('12.2 Einbindung: Seite, Version, Anleitung', () => {
   for (const id of ['qNeu', 'qStart', 'qHalt', 'qLeer', 'qListe', 'qBox', 'qZeile', 'qInfo']) assert.match(seite, new RegExp('id=' + id + '[ >]'), id);
   assert.doesNotMatch(seite, /ß/);
   assert.match(seite, /warten:warten===true/);
-  assert.match(lies('studio.html'), /Lokal · Etappe 12\.2/);
-  assert.equal(JSON.parse(lies('package.json')).version, '12.2.0');
-  assert.match(lies('Anleitung.txt'), /^KODINI ANIMATION STUDIO · ETAPPE 12\.2 · BLENDER: WARTESCHLANGE/);
+  assert.match(lies('studio.html'), /Lokal · Etappe 12\.3/);
+  assert.equal(JSON.parse(lies('package.json')).version, '12.3.0');
+  assert.match(lies('Anleitung.txt'), /KODINI ANIMATION STUDIO · ETAPPE 12\.2 · BLENDER: WARTESCHLANGE/);
   assert.match(lies('README.md'), /### Warteschlange \(12\.2\)/);
 });

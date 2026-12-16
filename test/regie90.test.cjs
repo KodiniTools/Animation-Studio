@@ -251,8 +251,8 @@ test('Einbindung 9.0: Szeneneditor, Server, Assistent, Version und Anleitung', (
   assert.ok(regie.length > 3000 && !/fetch\(|\/ki\//.test(regie), 'das Bedienfeld Drehbuch ruft weder den Server noch die KI');
   assert.match(html, /indexedDB\.open\('KodiniSzene51',2\)/, 'Datenbank bleibt bei Version 2');
   assert.match(fs.readFileSync(path.join(wurzel, 'ki82.js'), 'utf8'), /if \(neu\.regie && v !== alt\) R\.dauer\(neu, alt, v\);/);
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.2/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.2.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.3/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.3.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /^KODINI ANIMATION STUDIO · ETAPPE 9\.0/m);
 });
 

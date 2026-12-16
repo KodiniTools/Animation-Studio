@@ -205,8 +205,8 @@ test('12.1 Einbindung: Hilfsskript, Seite, Studio, Anleitung', () => {
   assert.doesNotMatch(seite, /folgt mit Etappe 12\.1/);
   const studio = lies('studio.html');
   assert.match(studio, /e\.data\?\.blender120/);
-  assert.match(studio, /Lokal · Etappe 12\.2/);
+  assert.match(studio, /Lokal · Etappe 12\.3/);
   assert.match(lies('server.cjs'), /blender120\.cjs"\)\(req,res,url,folder\)/);
-  assert.equal(JSON.parse(lies('package.json')).version, '12.2.0');
+  assert.equal(JSON.parse(lies('package.json')).version, '12.3.0');
   assert.match(lies('Anleitung.txt'), /KODINI ANIMATION STUDIO · ETAPPE 12\.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT/);
 });

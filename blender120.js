@@ -61,7 +61,7 @@
         fps: Math.round(fps * 1000) / 1000, breite: s.breite, hoehe: s.hoehe,
         prozent: ganz(s.prozent, 1, 10000) ? s.prozent : 100,
         engine: text(s.engine, 40), kamera: s.kamera ? text(s.kamera, GRENZEN.name) : null,
-        samples: ganz(s.samples, 1, 1000000) ? s.samples : null,
+        samples: ganz(s.samples, 1, 1000000) ? s.samples : null, ton: s.ton === true,
       };
     });
     const aktiv = szenen.some((s) => s.name === roh.szene) ? roh.szene : szenen[0].name;
@@ -85,11 +85,14 @@
     return !!m && Math.abs(m[0] / m[1] - szene.breite / szene.hoehe) > 0.005;
   }
 
+  /** Ton lässt sich übernehmen, wenn die Szene Ton enthält und jedes Bild gerendert wird (Schritt 1). */
+  const tonMoeglich = (szene) => szene.ton === true && szene.schritt === 1;
+
   /** Vorgabe für die Einstellungen einer frisch geöffneten Szene: alles wie in der Datei. */
   function vorgabe(szene) {
     return {
       szene: szene.name, aufloesung: 'datei', start: szene.start, ende: szene.ende,
-      engine: engineKurz(szene.engine) || 'eevee', bild: szene.start, halb: true, skripte: false,
+      engine: engineKurz(szene.engine) || 'eevee', bild: szene.start, halb: true, skripte: false, ton: tonMoeglich(szene),
     };
   }
 
@@ -107,9 +110,11 @@
     if (e.ende < e.start) fehler('Das Endbild liegt vor dem Startbild.');
     const bild = e.bild === undefined ? e.start : e.bild;
     if (!ganz(bild, 0, GRENZEN.bild)) fehler('Das Vorschaubild muss eine ganze Zahl ab 0 sein.');
+    if (e.ton === true && !szene.ton) fehler('Die Szene «' + szene.name + '» enthält keinen Ton.');
+    if (e.ton === true && szene.schritt !== 1) fehler('Ton lässt sich nur übernehmen, wenn jedes Bild gerendert wird (Bildschritt 1).');
     return {
       szene: szene.name, aufloesung: e.aufloesung, start: e.start, ende: e.ende, engine: e.engine,
-      bild, halb: e.halb === true, skripte: e.skripte === true,
+      bild, halb: e.halb === true, skripte: e.skripte === true, ton: e.ton === true,
     };
   }
 
@@ -117,6 +122,24 @@
   function umfang(e, szene) {
     const bilder = Math.floor((e.ende - e.start) / szene.schritt) + 1;
     return { bilder, sekunden: Math.round(bilder / szene.fps * 100) / 100 };
+  }
+
+  /** Unter diesem freien Platz (Bytes) startet das Studio keinen Auftrag; bei der Hälfte hält es einen laufenden an. */
+  const MINDEST_FREI = 500 * 1048576;
+  /**
+   * Grobe Schätzung des Platzbedarfs in Bytes: PNG-Einzelbilder (8 Bit RGB, etwa halb so gross wie
+   * unkomprimiert) und das MP4. `jeBild` ersetzt die Schätzung durch die gemessene Grösse fertiger Bilder.
+   */
+  function platzBedarf(breite, hoehe, bilder, jeBild) {
+    const px = breite * hoehe;
+    const b = Math.round(bilder * (jeBild > 0 ? jeBild : px * 1.5)), v = Math.round(bilder * px * 0.15);
+    return { bilder: b, video: v, summe: b + v };
+  }
+  /** Bytes als «850 MB» oder «1,2 GB». */
+  function groesseText(n) {
+    if (!Number.isFinite(n) || n < 0) return '–';
+    if (n >= 1073741824) return (n / 1073741824).toFixed(n >= 10737418240 ? 0 : 1).replace('.', ',') + ' GB';
+    return Math.max(1, Math.round(n / 1048576)) + ' MB';
   }
 
   const dauer = (text) => {
@@ -194,5 +217,6 @@
   return {
     AUFLOESUNGEN, ENGINES, MINDEST, GRENZEN, MARKE,
     version, versionGenug, pfadGueltig, engineKurz, pruefeInfo, masse, andererAusschnitt, vorgabe, pruefe, umfang, liesZeile, zeitText, bildnummern, bildname, bildAusPfad, restzeit, videoname, VIDEONAME,
+    tonMoeglich, platzBedarf, groesseText, MINDEST_FREI,
   };
 });
