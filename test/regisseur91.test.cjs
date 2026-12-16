@@ -72,6 +72,22 @@ test('pruefeRegieAnfrage: Aufgabe, Stufe, Szene und Drehbuch werden geprüft', (
   assert.ok(!K.nachricht({ art: 'frei', anweisung: 'x', szene: sz, verlauf: [], ebene: null, stufe: 'co' }).includes('Stufe Assistent'));
 });
 
+test('Aufgabe ideen: Claude bekommt nur den Bestand als Material, nicht den jetzigen Ablauf', () => {
+  const voll = K.beschreibe(szene(), { bilder: [{ name: 'logo.png', breite: 400, hoehe: 400 }], musik: { name: 'lied.wav' } });
+  assert.ok(voll.ebenen.length > 0);
+  const b = K.bestand(voll);
+  assert.deepEqual(Object.keys(b).sort(), ['bilder', 'breite', 'dauer', 'hoehe', 'musik', 'texte']);
+  assert.deepEqual(b.texte, [...new Set(voll.ebenen.filter((e) => e.art === 'text').map((e) => e.text))]);
+  assert.deepEqual(K.bestand(null), { breite: undefined, hoehe: undefined, dauer: undefined, texte: [] });
+  const t = K.nachrichtRegie({ aufgabe: 'ideen', stufe: 'co', anweisung: 'für eine Bäckerei', szene: voll, verlauf: [] });
+  assert.ok(t.includes('Bestand als JSON (Material, keine Vorlage)') && t.includes('logo.png') && t.includes('für eine Bäckerei'));
+  for (const wort of ['"ebenen"', '"hintergrund"', '"kamera"', '"keyframes"', '"effekte"', '"drehbuch"', 'Aktuelle Szene']) assert.ok(!t.includes(wort), wort);
+  const st = K.nachrichtRegie({ aufgabe: 'storyboard', stufe: 'co', anweisung: '', szene: voll, verlauf: [] });
+  assert.ok(st.includes('Aktuelle Szene als JSON') && st.includes('"ebenen"'), 'alle anderen Aufgaben sehen die ganze Szene');
+  assert.match(K.systemRegie(), /ideen: Entwickle drei eigene, neue Konzepte[^\n]*Beschreibe nicht, was schon da ist/);
+  assert.match(K.systemRegie(), /storyboard:[^\n]*plane frei danach/);
+});
+
 test('nachrichtRegie: Aufgabe, Stufe, Verlauf, Szene und Anweisung', () => {
   const t = K.nachrichtRegie({ aufgabe: 'storyboard', stufe: 'assistent', anweisung: 'Drei Teile', szene: K.beschreibe(szene()), verlauf: [{ rolle: 'du', text: 'Hallo' }, { rolle: 'ki', text: 'Guten Tag' }] });
   for (const wort of ['Nutzer: Hallo', 'Regisseur: Guten Tag', '"dauer":8', 'Aufgabe storyboard', 'Stufe Assistent', 'Anweisung des Nutzers: Drei Teile']) assert.ok(t.includes(wort), wort);
@@ -295,7 +311,7 @@ test('Einbindung 9.1: Bedienfeld im Szeneneditor, Version und Anleitung', () => 
   for (const wort of ["'/ki/regie'", 'K82.wendeRegieAn', 'K82.REGIE_AUFGABEN', "stufe==='assistent'", 'kodini-regisseur91']) assert.ok(html.includes(wort), wort);
   assert.ok(!/aus82\(|tabKi82\(/.test(html));
   assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 10\.\d/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '10.1.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '10.1.1');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.1/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.1/);
 });

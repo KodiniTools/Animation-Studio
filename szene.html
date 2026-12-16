@@ -206,6 +206,10 @@ header #save,header #mp54{white-space:nowrap}
 <dialog id=regFrage92 aria-labelledby=regFrageTitel92 style="background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(520px,92vw);padding:22px;font:14px Supreme,sans-serif">
 <p><em id=regFrageTitel92>Regie übernehmen</em></p>
 <p id=regZiel92></p>
+<div id=regArt92 role=radiogroup aria-label="Ausgangslage des Entwurfs" style="display:grid;gap:8px;margin:0 0 12px">
+<label style="display:flex;gap:8px;align-items:flex-start"><input type=radio name=regArt92 id=regNeu92 style="width:auto;flex:none;margin:3px 0 0"><span><strong>Neu gestalten</strong> · Der Entwurf beginnt leer. Claude setzt den Auftrag mit eigenen Ideen um. Format, Dauer, Hintergrund, Musik, die Bilder der Medienbibliothek und ein vorhandenes Drehbuch bleiben.</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type=radio name=regArt92 id=regWeiter92 style="width:auto;flex:none;margin:3px 0 0"><span><strong>Vorhandene Szene weiterentwickeln</strong> · Die jetzigen Ebenen bleiben im Entwurf und werden ergänzt. Das Ergebnis bleibt nah an der jetzigen Szene.</span></label>
+</div>
 <ol id=regPlan92 style="margin:0 0 10px;padding-left:20px;line-height:1.5"></ol>
 <p id=regAnfragen92></p>
 <p id=regKosten92></p>
@@ -2270,6 +2274,7 @@ async function frage82(art,modus='ergaenzen'){
   // Stufe Assistent und die Aufgabe „Ideen“ ändern nie etwas: Eine trotzdem gelieferte Liste wird verworfen.
   const nurText=stufe==='assistent'||art==='ideen',liste=nurText?[]:d.liste,auch=takt&&!nurText&&!!S.regie;
   eintrag82('ki',d.text||(liste.length?'Hier ist mein Vorschlag.':besser&&d.vorschlaege.length?'Hier sind meine Vorschläge.':'Keine Antwort.'),d.tokens);
+  if(art==='ideen')eintrag82('notiz','Ein Konzept umsetzen: Konzept in das Auftragsfeld schreiben oder kopieren, Stufe „Regisseur“ wählen, „Regie übernehmen“ drücken und „Neu gestalten“ wählen. Der Entwurf entsteht als eigene Szene, die offene Szene bleibt.');
   if(besser)setze93(d.vorschlaege,stufe==='assistent',d.gekuerzt);
   if(nurText&&d.liste.length)eintrag82('notiz',stufe==='assistent'?'Stufe Assistent: Die mitgelieferte Liste wurde nicht verwendet, die Szene bleibt unverändert':'Die mitgelieferte Liste wurde nicht verwendet');
   if(liste.length||auch){
@@ -2377,15 +2382,27 @@ $('befLeer93').onclick=()=>{if(kiLauf82||vor82)return;if(kiVor82?.aus93)kiVor82=
 
 /* ── Etappe 9.2 · Stufe Regisseur: „Regie übernehmen“ baut aus mehreren Anfragen einen Entwurf als eigene Szene ── */
 /** Zeigt vor dem Start Schritte, Zahl der Anfragen und Kostenschätzung. Ergebnis: true = starten. */
-function frage92(plan,name){
- const d=$('regFrage92'),usd=n=>n.toFixed(n<0.1?3:2);
+// Arbeitskopie für „Regie übernehmen“. neu: ohne die jetzigen Ebenen und ohne Kamerafahrt, damit Claude frei nach dem Auftrag gestaltet.
+// Ein vorhandenes Drehbuch bleibt (es ist der Plan des Nutzers). Die offene Szene S bleibt in jedem Fall unberührt.
+function basis92(neu){return neu?K82.leere(S):structuredClone(S)}
+/** Fragt vor dem Start: Ausgangslage, Schritte, Anfragen, Kosten. → {W, plan, neu} oder false */
+function frage92(name,auftrag,vorgabeNeu){
+ const d=$('regFrage92'),usd=n=>n.toFixed(n<0.1?3:2),waehlbar=S.items.length>0;
+ let stand=null;
+ const zeig=()=>{
+  const neu=waehlbar&&$('regNeu92').checked,W=basis92(neu);let plan=null,grund='';
+  try{plan=K82.regiePlan(W,kiStand82.modell)}catch(e){grund=e.message}
+  stand=plan?{W,plan,neu}:null;$('regStart92').disabled=!plan;
+  $('regPlan92').replaceChildren(...(plan?plan.schritte:[{text:grund}]).map(x=>Object.assign(document.createElement('li'),{textContent:x.text})));
+  $('regAnfragen92').textContent=plan?'Anfragen an Claude: '+(plan.offen?'mindestens '+plan.anfragen+', höchstens '+plan.anfragenMax+' (je Abschnitt eine)':plan.anfragen)+'. Lehnt das Studio einen Schritt ab, wird er einmal wiederholt: insgesamt höchstens '+plan.hoechstens+' Anfragen.':'';
+  $('regKosten92').textContent=!plan?'':plan.kosten?'Geschätzte Kosten mit '+kiStand82.modell+': etwa '+usd(plan.kosten.von)+' bis '+usd(plan.kosten.bis)+' US-Dollar. Das ist eine Schätzung, nicht gemessen.':'Kosten: für das Modell '+kiStand82.modell+' ist kein Preis hinterlegt.'
+ };
  $('regZiel92').textContent='Ergebnis: eigene Szene «'+name+'» in „Meine Szenen“.';
- $('regPlan92').replaceChildren(...plan.schritte.map(x=>Object.assign(document.createElement('li'),{textContent:x.text})));
- $('regAnfragen92').textContent='Anfragen an Claude: '+(plan.offen?'mindestens '+plan.anfragen+', höchstens '+plan.anfragenMax+' (je Abschnitt eine)':plan.anfragen)+'. Lehnt das Studio einen Schritt ab, wird er einmal wiederholt: insgesamt höchstens '+plan.hoechstens+' Anfragen.';
- $('regKosten92').textContent=plan.kosten?'Geschätzte Kosten mit '+kiStand82.modell+': etwa '+usd(plan.kosten.von)+' bis '+usd(plan.kosten.bis)+' US-Dollar. Das ist eine Schätzung, nicht gemessen.':'Kosten: für das Modell '+kiStand82.modell+' ist kein Preis hinterlegt.';
+ $('regArt92').hidden=!waehlbar;$('regNeu92').checked=!!vorgabeNeu;$('regWeiter92').checked=!vorgabeNeu;
+ $('regNeu92').onchange=$('regWeiter92').onchange=zeig;zeig();
  return new Promise(ok=>{
   const zu=w=>{d.onclose=null;if(d.open)d.close();ok(w)};
-  $('regStart92').onclick=()=>zu(true);$('regLassen92').onclick=()=>zu(false);d.onclose=()=>ok(false);
+  $('regStart92').onclick=()=>zu(stand||false);$('regLassen92').onclick=()=>zu(false);d.onclose=()=>ok(false);
   d.showModal()
  })
 }
@@ -2479,15 +2496,17 @@ async function regie92(){
  if(kiLauf82||vor82||!kiStand82?.bereit||stufe91!=='regisseur')return;
  const auftrag=$('kiText82').value.trim(),name=('Entwurf · '+(current55?.name||'Neue Szene')).slice(0,80);
  if(!S.regie&&!auftrag){note('Zuerst beschreiben, was der Entwurf zeigen soll');$('kiText82').focus();return}
- let plan;try{plan=K82.regiePlan(S,kiStand82.modell)}catch(e){note(e.message);return}
- if(!await frage92(plan,name)||kiLauf82||vor82)return;
+ // Mit Auftrag und ohne Drehbuch ist „Neu gestalten“ vorgewählt: Sonst blieben alle jetzigen Ebenen im Entwurf und das Ergebnis sähe aus wie vorher.
+ const wahl=await frage92(name,auftrag,!!auftrag&&!S.regie);
+ if(!wahl||kiLauf82||vor82)return;
+ const plan=wahl.plan;
  const marke=kiMarke82,lauf=kiLauf82=new AbortController();
  // o.W ist die Arbeitskopie. Die offene Szene S wird in diesem Ablauf nie geschrieben.
- const o={W:structuredClone(S),wseq:seq,auftrag,lauf,hoechstens:plan.hoechstens,gesamt:plan.schritte.length,z:{anfragen:0,wieder:0},fertig:0,kopf:(nr,gesamt)=>'Regie · Schritt '+nr+' von '+gesamt+' · ',vor:'',schluss:'Entwurf prüfen und speichern'};
+ const o={W:wahl.W,wseq:seq,auftrag,lauf,hoechstens:plan.hoechstens,gesamt:plan.schritte.length,z:{anfragen:0,wieder:0},fertig:0,kopf:(nr,gesamt)=>'Regie · Schritt '+nr+' von '+gesamt+' · ',vor:'',schluss:'Entwurf prüfen und speichern'};
  o.W.id=0;
  let fehler='',abbruch=false,gespeichert=null;
  try{
-  eintrag82('du','Regie übernehmen'+(auftrag?' · '+auftrag:''));$('kiText82').value='';
+  eintrag82('du','Regie übernehmen'+(wahl.neu?' · neu gestalten':S.items.length?' · vorhandene Szene weiterentwickeln':'')+(auftrag?' · '+auftrag:''));$('kiText82').value='';
   if(kiVor82){kiVor82=null;eintrag82('notiz','Vorschlag verworfen')}
   await ablauf92(o);gespeichert=await sichere92(o.W,o.wseq,name)
  }catch(e){

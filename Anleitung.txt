@@ -1,3 +1,59 @@
+KODINI ANIMATION STUDIO · ETAPPE 10.1.1 · REGISSEUR MIT EIGENEN IDEEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 10.1.1“.
+Geändert sind ki82.js und szene.html. Enthält 10.1 vollständig.
+
+Behoben in 10.1.1
+Beobachtung: „Ideen entwickeln“ lieferte Konzepte, die nur die
+vorhandene Szene beschrieben, und nach dem Umsetzen entstand dasselbe
+Video. Zwei Ursachen, beide behoben:
+
+1 · „Ideen entwickeln“
+Bisher bekam Claude die ganze Szene mit allen Ebenen, Zeiten und
+Effekten und den Auftrag „Ideen für diese Szene“. Das führt zu
+Nacherzählungen. Jetzt bekommt Claude für Ideen nur noch den Bestand:
+Format, Dauer, die vorhandenen Texte als Thema, die Bilder der
+Medienbibliothek und die Musik. Die Vorgabe verlangt drei eigene,
+deutlich verschiedene Konzepte und verbietet, das Vorhandene zu
+beschreiben oder bloss zu verfeinern. Wer genau das will, schreibt es
+in den Auftrag („verfeinere die jetzige Szene“).
+
+2 · „Regie übernehmen“
+Bisher arbeitete der Entwurf immer auf einer Kopie der offenen Szene.
+Alle jetzigen Ebenen blieben stehen, Claude durfte nur ergänzen. Darum
+sah das Ergebnis aus wie vorher. Der Dialog vor dem Start fragt jetzt:
+• Neu gestalten: Der Entwurf beginnt leer. Claude setzt den Auftrag
+  mit eigenen Ideen um. Format, Dauer, Hintergrund, Musik, die Bilder
+  der Medienbibliothek und ein vorhandenes Drehbuch bleiben.
+• Vorhandene Szene weiterentwickeln: wie bisher.
+Mit Auftrag und ohne Drehbuch ist „Neu gestalten“ vorgewählt. Die
+offene Szene bleibt in beiden Fällen unverändert, das Ergebnis ist die
+eigene Szene „Entwurf · Name“.
+
+Ausserdem: „Storyboard erstellen“ plant frei nach dem Auftrag, wenn er
+ein Konzept beschreibt, statt sich an den Zeiten der vorhandenen Ebenen
+zu orientieren. Nach „Ideen entwickeln“ steht im Verlauf, wie ein
+Konzept umgesetzt wird.
+
+So wird ein Konzept umgesetzt
+1. „Ideen entwickeln“, ein Konzept aussuchen.
+2. Das Konzept in das Auftragsfeld schreiben oder kopieren.
+3. Stufe „Regisseur“, „Regie übernehmen“, „Neu gestalten“, „Starten“.
+4. „Entwurf öffnen“ und mit der bisherigen Szene vergleichen.
+
+Grenze
+Wie eigenständig die Ideen wirklich sind, zeigt erst der Test mit
+echtem Schlüssel. Geprüft ist hier, was das Studio an Claude sendet
+und was im Entwurf landet, nicht die Güte der Antworten.
+
+────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 10.1 · BILDSCHIRMFOTO UND MARKENPROFIL
 
 Update unter Windows

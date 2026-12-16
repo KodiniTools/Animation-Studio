@@ -783,8 +783,8 @@
       '- blende: Dauer des Übergangs in Sekunden, ' + G.blendeMin + ' bis ' + G.blendeMax + '. Sie muss kürzer sein als die beiden Abschnitte, die sie verbindet.',
       '',
       'Aufgaben',
-      '- ideen: Entwickle drei klar verschiedene Konzepte für die Szene, je mit Titel, Grundidee, Bildsprache und grobem Ablauf. Die Liste bleibt leer.',
-      '- storyboard: Plane den ganzen Ablauf. Liefere alle Abschnitte mit allen Feldern. Ein vorhandenes Drehbuch wird ersetzt. Orientiere dich an den vorhandenen Ebenen und ihren Zeiten, wenn es welche gibt.',
+      '- ideen: Entwickle drei eigene, neue Konzepte, je mit Titel, Grundidee, Bildsprache und grobem Ablauf. Du bekommst dafür nur den Bestand (Format, Dauer, Thema aus den vorhandenen Texten, verfügbare Bilder, Musik), nicht den jetzigen Ablauf. Der Bestand ist Material, keine Vorlage: Beschreibe nicht, was schon da ist, und schlage nicht vor, das Vorhandene zu verfeinern, ausser der Nutzer verlangt es. Die drei Konzepte müssen sich in Grundidee, Bildsprache und Ablauf deutlich voneinander unterscheiden (zum Beispiel eines ruhig und edel, eines dynamisch, eines erzählend). Nenne je Konzept in einem Satz die überraschende Idee. Jedes Konzept muss mit Text, den vorhandenen Bildern, Partikeln, Effekten und Kamera umsetzbar sein. Die Liste bleibt leer.',
+      '- storyboard: Plane den ganzen Ablauf. Liefere alle Abschnitte mit allen Feldern. Ein vorhandenes Drehbuch wird ersetzt. Beschreibt die Anweisung ein Konzept oder einen neuen Ablauf, plane frei danach und setze eigene gestalterische Entscheidungen; die vorhandenen Ebenen sind dann nur Material. Nur wenn die Anweisung fehlt oder ausdrücklich das Vorhandene ordnen will, orientierst du dich an den vorhandenen Ebenen und ihren Zeiten.',
       '- texte: Formuliere Namen, Absicht und Text der vorhandenen Abschnitte. Liefere nur Abschnitte, die du änderst. Ein leeres Feld lässt den bisherigen Inhalt stehen. Zeiten, Kamera und Übergang übernimmst du unverändert.',
       '- kamera: Wähle für die vorhandenen Abschnitte eine Kameravorgabe. Liefere nur Abschnitte, deren Kamera du setzt. Das Studio setzt die Fahrt in diesen Abschnitten um. Bewegung braucht einen Grund: ruhig ist oft richtig.',
       '- uebergaenge: Wähle für die vorhandenen Abschnitte Übergang und Dauer. Liefere nur Abschnitte, die du änderst. Das Studio merkt die Wahl im Drehbuch vor.',
@@ -804,12 +804,26 @@
   }
 
   const REGIE_TEXT = {
-    ideen: 'Aufgabe ideen: Entwickle Ideen für diese Szene.',
+    ideen: 'Aufgabe ideen: Entwickle drei neue Konzepte. Oben steht nur der Bestand als Material, nicht als Vorlage.',
     storyboard: 'Aufgabe storyboard: Erstelle das Storyboard für diese Szene.',
     texte: 'Aufgabe texte: Formuliere die Texte der Abschnitte.',
     kamera: 'Aufgabe kamera: Plane die Kamera für die Abschnitte.',
     uebergaenge: 'Aufgabe uebergaenge: Wähle die Übergänge zwischen den Abschnitten.',
   };
+
+  /**
+   * Bestand einer Szene für die Aufgabe ideen: Format, Dauer, Thema und Material, aber weder Lage noch Zeiten
+   * noch Effekte der Ebenen. So entwickelt Claude eigene Konzepte, statt den jetzigen Ablauf nachzuerzählen.
+   */
+  function bestand(szene) {
+    const s = objekt(szene) ? szene : {}, ebenen = Array.isArray(s.ebenen) ? s.ebenen : [];
+    const texte = [...new Set(ebenen.filter((e) => e && e.art === 'text' && typeof e.text === 'string' && e.text.trim()).map((e) => e.text.trim().slice(0, 200)))].slice(0, 20);
+    const aus = { breite: s.breite, hoehe: s.hoehe, dauer: s.dauer, texte };
+    if (Array.isArray(s.bilder)) aus.bilder = s.bilder;
+    if (Array.isArray(s.schriften)) aus.schriften = s.schriften;
+    if (s.musik) aus.musik = s.musik;
+    return aus;
+  }
 
   /** Text der Nutzernachricht für die planenden Aufgaben. */
   function nachrichtRegie(a) {
@@ -819,7 +833,8 @@
       for (const v of a.verlauf) teile.push((v.rolle === 'du' ? 'Nutzer: ' : v.rolle === 'ki' ? 'Regisseur: ' : 'Studio: ') + v.text);
       teile.push('');
     }
-    teile.push('Aktuelle Szene als JSON:', JSON.stringify(a.szene), '');
+    if (a.aufgabe === 'ideen') teile.push('Bestand als JSON (Material, keine Vorlage):', JSON.stringify(bestand(a.szene)), '');
+    else teile.push('Aktuelle Szene als JSON:', JSON.stringify(a.szene), '');
     teile.push(REGIE_TEXT[a.aufgabe], STUFE_TEXT[a.stufe]);
     teile.push(a.anweisung ? 'Anweisung des Nutzers: ' + a.anweisung : 'Der Nutzer hat keine weitere Anweisung gegeben.');
     return teile.join('\n');
@@ -1199,6 +1214,6 @@
   return { FILM_GRENZEN, SCHEMA_FILM, systemFilm, nachrichtFilm, pruefeFilmAnfrage, leseFilm, filmSzene, filmAuftrag, filmPlan,
     DRINGLICH, SCHEMA_BESSER, leseBesser, leseListe, abdruck,
     AUFGABEN_ZEIT, REGIE_GRENZEN, regiePlan, regieNochmal, regieLokal,
-    STUFEN, STUFEN_AKTIV, REGIE_AUFGABEN, REGIE_BRAUCHT_DREHBUCH, SCHEMA_REGIE, systemRegie, nachrichtRegie, pruefeRegieAnfrage, leseRegie, wendeRegieAn,
+    STUFEN, STUFEN_AKTIV, REGIE_AUFGABEN, REGIE_BRAUCHT_DREHBUCH, SCHEMA_REGIE, systemRegie, nachrichtRegie, bestand, pruefeRegieAnfrage, leseRegie, wendeRegieAn,
     GRENZEN, ARTEN, ARTEN_EBENE, AUFGABEN, MODI, ROLLEN, SCHEMA, leere, FELDER, FX_NAMEN, KiRegelFehler, spanne, beschreibe, systemText, nachricht, pruefeAnfrage, leseAntwort, wendeAn, PREISE, kosten };
 });
