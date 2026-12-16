@@ -1,10 +1,11 @@
-// Etappe 11.0 bis 11.2 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
+// Etappe 11.0 bis 11.3 · 3D-Ebene: Zeichner. Baut aus den Daten einer 3D-Ebene (drei110.js) eine Three.js-Szene und
 // zeichnet sie für das Filmbild oder für die Arbeitsansicht. Die Datei wird vom Szeneneditor erst geladen,
 // wenn eine 3D-Ebene vorhanden ist. Three.js kommt über die Import Map in szene.html vom Studio-Server
 // (drei110.cjs), also aus der vorhandenen Remotion-Installation.
 // Es gibt keine laufende Uhr: Jedes Bild entsteht allein aus den Daten, deshalb ist es wiederholbar.
 // Seit 11.2 kommen Modelle (GLB/GLTF), 3D-Text und extrudierte SVG-Logos dazu. Ihre Dateien liefert
 // modell110.cjs aus StudioDaten; die Lader von Three.js werden erst geladen, wenn sie gebraucht werden.
+// Seit 11.3 gibt es vier Lichtarten, Schatten und den Schattenfänger.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -18,7 +19,11 @@ const FORMEN = {
   kegel: () => new THREE.ConeGeometry(0.5, 1, 48),
   ring: () => new THREE.TorusGeometry(0.4, 0.12, 24, 64),
   flaeche: () => new THREE.PlaneGeometry(1, 1),
+  faenger: () => new THREE.PlaneGeometry(1, 1),
 };
+// Punkt- und Spotlicht nehmen mit dem Abstand ab. Der Faktor macht Stärke 3 in etwa 3,5 Einheiten Abstand
+// ungefähr so hell wie ein Richtungslicht der Stärke 3.
+const NAH = 12;
 const MODI = { verschieben: 'translate', drehen: 'rotate', skalieren: 'scale' };
 
 /**
@@ -32,6 +37,7 @@ export function erstelle(D) {
   renderer.setSize(B, H, false);
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true; // ohne Licht mit Schatten ändert das kein Bild
   let verloren = false;
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); verloren = true; });
   renderer.domElement.addEventListener('webglcontextrestored', () => { verloren = false; });
@@ -72,7 +78,7 @@ export function erstelle(D) {
     const grund = new THREE.HemisphereLight(0xffffff, 0x3a4150, 1);
     const lichter = new THREE.Group(), objekte = new THREE.Group();
     szene.add(grund, lichter, objekte);
-    w = { szene, kamera, grund, lichter, objekte, netze: new Map(), stand: '' };
+    w = { szene, kamera, grund, lichter, objekte, netze: new Map(), nurSicht: new Set(), stand: '' };
     welten.set(id, w);
     return w;
   }
@@ -81,7 +87,7 @@ export function erstelle(D) {
   }
   /** Gibt frei, was einem Objekt allein gehört. Geteilte Formen aus dem Vorrat bleiben. */
   function entsorge(netz) {
-    netz.traverse((k) => { if (k.userData.eigenGeo) k.geometry.dispose(); if (k.userData.eigenMat) k.material.dispose(); });
+    netz.traverse((k) => { for (const w of welten.values()) w.nurSicht.delete(k); if (k.userData.eigenGeo) k.geometry.dispose(); if (k.userData.eigenMat) k.material.dispose(); });
     netz.userData.mat?.dispose();
   }
 
@@ -278,6 +284,74 @@ export function erstelle(D) {
       else e.wert?.traverse?.((k) => { k.geometry?.dispose?.(); for (const m of [].concat(k.material || [])) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose?.(); } });
     }
   }
+  // ───────────────────────── Etappe 11.3 · Licht und Schatten ─────────────────────────
+  /** Der Schattenfänger: eine Fläche, die selbst unsichtbar ist und nur den Schatten zeigt. Ihr Rand ist nur in der Arbeitsansicht zu sehen. */
+  function faenger(w) {
+    const n = new THREE.Mesh(FORMEN.faenger(), new THREE.ShadowMaterial({ transparent: true }));
+    const rand = new THREE.LineSegments(new THREE.EdgesGeometry(n.geometry), new THREE.LineBasicMaterial({ color: 0x5fa8c9 }));
+    rand.userData = { eigenGeo: true, eigenMat: true };
+    rand.raycast = () => {};
+    rand.visible = false;
+    n.add(rand); w.nurSicht.add(rand);
+    return n;
+  }
+  /** Kugel um alles, was Schatten wirft. Danach richten sich die Schattenbilder der Lichter. */
+  function huelle(w, werfer) {
+    const kasten = new THREE.Box3();
+    w.objekte.updateMatrixWorld(true);
+    for (const n of werfer) kasten.expandByObject(n);
+    if (kasten.isEmpty()) return new THREE.Sphere(new THREE.Vector3(), 5);
+    const kugel = kasten.getBoundingSphere(new THREE.Sphere());
+    kugel.radius = Math.max(kugel.radius, 0.5);
+    return kugel;
+  }
+  function wirf(licht, sch, kante) {
+    licht.castShadow = true;
+    licht.shadow.mapSize.set(kante, kante);
+    licht.shadow.radius = sch.weich;
+    if ('intensity' in licht.shadow) licht.shadow.intensity = sch.staerke; // ältere Three.js-Versionen kennen den Wert nicht
+    licht.shadow.bias = -0.0004; licht.shadow.normalBias = 0.02;
+  }
+  /** Baut die Lichter einer 3D-Ebene neu auf. */
+  function beleuchte(w, d, werfer) {
+    leere(w.lichter);
+    const sch = D.schatten(d);
+    let kugel = null;
+    for (const roh of d.lichter) {
+      const l = D.licht(roh);
+      if (l.art === 'grund') { w.lichter.add(new THREE.AmbientLight(l.farbe, l.staerke)); continue; }
+      if (l.schatten && !kugel) kugel = huelle(w, werfer);
+      const ort = new THREE.Vector3(...l.lage);
+      if (l.art === 'richtung') {
+        const licht = new THREE.DirectionalLight(l.farbe, l.staerke);
+        licht.position.copy(ort); licht.target.position.set(...l.ziel);
+        if (l.schatten) {
+          // Ein Richtungslicht hat keinen Ort, nur eine Richtung. Für den Schatten rückt es so weit zurück,
+          // dass sein Schattenbild alle werfenden Objekte und ihre Umgebung fasst.
+          const richtung = ort.clone().sub(licht.target.position).normalize(), r = kugel.radius, ab = r * 3 + 10, halb = r * 3 + 2;
+          licht.position.copy(kugel.center).addScaledVector(richtung, ab);
+          licht.target.position.copy(kugel.center);
+          wirf(licht, sch, 2048);
+          Object.assign(licht.shadow.camera, { left: -halb, right: halb, top: halb, bottom: -halb, near: 0.1, far: ab + r * 6 + 20 });
+          licht.shadow.camera.updateProjectionMatrix();
+        }
+        w.lichter.add(licht, licht.target);
+        continue;
+      }
+      const licht = l.art === 'spot'
+        ? new THREE.SpotLight(l.farbe, l.staerke * NAH, l.reichweite, l.winkel * GRAD, l.rand, 2)
+        : new THREE.PointLight(l.farbe, l.staerke * NAH, l.reichweite, 2);
+      licht.position.copy(ort);
+      if (l.art === 'spot') { licht.target.position.set(...l.ziel); w.lichter.add(licht.target); }
+      if (l.schatten) {
+        wirf(licht, sch, l.art === 'spot' ? 2048 : 1024);
+        licht.shadow.camera.near = 0.1;
+        licht.shadow.camera.far = l.reichweite || ort.distanceTo(kugel.center) + kugel.radius * 6 + 20;
+      }
+      w.lichter.add(licht);
+    }
+  }
+
   /** Gleicht die Three.js-Szene mit den Daten ab. Unveränderte Daten kosten nichts. */
   function gleiche(id, d) {
     const w = welt(id), stand = JSON.stringify(d);
@@ -285,7 +359,7 @@ export function erstelle(D) {
     const spiegel = D.spiegelung(d);
     w.szene.environment = spiegel > 0 ? umgebung() : null;
     if (!alteStaerke) w.szene.environmentIntensity = spiegel;
-    const da = new Set();
+    const da = new Set(), werfer = [];
     for (const o of d.objekte) {
       da.add(o.id);
       let n = w.netze.get(o.id);
@@ -293,6 +367,7 @@ export function erstelle(D) {
       const ausDatei = !!D.ARTEN[o.art].felder;
       if (!n) {
         if (ausDatei) n = new THREE.Group();
+        else if (o.art === 'faenger') n = faenger(w);
         else n = new THREE.Mesh(FORMEN[o.art](), new THREE.MeshPhysicalMaterial({ side: o.art === 'flaeche' ? THREE.DoubleSide : THREE.FrontSide }));
         n.userData = { art: o.art, id: o.id, eigenGeo: !ausDatei, eigenMat: !ausDatei };
         w.netze.set(o.id, n); w.objekte.add(n);
@@ -301,15 +376,17 @@ export function erstelle(D) {
       n.position.set(...o.lage);
       n.rotation.set(o.drehung[0] * GRAD, o.drehung[1] * GRAD, o.drehung[2] * GRAD, 'XYZ');
       n.scale.set(...o.groesse);
-      if (ausDatei) faerbeDatei(n, o, spiegel); else faerbe(n.material, o, spiegel);
+      if (ausDatei) faerbeDatei(n, o, spiegel);
+      else if (o.art === 'faenger') { const m = D.material(o); n.material.color.set(m.farbe); n.material.opacity = m.deckkraft; }
+      else faerbe(n.material, o, spiegel);
+      // Etappe 11.3 · Schatten je Objekt. Der Schattenfänger empfängt nur, Platzhalter nehmen nicht teil.
+      const art = o.art === 'faenger' ? 'faengt' : o.schatten || 'beide';
+      const wirft = art === 'beide' || art === 'wirft', faengt = art === 'beide' || art === 'faengt';
+      n.traverse((k) => { if (k.isMesh) { const echt = !k.userData.platzhalter; k.castShadow = wirft && echt; k.receiveShadow = faengt && echt; } });
+      if (wirft) werfer.push(n);
     }
     for (const [nr, n] of [...w.netze]) if (!da.has(nr)) { w.objekte.remove(n); entsorge(n); w.netze.delete(nr); }
-    leere(w.lichter);
-    for (const l of d.lichter) {
-      const licht = new THREE.DirectionalLight(l.farbe, l.staerke);
-      licht.position.set(...l.lage);
-      w.lichter.add(licht);
-    }
+    beleuchte(w, d, werfer);
     w.grund.intensity = d.umgebung.staerke;
     w.kamera.fov = D.bildwinkel(d.kamera.brennweite);
     w.kamera.aspect = B / H;
@@ -341,6 +418,7 @@ export function erstelle(D) {
     for (const [id, w] of [...welten]) {
       if (ids.includes(id)) continue;
       if (sicht && sicht.id === id) sichtAus();
+      w.nurSicht.clear();
       for (const n of w.netze.values()) entsorge(n);
       leere(w.lichter);
       welten.delete(id);
@@ -358,7 +436,10 @@ export function erstelle(D) {
     const { w, ziel, kamera } = sicht;
     sicht.filmHilfe.update();
     renderer.setClearColor(0x10192b, 1);
+    for (const k of w.nurSicht) k.visible = true;
+    linien();
     renderer.render(w.szene, kamera);
+    for (const k of w.nurSicht) k.visible = false;
     const c = ziel.getContext('2d');
     c.clearRect(0, 0, ziel.width, ziel.height);
     c.drawImage(renderer.domElement, 0, 0, ziel.width, ziel.height);
@@ -375,7 +456,7 @@ export function erstelle(D) {
    * @param {HTMLCanvasElement} ziel sichtbare 2D-Zeichenfläche über der Bühne
    * @param {number} id Nummer der Ebene
    * @param {object} d Daten der 3D-Ebene
-   * @param {{wahl:number|null, modus:string, waehle:(nr:number|null)=>void, aendere:(nr:number, werte:{lage:number[],drehung:number[],groesse:number[]})=>void}} o
+   * @param {{wahl:number|null, modus:string, waehle:(nr:number|null)=>void, aendere:(nr:number, werte:{lage:number[],drehung:number[],groesse:number[]})=>void, licht?:{nr:number,teil:string}|null, waehleLicht?:(nr:number, teil:string)=>void, aendereLicht?:(nr:number, teil:string, ort:number[])=>void}} o
    */
   function sichtAn(ziel, id, d, o) {
     sichtAus();
@@ -391,15 +472,17 @@ export function erstelle(D) {
     const raster = new THREE.GridHelper(20, 20, 0x5fa8c9, 0x2c3f5c);
     const achsen = new THREE.AxesHelper(1.5);
     const filmHilfe = new THREE.CameraHelper(w.kamera);
-    hilfen.add(raster, achsen, filmHilfe, griffBild);
+    const marken = new THREE.Group();
+    hilfen.add(raster, achsen, filmHilfe, marken, griffBild);
     w.szene.add(hilfen);
-    sicht = { id, w, ziel, kamera, bahn, griff, hilfen, filmHilfe, o, faellig: false, unten: null, zieht: false };
+    sicht = { id, w, ziel, kamera, bahn, griff, hilfen, filmHilfe, marken, o, faellig: false, unten: null, zieht: false };
     bahn.addEventListener('change', plane);
     griff.addEventListener('change', plane);
     griff.addEventListener('dragging-changed', (e) => {
       bahn.enabled = !e.value; sicht.zieht = e.value;
       if (e.value || !griff.object) return;
       const n = griff.object;
+      if (n.userData.licht !== undefined) { sicht.o.aendereLicht?.(n.userData.licht, n.userData.teil, n.position.toArray().map(zehntel)); return; }
       sicht.o.aendere(n.userData.id, {
         lage: n.position.toArray().map(zehntel),
         drehung: [n.rotation.x, n.rotation.y, n.rotation.z].map((r) => Math.round(r / GRAD * 10) / 10),
@@ -414,22 +497,55 @@ export function erstelle(D) {
       if (!u || sicht.zieht || griff.axis || Math.hypot(e.clientX - u[0], e.clientY - u[1]) > 4) return;
       const r = ziel.getBoundingClientRect();
       strahl.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), kamera);
+      const marke = strahl.intersectObjects(sicht.marken.children.filter((k) => k.isMesh), false)[0]?.object;
+      if (marke) { sicht.o.waehleLicht?.(marke.userData.licht, marke.userData.teil); return; }
       let t = strahl.intersectObjects([...w.netze.values()], true)[0]?.object || null;
       while (t && t.parent !== w.objekte) t = t.parent; // Treffer in einem Modell gehört zum ganzen Objekt
       sicht.o.waehle(t ? t.userData.id : null);
     };
     ziel.addEventListener('pointerdown', sicht.runter);
     ziel.addEventListener('pointerup', sicht.hoch);
-    sichtNeu(d, o.wahl, o.modus);
+    sichtNeu(d, o.wahl, o.modus, o.licht || null);
   }
-  /** Übernimmt geänderte Daten, Auswahl und Griffart in die Arbeitsansicht. */
-  function sichtNeu(d, wahl, modus) {
+  /**
+   * Übernimmt geänderte Daten, Auswahl und Griffart in die Arbeitsansicht.
+   * @param {{nr:number, teil:'lage'|'ziel'}|null} [licht] Seit 11.3: Hält der Griff ein Licht (oder sein Ziel), steht es hier.
+   */
+  function sichtNeu(d, wahl, modus, licht) {
     if (!sicht) return;
     gleiche(sicht.id, d);
-    const n = wahl != null ? sicht.w.netze.get(wahl) : null;
+    markiere(d);
+    const marke = licht ? sicht.marken.children.find((k) => k.isMesh && k.userData.licht === licht.nr && k.userData.teil === licht.teil) : null;
+    const n = marke || (wahl != null ? sicht.w.netze.get(wahl) : null);
     if (n) sicht.griff.attach(n); else sicht.griff.detach();
-    sicht.griff.setMode(MODI[modus] || 'translate');
+    sicht.griff.setMode(marke ? 'translate' : MODI[modus] || 'translate');
     plane();
+  }
+  /** Etappe 11.3 · Marken für die Lichter: eine Kugel am Ort, ein Würfel am Ziel, dazwischen eine Linie. */
+  function markiere(d) {
+    const g = sicht.marken;
+    for (const k of [...g.children]) { g.remove(k); k.geometry.dispose(); k.material.dispose(); }
+    const marke = (geo, farbe, nr, teil, ort) => {
+      const k = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: farbe, depthTest: false, transparent: true }));
+      k.renderOrder = 5; k.position.set(...ort); k.userData = { licht: nr, teil };
+      g.add(k);
+      return k;
+    };
+    d.lichter.forEach((roh, nr) => {
+      const l = D.licht(roh);
+      if (!l.lage) return;
+      const a = marke(new THREE.SphereGeometry(0.14, 16, 12), l.farbe, nr, 'lage', l.lage);
+      if (!l.ziel) return;
+      const b = marke(new THREE.BoxGeometry(0.14, 0.14, 0.14), l.farbe, nr, 'ziel', l.ziel);
+      const linie = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.position, b.position]), new THREE.LineBasicMaterial({ color: l.farbe, depthTest: false, transparent: true }));
+      linie.renderOrder = 5; linie.userData = { von: a, bis: b };
+      linie.raycast = () => {};
+      g.add(linie);
+    });
+  }
+  /** Zieht die Linien zwischen Licht und Ziel nach, auch während eine Marke gezogen wird. */
+  function linien() {
+    for (const k of sicht.marken.children) if (k.isLine) { k.geometry.setFromPoints([k.userData.von.position, k.userData.bis.position]); }
   }
   function sichtAus() {
     if (!sicht) return;
@@ -447,7 +563,7 @@ export function erstelle(D) {
   }
   /** Für Prüfskripte: Bildpunkt eines Objekts in der Arbeitsansicht (Anteil 0 bis 1 der Fläche). */
   function ortInSicht(nr) {
-    const n = sicht && sicht.w.netze.get(nr);
+    const n = sicht && (typeof nr === 'object' ? sicht.marken.children.find((k) => k.isMesh && k.userData.licht === nr.licht && k.userData.teil === (nr.teil || 'lage')) : sicht.w.netze.get(nr));
     if (!n) return null;
     const p = n.getWorldPosition(new THREE.Vector3()).project(sicht.kamera);
     return [(p.x + 1) / 2, (1 - p.y) / 2];

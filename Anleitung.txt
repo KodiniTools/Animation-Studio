@@ -1,3 +1,115 @@
+KODINI ANIMATION STUDIO · ETAPPE 11.3 · LICHT UND SCHATTEN
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten, Strg+F5 drücken. Oben rechts steht „Lokal · Etappe 11.3“.
+Neu ist test/licht113.test.cjs. Geändert sind drei110.js,
+drei110-seite.js, szene.html und studio.html (nur Versionsanzeige).
+Enthält 11.0 bis 11.2.1 vollständig.
+
+Was ist neu
+Eine 3D-Ebene hat jetzt bis zu 8 Lichter in vier Arten, Schatten und
+einen Schattenfänger. Alles steht rechts in den Eigenschaften der
+3D-Ebene im Abschnitt „Licht“. Bestehende Szenen sehen aus wie vorher:
+Ihr Licht ist ein Richtungslicht ohne Schatten.
+
+Lichter
+• „Licht hinzufügen“ bietet vier Arten:
+  Richtungslicht  gleichmässig aus einer Richtung, wie die Sonne.
+                  Felder: Lage und Ziel (zusammen die Richtung).
+  Punktlicht      strahlt von einem Ort in alle Richtungen, wie eine
+                  Glühbirne. Wird mit dem Abstand schwächer.
+  Spotlicht       Lichtkegel von einem Ort auf ein Ziel. Felder: Kegel
+                  in Grad (halber Öffnungswinkel, 1 bis 89), weicher
+                  Rand (0 hart, 1 weich auslaufend).
+  Grundlicht      hellt alles gleichmässig in einer Farbe auf. Kein
+                  Ort, kein Schatten.
+• Die Liste darunter zeigt alle Lichter. Ein Klick wählt ein Licht,
+  darunter stehen seine Felder: Stärke, Lichtfarbe, Lage, je nach Art
+  Ziel, Kegel, Rand und Reichweite. „Licht löschen“ entfernt es.
+• Reichweite (Punkt- und Spotlicht): Ab diesem Abstand kommt kein Licht
+  mehr an. 0 bedeutet unbegrenzt.
+• Punkt- und Spotlicht sind so abgestimmt, dass Stärke 3 in etwa
+  3,5 Einheiten Abstand ungefähr so hell ist wie ein Richtungslicht der
+  Stärke 3. Näher am Objekt wird es schnell heller.
+• Eine 3D-Ebene darf auch gar kein Licht haben. Dann wirken nur
+  Grundhelligkeit und Spiegelung.
+
+Lichter in der Arbeitsansicht
+• Jedes Licht mit Ort hat eine Marke: eine Kugel in der Lichtfarbe.
+  Richtungs- und Spotlicht haben zusätzlich einen kleinen Würfel am
+  Ziel und eine Linie dazwischen.
+• Licht in der Liste anklicken oder die Marke in der Arbeitsansicht
+  anklicken: Der Griff sitzt am Licht, Ziehen verschiebt es. Ein Klick
+  auf den Würfel greift das Ziel.
+• Ein Objekt anklicken (Liste oder Arbeitsansicht) gibt den Griff
+  wieder dem Objekt.
+• Jedes Ziehen ist ein Schritt für Strg+Z.
+
+Schatten
+• Bei Richtungs-, Punkt- und Spotlicht gibt es den Haken „Wirft
+  Schatten“. Höchstens 2 Lichter einer 3D-Ebene dürfen Schatten werfen.
+  Beim dritten erscheint ein Hinweis, der Haken bleibt leer.
+• „Schatten weich“ (0 bis 10) und „Schatten Stärke“ (0 bis 1) gelten
+  für alle Schatten der 3D-Ebene. 0 = harte Kante, 1 = voller Schatten.
+• Je Objekt steht neben der Farbe das Feld „Schatten“:
+  wirft und empfängt (Vorgabe), wirft nur, empfängt nur, kein Schatten.
+• Schatten fallen auf alle Objekte der 3D-Ebene, auch auf Modelle,
+  3D-Text und Logos.
+
+Schattenfänger
+• „Objekt hinzufügen“ hat den neuen Eintrag „Schattenfänger“. Das ist
+  eine grosse Fläche unter den Objekten (Höhe −0,5, Grösse 20 × 20), die
+  selbst unsichtbar ist und nur den Schatten zeigt. So fällt der
+  Schatten eines 3D-Objekts auf das, was hinter der 3D-Ebene liegt:
+  Bild, Farbfläche, Video, Text.
+• Wirft noch kein Licht Schatten, schaltet das Studio beim Hinzufügen
+  beim ersten geeigneten Licht „Wirft Schatten“ ein (im selben Schritt
+  für Strg+Z).
+• Der Fänger hat Lage, Drehung und Grösse wie jedes Objekt, dazu
+  „Farbe des Schattens“ und „Deckkraft des Schattens“. Material, Form
+  und das Feld „Schatten“ hat er nicht.
+• In der Arbeitsansicht ist sein Rand als Linie zu sehen, im Video
+  nicht. Steht ein Objekt nicht auf Höhe −0,5, den Fänger mit „Lage Y“
+  unter das Objekt schieben.
+
+Meine Entscheidungen in dieser Etappe
+• Neue 3D-Ebenen starten wie bisher ohne Schatten. Schatten kosten
+  Rechenzeit und sollen bewusst eingeschaltet werden.
+• Weichheit und Stärke gelten für die ganze 3D-Ebene, nicht je Licht.
+• Glas und halb durchsichtige Objekte werfen einen vollen Schatten.
+  Wer das nicht will, stellt das Objekt auf „empfängt nur“.
+• Das Schattenbild eines Richtungslichts richtet sich nach den
+  Objekten, die Schatten werfen. Sehr lange Schatten bei flachem Licht
+  können am Rand abgeschnitten sein.
+• Licht und Schatten sind noch nicht animierbar. Keyframes für Licht
+  folgen in 11.4.
+• Die KI lässt den Inhalt der 3D-Ebene weiterhin unverändert.
+
+Grenzen
+• 8 Lichter je 3D-Ebene, davon 2 mit Schatten.
+• Weichheit und Stärke der Schatten sind mit Three.js 0.187 geprüft
+  (deine Version). Ältere Versionen können beides schwächer oder gar
+  nicht zeigen.
+• Schatten verlängern die Rechenzeit je Bild, besonders beim Punktlicht
+  (es rechnet sechs Schattenbilder).
+
+Prüfung
+npm test: alle Tests bestanden (8 neue in test/licht113.test.cjs).
+Im Browser ohne Fenster mit Three.js 0.187 geprüft: alle vier
+Lichtarten, Reichweite, Kegel, Schatten ein und aus, Weichheit, Stärke,
+Schatten je Objekt, Schattenfänger über 2D-Ebenen, Grenze von zwei
+Schattenlichtern und acht Lichtern, Marke in der Arbeitsansicht ziehen,
+Speichern und Neuladen, Rückgängig, MP4-Export. Szenen aus 11.0 bis
+11.2 ergeben dasselbe Bild wie vorher.
+Nicht geprüft: Windows mit deiner Grafikkarte.
+
+────────────────────────────────────────────────────────────────────────
+
 KODINI ANIMATION STUDIO · ETAPPE 11.2.1 · MATERIAL BLEIBT SICHTBAR
 
 Update unter Windows

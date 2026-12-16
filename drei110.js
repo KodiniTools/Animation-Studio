@@ -1,4 +1,4 @@
-// Etappe 11.0 bis 11.2 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Materialien, Licht, Kamera,
+// Etappe 11.0 bis 11.3 · 3D-Ebene: Regeln für die Daten einer 3D-Ebene (Objekte, Materialien, Licht, Kamera,
 // seit 11.2 auch Modelle, 3D-Text und extrudierte SVG-Logos).
 // Die Datei läuft in Node und in der Seite und kennt Three.js nicht. Sie prüft die Daten, setzt die
 // Grenzen durch und liefert bei jeder Änderung eine neue, geprüfte Kopie. Gezeichnet wird in
@@ -18,6 +18,8 @@
     ebenen: 2, objekte: 60, lichter: 8, name: 60,
     lage: 1000, groesse: [0.01, 1000], brennweite: [10, 200], staerke: [0, 20], umgebung: [0, 5], spiegelung: [0, 5],
     tiefe: [0, 5], fase: [0, 0.2], quelle: 120, zeichen: 200, zeilen: 4,
+    // Etappe 11.3 · Licht und Schatten
+    schattenlichter: 2, winkel: [1, 89], rand: [0, 1], reichweite: [0, 1000], weich: [0, 10], schattenstaerke: [0, 1],
   };
   // Etappe 11.1 · Materialien. Jeder Wert ist freiwillig; fehlt er, gilt die Vorgabe aus MATERIAL
   // (so sehen Szenen aus 11.0 unverändert aus). Bereiche als [von, bis].
@@ -41,11 +43,23 @@
     text: { label: 'Text', felder: ['text', 'schrift', 'quelle', 'tiefe', 'fase'], endung: /\.ttf$/ },
     svg: { label: 'Logo', felder: ['datei', 'quelle', 'tiefe', 'fase'], endung: /\.svg$/ },
   };
+  // Etappe 11.3 · Schattenfänger: unsichtbare Fläche, die nur den Schatten zeigt (auch über 2D-Ebenen dahinter).
+  ARTEN.faenger = { label: 'Schattenfänger', fest: true };
   /** Grundkörper: Objektarten ohne Datei, zwischen denen die Form gewechselt werden kann. */
-  const GRUNDFORMEN = Object.keys(ARTEN).filter((a) => !ARTEN[a].felder);
+  const GRUNDFORMEN = Object.keys(ARTEN).filter((a) => !ARTEN[a].felder && !ARTEN[a].fest);
+  /** Schatten je Objekt: fehlt das Feld, wirft und empfängt das Objekt Schatten. */
+  const SCHATTEN = { beide: 'wirft und empfängt', wirft: 'wirft nur', faengt: 'empfängt nur', aus: 'kein Schatten' };
   const DATEI = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(glb|gltf|svg|ttf)$/;
   const textGueltig = (t) => typeof t === 'string' && t.trim().length > 0 && [...t].length <= GRENZEN.zeichen && t.split('\n').length <= GRENZEN.zeilen && !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(t);
-  const LICHTARTEN = { richtung: { label: 'Richtungslicht' } };
+  // Etappe 11.3 · Lichtarten. `felder` nennt, was die Art ausser Farbe und Stärke trägt; `vorgabe` ergänzt fehlende Werte,
+  // damit Lichter aus 11.0 (nur Farbe, Stärke, Lage) gültig bleiben und gleich aussehen.
+  const LICHTARTEN = {
+    richtung: { label: 'Richtungslicht', felder: ['lage', 'ziel', 'schatten'], vorgabe: { ziel: [0, 0, 0], schatten: false } },
+    punkt: { label: 'Punktlicht', felder: ['lage', 'reichweite', 'schatten'], vorgabe: { reichweite: 0, schatten: false } },
+    spot: { label: 'Spotlicht', felder: ['lage', 'ziel', 'winkel', 'rand', 'reichweite', 'schatten'], vorgabe: { ziel: [0, 0, 0], winkel: 30, rand: 0.3, reichweite: 0, schatten: false } },
+    grund: { label: 'Grundlicht', felder: [], vorgabe: {} },
+  };
+  const SCHATTEN_VORGABE = { weich: 2, staerke: 1 };
 
   const zahl = (n) => typeof n === 'number' && Number.isFinite(n);
   const zwischen = (n, a, b) => zahl(n) && n >= a && n <= b;
@@ -58,7 +72,8 @@
   function objektGueltig(o) {
     if (o === null || typeof o !== 'object' || !Object.prototype.hasOwnProperty.call(ARTEN, o.art)) return false;
     const mehr = ARTEN[o.art].felder || [];
-    if (!nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material', ...mehr]) || mehr.some((f) => o[f] === undefined)) return false;
+    if (!nurFelder(o, ['id', 'art', 'name', 'lage', 'drehung', 'groesse', 'material', 'schatten', ...mehr]) || mehr.some((f) => o[f] === undefined)) return false;
+    if (o.schatten !== undefined && (!Object.prototype.hasOwnProperty.call(SCHATTEN, o.schatten) || o.schatten === 'beide' || o.art === 'faenger')) return false;
     const ablage = mehr.includes('schrift') ? o.schrift : o.datei;
     if (mehr.length && !(typeof ablage === 'string' && DATEI.test(ablage) && ARTEN[o.art].endung.test(ablage)
       && typeof o.quelle === 'string' && o.quelle.length >= 1 && o.quelle.length <= GRENZEN.quelle && !/[\u0000-\u001f]/.test(o.quelle))) return false;
@@ -85,11 +100,20 @@
     return { ...MATERIAL, ...m, leuchtfarbe: m.leuchtfarbe || m.farbe, vorgabe: m.vorgabe || '', aus: m.aus || '' };
   }
   function lichtGueltig(l) {
-    return nurFelder(l, ['art', 'farbe', 'staerke', 'lage'])
-      && Object.prototype.hasOwnProperty.call(LICHTARTEN, l.art) && farbe(l.farbe)
-      && zwischen(l.staerke, GRENZEN.staerke[0], GRENZEN.staerke[1])
-      && drei(l.lage, -GRENZEN.lage, GRENZEN.lage);
+    if (l === null || typeof l !== 'object' || !Object.prototype.hasOwnProperty.call(LICHTARTEN, l.art)) return false;
+    const f = LICHTARTEN[l.art].felder, ort = (v) => drei(v, -GRENZEN.lage, GRENZEN.lage), b = (n, g) => zwischen(n, g[0], g[1]);
+    return nurFelder(l, ['art', 'farbe', 'staerke', ...f]) && farbe(l.farbe) && b(l.staerke, GRENZEN.staerke)
+      && (!f.includes('lage') || ort(l.lage))
+      && (l.ziel === undefined || (ort(l.ziel) && l.lage.some((n, i) => Math.abs(n - l.ziel[i]) > 1e-6)))
+      && (l.ziel !== undefined || !f.includes('ziel') || l.lage.some((n) => Math.abs(n) > 1e-6))
+      && (l.winkel === undefined || b(l.winkel, GRENZEN.winkel)) && (l.rand === undefined || b(l.rand, GRENZEN.rand))
+      && (l.reichweite === undefined || b(l.reichweite, GRENZEN.reichweite))
+      && (l.schatten === undefined || typeof l.schatten === 'boolean');
   }
+  /** Vollständige Werte eines Lichts: gespeicherte Werte, ergänzt um die Vorgaben seiner Art. */
+  const licht = (l) => ({ ...LICHTARTEN[l.art].vorgabe, ...l });
+  /** Weichheit und Stärke der Schatten einer 3D-Ebene. */
+  const schatten = (d) => ({ ...SCHATTEN_VORGABE, ...(d.schatten || {}) });
   function kameraGueltig(k) {
     return nurFelder(k, ['lage', 'ziel', 'brennweite'])
       && drei(k.lage, -GRENZEN.lage, GRENZEN.lage) && drei(k.ziel, -GRENZEN.lage, GRENZEN.lage)
@@ -98,12 +122,16 @@
   }
   /** Prüft die Daten einer 3D-Ebene vollständig. Unbekannte Felder gelten als ungültig. */
   function pruefe(d) {
-    if (!nurFelder(d, ['seq', 'objekte', 'lichter', 'kamera', 'umgebung'])) return false;
+    if (!nurFelder(d, ['seq', 'objekte', 'lichter', 'kamera', 'umgebung', 'schatten'])) return false;
+    if (d.schatten !== undefined && !(nurFelder(d.schatten, ['weich', 'staerke'])
+      && (d.schatten.weich === undefined || zwischen(d.schatten.weich, GRENZEN.weich[0], GRENZEN.weich[1]))
+      && (d.schatten.staerke === undefined || zwischen(d.schatten.staerke, GRENZEN.schattenstaerke[0], GRENZEN.schattenstaerke[1])))) return false;
     if (!Number.isSafeInteger(d.seq) || d.seq < 0) return false;
     if (!Array.isArray(d.objekte) || d.objekte.length > GRENZEN.objekte || !d.objekte.every(objektGueltig)) return false;
     const ids = new Set(d.objekte.map((o) => o.id));
     if (ids.size !== d.objekte.length || d.objekte.some((o) => o.id > d.seq)) return false;
     if (!Array.isArray(d.lichter) || d.lichter.length > GRENZEN.lichter || !d.lichter.every(lichtGueltig)) return false;
+    if (d.lichter.filter((l) => l.schatten === true).length > GRENZEN.schattenlichter) return false;
     if (!kameraGueltig(d.kamera)) return false;
     return nurFelder(d.umgebung, ['staerke', 'spiegelung']) && zwischen(d.umgebung.staerke, GRENZEN.umgebung[0], GRENZEN.umgebung[1])
       && (d.umgebung.spiegelung === undefined || zwischen(d.umgebung.spiegelung, GRENZEN.spiegelung[0], GRENZEN.spiegelung[1]));
@@ -123,10 +151,11 @@
   }
   /** Fügt einen Grundkörper hinzu. Liefert die neue Kopie und die Nummer des Objekts. */
   function hinzu(alt, art) {
-    if (!GRUNDFORMEN.includes(art)) fehler('Diese Objektart gibt es nicht.');
+    if (!GRUNDFORMEN.includes(art) && art !== 'faenger') fehler('Diese Objektart gibt es nicht.');
     if (alt.objekte.length >= GRENZEN.objekte) fehler('Eine 3D-Ebene fasst höchstens ' + GRENZEN.objekte + ' Objekte.');
     const d = kopie(alt), id = ++d.seq;
-    d.objekte.push({ id, art, name: name(d, art), lage: [0, 0, 0], drehung: art === 'flaeche' ? [-90, 0, 0] : [0, 0, 0],
+    if (art === 'faenger') d.objekte.push({ id, art, name: name(d, art), lage: [0, -0.5, 0], drehung: [-90, 0, 0], groesse: [20, 20, 1], material: { farbe: '#000000', deckkraft: 0.5 } });
+    else d.objekte.push({ id, art, name: name(d, art), lage: [0, 0, 0], drehung: art === 'flaeche' ? [-90, 0, 0] : [0, 0, 0],
       groesse: art === 'flaeche' ? [4, 4, 1] : [1, 1, 1], material: { farbe: art === 'flaeche' ? '#8a94a6' : '#e0b050' } });
     return { d: sicher(d), id };
   }
@@ -171,7 +200,8 @@
     const d = kopie(alt), o = finde(d, id);
     const eigen = ARTEN[o.art].felder || [];
     if (feld === 'farbe') { o.material.farbe = wert; delete o.material.aus; }
-    else if (feld === 'art' && (eigen.length || (Object.prototype.hasOwnProperty.call(ARTEN, wert) && ARTEN[wert].felder))) fehler('Die Form lässt sich nur zwischen Grundkörpern wechseln.');
+    else if (feld === 'schatten') { if (wert === 'beide') delete o.schatten; else o.schatten = wert; }
+    else if (feld === 'art' && (eigen.length || ARTEN[o.art].fest || (Object.prototype.hasOwnProperty.call(ARTEN, wert) && (ARTEN[wert].felder || ARTEN[wert].fest)))) fehler('Die Form lässt sich nur zwischen Grundkörpern wechseln.');
     else if (feld === 'text' && eigen.includes('text')) o.text = typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n') : wert;
     else if ((feld === 'tiefe' || feld === 'fase') && eigen.includes(feld)) o[feld] = zahl(wert) ? rund(wert) : wert;
     else if (feld === 'schrift' && eigen.includes('schrift')) { o.schrift = wert && wert.datei; o.quelle = wert && wert.quelle; }
@@ -188,6 +218,7 @@
   function setzeMaterial(alt, id, feld, wert) {
     const d = kopie(alt), o = finde(d, id);
     if (feld !== 'farbe' && feld !== 'leuchtfarbe' && !Object.prototype.hasOwnProperty.call(MATERIAL, feld)) fehler('Diesen Materialwert gibt es nicht.');
+    if (o.art === 'faenger' && feld !== 'farbe' && feld !== 'deckkraft') fehler('Der Schattenfänger hat nur Farbe und Deckkraft des Schattens.');
     o.material[feld] = zahl(wert) ? rund(wert) : wert;
     if (feld === 'farbe') delete o.material.aus;
     if (feld !== 'farbe' && feld !== 'leuchtfarbe') delete o.material.vorgabe;
@@ -197,6 +228,7 @@
   /** Weist dem Objekt ein fertiges Material zu. Ohne eigene Farbe der Vorgabe bleibt die Farbe des Objekts. */
   function vorgabe(alt, id, name) {
     if (!Object.prototype.hasOwnProperty.call(VORGABEN, name)) fehler('Diese Materialvorgabe gibt es nicht.');
+    if (finde(alt, id).art === 'faenger') fehler('Der Schattenfänger hat nur Farbe und Deckkraft des Schattens.');
     const d = kopie(alt), o = finde(d, id), v = VORGABEN[name], m = { farbe: v.farbe || o.material.farbe, vorgabe: name };
     for (const k of Object.keys(MATERIAL)) if (v[k] !== undefined) m[k] = v[k];
     o.material = m;
@@ -227,13 +259,38 @@
     if (!kameraGueltig(d.kamera)) fehler('Der Wert für die Kamera ist ungültig. Standort und Blickziel dürfen nicht zusammenfallen.');
     return sicher(d);
   }
-  /** Ändert ein Licht: farbe, staerke oder lage. */
+  /** Ändert ein Licht: farbe, staerke, lage, seit 11.3 je nach Art auch ziel, winkel, rand, reichweite und schatten. */
   function setzeLicht(alt, nr, feld, wert) {
     const d = kopie(alt), l = d.lichter[nr];
-    if (!l || !['farbe', 'staerke', 'lage'].includes(feld)) fehler('Dieses Licht gibt es nicht.');
-    l[feld] = wert;
-    if (!lichtGueltig(l)) fehler('Der Wert für das Licht ist ungültig.');
+    if (!l) fehler('Dieses Licht gibt es nicht.');
+    if (!['farbe', 'staerke', ...LICHTARTEN[l.art].felder].includes(feld)) fehler(LICHTARTEN[l.art].label + ' hat diesen Wert nicht.');
+    l[feld] = Array.isArray(wert) ? wert.map((n) => (zahl(n) ? rund(n) : n)) : zahl(wert) ? rund(wert) : wert;
+    if (!lichtGueltig(l)) fehler(feld === 'lage' || feld === 'ziel' ? 'Der Wert für das Licht ist ungültig. Lage und Ziel dürfen nicht zusammenfallen.' : 'Der Wert für das Licht ist ungültig.');
+    if (feld === 'schatten' && wert === true && d.lichter.filter((x) => x.schatten === true).length > GRENZEN.schattenlichter) fehler('Höchstens ' + GRENZEN.schattenlichter + ' Lichter werfen Schatten. Bitte zuerst bei einem anderen Licht ausschalten.');
     return sicher(d);
+  }
+  /** Etappe 11.3 · Fügt ein Licht hinzu. Liefert die neue Kopie und die Nummer des Lichts. */
+  function hinzuLicht(alt, art) {
+    if (!Object.prototype.hasOwnProperty.call(LICHTARTEN, art)) fehler('Diese Lichtart gibt es nicht.');
+    if (alt.lichter.length >= GRENZEN.lichter) fehler('Eine 3D-Ebene fasst höchstens ' + GRENZEN.lichter + ' Lichter.');
+    const d = kopie(alt), l = { art, farbe: '#ffffff', staerke: art === 'grund' ? 0.5 : 3 };
+    if (art !== 'grund') l.lage = art === 'richtung' ? [3, 5, 4] : [0, 3, 2];
+    if (art === 'spot') Object.assign(l, { ziel: [0, 0, 0], winkel: 30, rand: 0.3 });
+    d.lichter.push(l);
+    return { d: sicher(d), nr: d.lichter.length - 1 };
+  }
+  function entferneLicht(alt, nr) {
+    const d = kopie(alt);
+    if (!d.lichter[nr]) fehler('Dieses Licht gibt es nicht.');
+    d.lichter.splice(nr, 1);
+    return sicher(d);
+  }
+  /** Weichheit (0–10) oder Stärke (0–1) der Schatten der ganzen 3D-Ebene. */
+  function setzeSchatten(alt, feld, wert) {
+    if (feld !== 'weich' && feld !== 'staerke') fehler('Diesen Schattenwert gibt es nicht.');
+    const d = kopie(alt); d.schatten = { ...(d.schatten || {}), [feld]: wert };
+    if (!pruefe(d)) fehler('Der Wert für den Schatten ist ungültig.');
+    return d;
   }
   function setzeUmgebung(alt, staerke) {
     const d = kopie(alt); d.umgebung.staerke = staerke;
@@ -258,5 +315,5 @@
     return '3D-Ebene · ' + (n === 1 ? '1 Objekt' : n + ' Objekte');
   }
 
-  return { DreiFehler, MINDEST, GRENZEN, ARTEN, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
+  return { DreiFehler, MINDEST, GRENZEN, ARTEN, SCHATTEN, licht, schatten, hinzuLicht, entferneLicht, setzeSchatten, GRUNDFORMEN, DATEI, hinzuDatei, dateien, wieDatei, LICHTARTEN, MATERIAL, MATERIAL_BEREICH, VORGABEN, material, setzeMaterial, vorgabe, spiegelung, setzeSpiegelung, pruefe, neu, hinzu, entfernen, doppeln, setze, setzeKamera, setzeLicht, setzeUmgebung, bildwinkel, versionGenug, zaehle, beschreibe };
 });

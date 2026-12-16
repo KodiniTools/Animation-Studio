@@ -144,6 +144,15 @@ Drei weitere Objektarten tragen eine Datei: `modell` (`datei`, `quelle`), `text`
 - `schrift110.js`: eigener TrueType-Leser (head, hhea, maxp, hmtx, cmap 4 und 12, loca, glyf mit zusammengesetzten Glyphen, name). `umriss(schrift, text)` liefert Konturen als `M`/`L`/`Q` mit Schrifthöhe 1. Er läuft im Server, die Seite lädt ihn nicht. Die Schriftordner des Rechners lassen sich mit `KODINI_SCHRIFTEN` ersetzen.
 - `drei110-seite.js` lädt `GLTFLoader`, `DRACOLoader`, `SVGLoader`, `SkeletonUtils` und den Meshopt-Dekoder erst bei Bedarf. Formen liegen einmal im Vorrat, Objekte teilen sie. `zustand(d)` meldet, was lädt oder fehlt, `bereit(id, d)` wartet vor dem Export.
 
+### Licht und Schatten (11.3)
+
+`lichter[]` trägt vier Arten (`Drei110.LICHTARTEN`): `richtung` (`lage`, `ziel`, `schatten`), `punkt` (`lage`, `reichweite`, `schatten`), `spot` (`lage`, `ziel`, `winkel`, `rand`, `reichweite`, `schatten`) und `grund` (nur `farbe`, `staerke`). Alle Felder ausser `art`, `farbe`, `staerke` und `lage` sind optional; `Drei110.licht(l)` ergänzt die Vorgaben, deshalb bleiben Lichter aus 11.0 gültig und sehen gleich aus. `hinzuLicht(d, art)` → `{d, nr}`, `entferneLicht(d, nr)`, `setzeLicht(d, nr, feld, wert)`. Lage und Ziel dürfen nicht zusammenfallen. Höchstens `GRENZEN.schattenlichter` (2) Lichter tragen `schatten: true`; `pruefe` weist mehr ab.
+
+- Ebene: optionales `schatten: {weich 0–10, staerke 0–1}` (`Drei110.schatten(d)`, `setzeSchatten`). Objekt: optionales `schatten` (`wirft`, `faengt`, `aus`; fehlt = beides, `Drei110.SCHATTEN`).
+- Objektart `faenger` (Schattenfänger, `ARTEN.faenger.fest`): nicht in `GRUNDFORMEN`, Material nur `farbe` und `deckkraft`, kein Formwechsel, kein Feld `schatten`.
+- `drei110-seite.js`: `renderer.shadowMap.enabled`, `beleuchte(w, d, werfer)` baut `DirectionalLight`, `PointLight`, `SpotLight` (Stärke × `NAH`, Abnahme 2) und `AmbientLight`. Das Schattenbild eines Richtungslichts wird auf die Kugel um alle werfenden Objekte eingestellt (`huelle`). Der Fänger ist eine Fläche mit `ShadowMaterial`; sein Rand (`w.nurSicht`) ist nur in der Arbeitsansicht sichtbar. `sichtNeu(d, wahl, modus, licht)` hängt den Griff an eine Lichtmarke (`{nr, teil: 'lage'|'ziel'}`), `sichtAn` nimmt dazu `waehleLicht` und `aendereLicht`.
+- `szene.html`: `wahlLicht110`, `griffLicht110`, `sichtNeu110`, `waehleLicht110`, `aendereLicht110`; Felder `#dLichtNeu110`, `#dLichter110`, `#dLicht110`, `#dLichtFarbe110`, `input[data-d=l_lage|l_ziel]`, `#dWinkel110`, `#dRand110`, `#dReich110`, `#dLichtSchatten110`, `#dLichtWeg110`, `#dWeich110`, `#dSchStaerke110`, `#dSchatten110`.
+
 ## Marke aus Website (10.0 und 10.1)
 
 Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite einer Domain ab, `marke100.js` (Node und Oberfläche) liest daraus Name, Beschreibung, Überschriften, Logo-Kandidaten, Bilder, Farben und Schriften. Ergebnis als Dateien: `StudioDaten/Web/<domain>/marke.json`, `logo.<ext>`, `bild-NN.<ext>`.
