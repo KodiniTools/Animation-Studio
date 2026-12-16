@@ -1,3 +1,100 @@
+KODINI ANIMATION STUDIO · ETAPPE 12.0 · BLENDER: PROJEKT ÖFFNEN UND VORSCHAU
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.0“.
+Neu sind blender.html, blender120.js, blender120.cjs, blender120.py,
+test/blender120.test.cjs und testhilfe/attrappe-blender120.cjs. Geändert sind
+server.cjs (eine Zeile), medien.cjs (Blender-Suche), studio.html (Knopf
+„Blender“, Versionsanzeige) und die Versionsprüfungen der Tests.
+Enthält 11.0 bis 11.4.4 vollständig. Keine npm-Installation.
+
+Was ist neu
+Im Studio gibt es links den Knopf „Blender“. Er öffnet eine eigene
+Arbeitsfläche für vorhandene .blend-Dateien. Dieser erste Teil (12.0)
+kann ein Projekt öffnen, Auflösung, Renderbereich und Renderengine
+einstellen und ein einzelnes Bild als Vorschau rendern. Das Rendern des
+ganzen Bereichs mit Fortschritt, Abbrechen und Import folgt mit 12.1,
+die Warteschlange mit 12.2.
+
+Voraussetzung
+Blender 4.2 oder neuer ist installiert. Das Studio sucht blender.exe
+1. in der Umgebungsvariable KODINI_BLENDER (voller Pfad zu blender.exe),
+2. unter C:\Program Files\Blender Foundation\Blender <Version>
+   (die neueste Version zuerst),
+3. über PATH.
+Die gefundene Version steht oben rechts auf der Blender-Seite und unter
+„Programme prüfen“. Nach einer Installation „Blender neu suchen“ wählen.
+Liegt Blender an einem anderen Ort, vor dem Start in PowerShell:
+   $env:KODINI_BLENDER = "D:\Programme\Blender\blender.exe"
+   .\Start.cmd
+
+Ausprobieren
+1. Im Studio „Blender“ wählen.
+2. „Durchsuchen …“ öffnet einen Ordnerdialog des Studios. Er zeigt nur
+   Ordner und .blend-Dateien. Ein Klick auf eine .blend-Datei öffnet
+   sie. Alternativ den Pfad einfügen und „Öffnen“ wählen (Enter geht
+   auch, Anführungszeichen aus „Als Pfad kopieren“ stören nicht).
+3. „Angaben der Datei“ zeigt Bildbereich, Bildrate, Auflösung, Engine,
+   Samples und Kamera so, wie sie in der Datei stehen.
+4. Unter „Einstellungen“ Auflösung (Wie in der Datei, HD, Full HD, 4K),
+   Start- und Endbild und die Engine (Eevee oder Cycles) wählen. Die
+   Zeile darunter nennt Bildzahl, Dauer und Bildgrösse.
+5. Links das gewünschte Bild eintragen und „Vorschau rendern“ wählen.
+   Während Blender rechnet, steht der Stand unter dem Bild, bei Cycles
+   mit Samples und Balken. „Abbrechen“ beendet Blender sofort.
+6. „Halbe Auflösung“ ist für schnelle Kontrollen eingeschaltet. Ohne
+   Haken rendert die Vorschau in der vollen gewählten Grösse.
+7. „← Studio“ führt zurück. „Zuletzt geöffnet“ merkt sich zwölf
+   Projekte, auch über einen Neustart hinweg.
+
+Wichtig zu wissen
+- Die .blend-Datei bleibt an ihrem Ort und wird nie gespeichert oder
+  verändert. Verknüpfte Texturen bleiben deshalb gültig. Alle
+  Einstellungen der Arbeitsfläche gelten nur für das Rendern aus dem
+  Studio.
+- Samples, Kamera, Farbeinstellungen und Rechengerät (Prozessor oder
+  Grafikkarte) bleiben wie in der Datei.
+- Eine feste Auflösung (HD, Full HD, 4K) wird genau gesetzt. Hat die
+  Datei ein anderes Seitenverhältnis, ändert sich der Bildausschnitt.
+  Die Seite weist dann darauf hin. „Wie in der Datei“ ändert nichts.
+- Python-Skripte, die in einer .blend-Datei stecken, werden nicht
+  ausgeführt. Der Haken „Skripte dieser Datei erlauben“ schaltet sie für
+  dieses Projekt ein. Nur bei eigenen Dateien verwenden, die Skripte
+  brauchen (bestimmte Rigs oder Treiber).
+- Es läuft immer nur ein Blender-Vorgang. Die erste Vorschau nach dem
+  Start dauert länger, weil Blender lädt.
+- Das Vorschaubild liegt unter StudioDaten\Blender\Vorschau, es bleibt
+  jeweils nur das letzte. Die Liste der zuletzt geöffneten Projekte
+  liegt in StudioDaten\Blender\zuletzt.json.
+- Alles arbeitet lokal, ohne Internet und ohne KI.
+
+Meldungen
+- „Blender nicht gefunden“: Blender installieren oder KODINI_BLENDER
+  setzen, dann „Blender neu suchen“.
+- „… braucht Blender 4.2 oder neuer“: Die gefundene Version ist zu alt.
+- „Blender konnte die Datei nicht öffnen“: Die Datei ist beschädigt
+  oder mit einem deutlich neueren Blender gespeichert.
+- „Die Szene … hat keine Kamera“: In Blender eine aktive Kamera setzen
+  und die Datei speichern, dann im Studio neu öffnen.
+- „Die Datei wurde geändert …“: Nach dem Speichern in Blender das
+  Projekt im Studio neu öffnen.
+
+Prüfen
+   npm test
+erwartet 306 bestandene Tests. Die neuen Tests brauchen kein
+installiertes Blender, sie verwenden eine Attrappe.
+In der Entwicklung geprüft mit Blender 4.5.18 LTS und Cycles auf dem
+Prozessor. Nicht geprüft werden konnten blender.exe unter Windows,
+Eevee, Rendern auf der Grafikkarte, das Abbrechen unter Windows und
+Blender 5.x. Bitte dazu Rückmeldung geben.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 11.4.4 · REGISSEUR BETRACHTET DIE GEÖFFNETE SZENE
 
 Update unter Windows

@@ -310,8 +310,8 @@ test('Einbindung 9.1: Bedienfeld im Szeneneditor, Version und Anleitung', () => 
   assert.ok(html.indexOf('id=regisseur91') < html.indexOf('id=objectTab') && html.indexOf('id=ki82') < html.indexOf('id=objectTab'), 'eigenes Bedienfeld vor den Reitern');
   for (const wort of ["'/ki/regie'", 'K82.wendeRegieAn', 'K82.REGIE_AUFGABEN', "stufe==='assistent'", 'kodini-regisseur91']) assert.ok(html.includes(wort), wort);
   assert.ok(!/aus82\(|tabKi82\(/.test(html));
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.\d/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.4');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.\d/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.0.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.1/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.1/);
 });

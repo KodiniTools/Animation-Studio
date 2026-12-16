@@ -1,0 +1,168 @@
+// Etappe 12.0 · Blender-Integration: Regeln ohne Blender (in Node testbar, im Browser als Blender120).
+// Hier steht, was ein Auftrag enthalten darf, wie Blenders Ausgabe gelesen wird und welche
+// Auflösungen es gibt. Gestartet wird Blender ausschliesslich vom Server (blender120.cjs).
+(function (wurzel, fabrik) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrik();
+  else wurzel.Blender120 = fabrik();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /** Auflösungen der Arbeitsfläche. «datei» lässt Breite und Höhe der .blend-Datei unverändert. */
+  const AUFLOESUNGEN = {
+    datei: { label: 'Wie in der Datei', mass: null },
+    hd: { label: 'HD · 1280 × 720', mass: [1280, 720] },
+    fullhd: { label: 'Full HD · 1920 × 1080', mass: [1920, 1080] },
+    uhd: { label: '4K · 3840 × 2160', mass: [3840, 2160] },
+  };
+  const ENGINES = { eevee: 'Eevee', cycles: 'Cycles' };
+  const MINDEST = [4, 2];
+  const GRENZEN = { pfad: 1000, bild: 1048574, name: 63 };
+  const MARKE = 'KODINI120 ';
+
+  const fehler = (text) => { throw new Error(text); };
+  const ganz = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+
+  /** «Blender 4.5.18 LTS» → [4, 5, 18]; null, wenn keine Version erkennbar ist. */
+  function version(text) {
+    const m = /(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(text || ''));
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+  }
+  function versionGenug(text) {
+    const v = version(text);
+    return !!v && (v[0] > MINDEST[0] || (v[0] === MINDEST[0] && v[1] >= MINDEST[1]));
+  }
+
+  /** Pfad einer .blend-Datei, wie ihn eine Anfrage nennen darf (Form, nicht Vorhandensein). */
+  function pfadGueltig(p) {
+    return typeof p === 'string' && p.length > 6 && p.length <= GRENZEN.pfad && !/[\0\r\n]/.test(p) && /\.blend$/i.test(p);
+  }
+
+  /** Engine der Datei (BLENDER_EEVEE, BLENDER_EEVEE_NEXT, CYCLES, …) als Kurzname der Arbeitsfläche. */
+  function engineKurz(name) {
+    if (name === 'CYCLES') return 'cycles';
+    return /^BLENDER_EEVEE/.test(String(name)) ? 'eevee' : null;
+  }
+
+  /**
+   * Szenendaten aus dem Hilfsskript prüfen. Was Blender meldet, ist fremde Eingabe: nur bekannte
+   * Felder mit plausiblen Werten gehen an die Seite weiter.
+   */
+  function pruefeInfo(roh) {
+    if (roh === null || typeof roh !== 'object' || !Array.isArray(roh.szenen) || !roh.szenen.length) fehler('Blender hat keine Szenendaten geliefert.');
+    const text = (x, max) => typeof x === 'string' ? x.slice(0, max) : '';
+    const szenen = roh.szenen.slice(0, 50).map((s) => {
+      if (s === null || typeof s !== 'object' || typeof s.name !== 'string' || !s.name || s.name.length > GRENZEN.name) fehler('Szenendaten unvollständig.');
+      if (!ganz(s.start, 0, GRENZEN.bild) || !ganz(s.ende, 0, GRENZEN.bild) || s.ende < s.start) fehler('Bildbereich der Szene «' + s.name + '» ist ungültig.');
+      if (!ganz(s.breite, 4, 65536) || !ganz(s.hoehe, 4, 65536)) fehler('Auflösung der Szene «' + s.name + '» ist ungültig.');
+      const fps = Number(s.fps);
+      if (!Number.isFinite(fps) || fps <= 0 || fps > 1000) fehler('Bildrate der Szene «' + s.name + '» ist ungültig.');
+      return {
+        name: s.name, start: s.start, ende: s.ende, schritt: ganz(s.schritt, 1, 100) ? s.schritt : 1,
+        fps: Math.round(fps * 1000) / 1000, breite: s.breite, hoehe: s.hoehe,
+        prozent: ganz(s.prozent, 1, 10000) ? s.prozent : 100,
+        engine: text(s.engine, 40), kamera: s.kamera ? text(s.kamera, GRENZEN.name) : null,
+        samples: ganz(s.samples, 1, 1000000) ? s.samples : null,
+      };
+    });
+    const aktiv = szenen.some((s) => s.name === roh.szene) ? roh.szene : szenen[0].name;
+    return {
+      blender: text(roh.blender, 40), dateiVersion: text(roh.dateiVersion, 20), szene: aktiv, szenen,
+      neuer: roh.neuer === true,
+    };
+  }
+
+  /** Breite und Höhe, die ein Auftrag für eine Szene ergibt. */
+  function masse(aufloesung, szene) {
+    const a = AUFLOESUNGEN[aufloesung];
+    if (!a) fehler('Auflösung unbekannt.');
+    if (a.mass) return a.mass.slice();
+    return [Math.round(szene.breite * szene.prozent / 100), Math.round(szene.hoehe * szene.prozent / 100)];
+  }
+
+  /** true, wenn die gewählte Auflösung ein anderes Seitenverhältnis hat als die Szene (Bildausschnitt ändert sich). */
+  function andererAusschnitt(aufloesung, szene) {
+    const m = AUFLOESUNGEN[aufloesung] && AUFLOESUNGEN[aufloesung].mass;
+    return !!m && Math.abs(m[0] / m[1] - szene.breite / szene.hoehe) > 0.005;
+  }
+
+  /** Vorgabe für die Einstellungen einer frisch geöffneten Szene: alles wie in der Datei. */
+  function vorgabe(szene) {
+    return {
+      szene: szene.name, aufloesung: 'datei', start: szene.start, ende: szene.ende,
+      engine: engineKurz(szene.engine) || 'eevee', bild: szene.start, halb: true, skripte: false,
+    };
+  }
+
+  /**
+   * Einstellungen prüfen. `info` sind die geprüften Szenendaten der Datei. Liefert eine bereinigte
+   * Kopie; fehlerhafte Angaben werden nie stillschweigend geändert, sondern abgewiesen.
+   */
+  function pruefe(e, info) {
+    if (e === null || typeof e !== 'object') fehler('Einstellungen fehlen.');
+    const szene = info.szenen.find((s) => s.name === e.szene);
+    if (!szene) fehler('Die Szene «' + String(e.szene).slice(0, GRENZEN.name) + '» gibt es in dieser Datei nicht.');
+    if (!Object.hasOwn(AUFLOESUNGEN, e.aufloesung)) fehler('Auflösung unbekannt.');
+    if (!Object.hasOwn(ENGINES, e.engine)) fehler('Renderengine unbekannt. Möglich sind Eevee und Cycles.');
+    if (!ganz(e.start, 0, GRENZEN.bild) || !ganz(e.ende, 0, GRENZEN.bild)) fehler('Start- und Endbild müssen ganze Zahlen ab 0 sein.');
+    if (e.ende < e.start) fehler('Das Endbild liegt vor dem Startbild.');
+    const bild = e.bild === undefined ? e.start : e.bild;
+    if (!ganz(bild, 0, GRENZEN.bild)) fehler('Das Vorschaubild muss eine ganze Zahl ab 0 sein.');
+    return {
+      szene: szene.name, aufloesung: e.aufloesung, start: e.start, ende: e.ende, engine: e.engine,
+      bild, halb: e.halb === true, skripte: e.skripte === true,
+    };
+  }
+
+  /** Bildzahl und Dauer eines Bereichs. */
+  function umfang(e, szene) {
+    const bilder = Math.floor((e.ende - e.start) / szene.schritt) + 1;
+    return { bilder, sekunden: Math.round(bilder / szene.fps * 100) / 100 };
+  }
+
+  const dauer = (text) => {
+    const t = String(text).split(':').map(Number);
+    return t.some((x) => !Number.isFinite(x)) ? null : t.reduce((a, x) => a * 60 + x, 0);
+  };
+
+  /**
+   * Eine Zeile aus Blenders Ausgabe lesen.
+   *   «KODINI120 {…}»                  → { art: 'meldung', daten }
+   *   «Fra:3 … | Sample 4/16»          → { art: 'bild', bild: 3, sample: 4, von: 16, rest }
+   *   «Saved: '…/b_0003.png'»          → { art: 'gespeichert', pfad }
+   *   «Time: 00:06.12 (Saving: …)»     → { art: 'zeit', sekunden: 6.12 }
+   * Alles andere ergibt null und gehört nur ins Protokoll.
+   */
+  function liesZeile(zeile) {
+    const z = String(zeile).replace(/\r$/, '');
+    if (z.startsWith(MARKE)) {
+      try { const daten = JSON.parse(z.slice(MARKE.length)); return daten && typeof daten === 'object' ? { art: 'meldung', daten } : null; } catch { return null; }
+    }
+    let m = /^Fra:(\d+) /.exec(z);
+    if (m) {
+      const aus = { art: 'bild', bild: Number(m[1]), sample: null, von: null, rest: null };
+      const s = /\bSample (\d+)\/(\d+)/.exec(z);
+      if (s) { aus.sample = Number(s[1]); aus.von = Number(s[2]); }
+      const r = /\bRemaining:([\d:.]+)/.exec(z);
+      if (r) aus.rest = dauer(r[1]);
+      return aus;
+    }
+    m = /^Saved: '(.+)'\s*$/.exec(z);
+    if (m) return { art: 'gespeichert', pfad: m[1] };
+    m = /^\s*Time: ([\d:.]+) \(Saving/.exec(z);
+    if (m) return { art: 'zeit', sekunden: dauer(m[1]) };
+    return null;
+  }
+
+  /** Sekunden als «1 min 05 s» oder «7,4 s». */
+  function zeitText(s) {
+    if (!Number.isFinite(s) || s < 0) return '–';
+    if (s < 60) return (Math.round(s * 10) / 10).toString().replace('.', ',') + ' s';
+    const m = Math.floor(s / 60), r = Math.round(s - m * 60);
+    return m < 60 ? m + ' min ' + String(r).padStart(2, '0') + ' s' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
+  }
+
+  return {
+    AUFLOESUNGEN, ENGINES, MINDEST, GRENZEN, MARKE,
+    version, versionGenug, pfadGueltig, engineKurz, pruefeInfo, masse, andererAusschnitt, vorgabe, pruefe, umfang, liesZeile, zeitText,
+  };
+});

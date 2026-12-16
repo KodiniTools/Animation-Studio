@@ -176,6 +176,16 @@ Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle 
 - `drei110-seite.js`: `zeichne(id, stand, zeit)` und `sichtNeu(stand, wahl, modus, licht, zeit, wege)`; `zeit` = Sekunden seit Beginn der Ebene. `bewege` stellt einen `AnimationMixer` mit `setTime` auf den Augenblick, es läuft keine Uhr. `clips(o)` nennt Name und Dauer. Lichter werden nur neu gebaut, wenn sich Zahl, Art oder `schatten` ändern (`w.lichtSig`).
 - `szene.html`: `zeit110` (Zeit des Bildes in `draw`), `u110`, `sek110`, `zeitVon110`, `auge110(o)` (Stand an der Zeitmarke), `refresh110()` (behält die Zeitmarke), `kf110(o)` füllt `.kf110[data-z=objekt|kamera|licht]`, `clip110(o)` füllt `#dClipBox110` (`#dClip110`, `#dTempo110`, `#dSchleife110`), `sync110()` aus `sync53()`, Marken `.dia.drei` in `timeline53()`.
 
+## Blender-Arbeitsfläche (12.0)
+
+Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Rendern des Bereichs, Warteschlange und Import folgen mit 12.1 bis 12.3.
+
+- `blender120.js`: Regeln ohne Blender (Einstellungen prüfen, Auflösungen, Blenders Ausgabe lesen), in Node getestet.
+- `blender120.cjs`: sucht Blender (`KODINI_BLENDER`, `Program Files\Blender Foundation\Blender <Version>`, PATH, mindestens 4.2), startet es ohne Shell als `blender --background --disable-autoexec <Datei> --python blender120.py -- <Auftrag.json>`, immer nur ein Prozess. Routen unter `/blender120/`, schreibende nur mit passender `Origin`.
+- `blender120.py`: läuft in Blender, liefert Szenendaten und rendert das Vorschaubild. Die `.blend`-Datei wird nie gespeichert.
+- Daten: `StudioDaten/Blender` (letztes Vorschaubild, zuletzt geöffnete Projekte).
+- Tests ohne Blender: `testhilfe/attrappe-blender120.cjs` bildet Blenders Kommandozeile nach.
+
 ## Marke aus Website (10.0 und 10.1)
 
 Erster Teil des autonomen Regisseurs, ohne KI. `web100.cjs` ruft die Startseite einer Domain ab, `marke100.js` (Node und Oberfläche) liest daraus Name, Beschreibung, Überschriften, Logo-Kandidaten, Bilder, Farben und Schriften. Ergebnis als Dateien: `StudioDaten/Web/<domain>/marke.json`, `logo.<ext>`, `bild-NN.<ext>`.

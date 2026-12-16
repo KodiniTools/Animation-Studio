@@ -120,7 +120,7 @@ test('11.3 Einbindung: Zeichner, Bedienfeld, Version und Anleitung', () => {
   for (const id of ['dLichtNeu110', 'dLichter110', 'dLicht110', 'dLichtFarbe110', 'dWinkel110', 'dRand110', 'dReich110', 'dLichtSchatten110', 'dLichtWeg110', 'dWeich110', 'dSchStaerke110', 'dSchatten110', 'dFaenger110', 'dOhneSchatten110', 'dKeinLicht110']) assert.ok(szene.includes('id=' + id), id);
   for (const teil of ['wahlLicht110', 'griffLicht110', 'sichtNeu110', 'waehleLicht110', 'aendereLicht110', 'D110.hinzuLicht', 'D110.entferneLicht', 'D110.setzeSchatten', 'value=faenger']) assert.ok(szene.includes(teil), teil);
   assert.doesNotMatch(szene, /lichter\[0\]/); // kein Feld hängt mehr am ersten Licht
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.4');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.0.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 11\.3 · LICHT UND SCHATTEN/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Licht und Schatten \(11\.3\)/);
 });

@@ -155,8 +155,8 @@ test('11.4.2 Einbindung: Zeichner, Bedienfelder, Version und Anleitung', () => {
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const teil of ['function buchst110', 'function bindeBuchst110', 'D110.setzeBuchstaben', 'id=\'fxBuch110\'', 'ruhe110', 'data-b=']) assert.ok(szene.includes(teil), teil);
   assert.ok(fs.readFileSync(path.join(wurzel, 'schrift110.js'), 'utf8').includes('zeichen: zeichenListe, anzahl'));
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '11.4.4');
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 11\.4\.4/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.0.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.0/);
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /KODINI ANIMATION STUDIO · ETAPPE 11\.4\.2 · BUCHSTABEN-ANIMATION FÜR 3D-TEXT/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Buchstaben-Animation für 3D-Text \(11\.4\.2\)/);
 });
