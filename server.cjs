@@ -20,7 +20,7 @@ const server=http.createServer(async(req,res)=>{
  if(await require("./ton80.cjs")(req,res,url))return;
  if(await require("./film94.cjs")(req,res,url,folder,list))return;
  if(await require("./web100.cjs")(req,res,url))return;
- if(await require("./blender120.cjs")(req,res,url))return;
+ if(await require("./blender120.cjs")(req,res,url,folder))return;
  if(await require("./drei110.cjs")(req,res,url))return;
  if(await require("./modell110.cjs")(req,res,url))return;
  if(await require("./sicherung62.cjs")(req,res,url))return;

@@ -209,8 +209,8 @@ test('Einbindung 9.2: Knöpfe, Ankündigung vor dem Start, Entwurf als eigene Sz
   for (const id of ['regWahl92', 'regAbschnitt92', 'regZeit92', 'regTakt92', 'regRegie92', 'regEntwurf92', 'regFrage92', 'regZiel92', 'regPlan92', 'regAnfragen92', 'regKosten92', 'regStart92', 'regLassen92', 'stufeR91']) assert.match(html, new RegExp('id=' + id + '[ >]'), id);
   assert.ok(!/id=stufeR91[^>]* disabled/.test(html), 'Stufe Regisseur ist wählbar');
   for (const wort of ['K82.regiePlan', 'K82.regieNochmal', 'K82.regieLokal', 'R90.aufMarker', 'nurAbschnitt', 'nurZeit', 'Entwurf · ', '(unvollständig)']) assert.ok(html.includes(wort), wort);
-  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.0/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.0.0');
+  assert.match(fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8'), /Lokal · Etappe 12\.1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.1.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.2/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.2/);
 });

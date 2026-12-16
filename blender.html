@@ -12,8 +12,8 @@ label{display:grid;gap:4px;min-width:0}label.check{display:flex;align-items:cent
 .cat{color:var(--a);font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase}
 #links{position:sticky;top:12px}#seite{display:grid;gap:12px}
 .workspace{padding:20px;background:radial-gradient(var(--line) .85px,transparent 1px) 0 0/15px 15px,var(--sub)}
-#buehne{aspect-ratio:16/9;box-shadow:0 8px 22px #0003;width:min(100%,calc((100vh - 300px)*var(--ar,1.7778)));min-width:min(100%,360px);margin:auto;background:#000;display:grid;place-items:center;color:#8fa3b8;text-align:center;padding:0;overflow:hidden}
-#buehne img{display:block;width:100%;height:100%;object-fit:contain}#leer{padding:18px;max-width:46ch;line-height:1.5}
+#buehne{aspect-ratio:16/9;box-shadow:0 8px 22px #0003;width:min(100%,calc((100vh - var(--unten,300px))*var(--ar,1.7778)));min-width:min(100%,360px);margin:auto;background:#000;display:grid;place-items:center;color:#8fa3b8;text-align:center;padding:0;overflow:hidden}
+#buehne img,#buehne video{display:block;width:100%;height:100%;object-fit:contain}#leer{padding:18px;max-width:46ch;line-height:1.5}
 #status{color:var(--a);min-height:19px;font-size:13px;white-space:pre-line}#status.bad,small.bad{color:var(--bad)}small.warn{color:var(--gold)}
 progress{width:100%;accent-color:var(--a);height:8px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}dt{color:var(--muted)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -22,6 +22,7 @@ details>summary{cursor:pointer}
 dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:0;width:min(640px,94vw);font:14px Supreme,sans-serif}dialog::backdrop{background:#020915bf}
 #liste{list-style:none;margin:0;padding:0;max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--sub)}#liste button{width:100%;justify-content:flex-start;border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line);text-align:left}#liste li:last-child button{border-bottom:0}#liste .blend{color:var(--gold)}#liste i{font-style:normal;width:1.2em;color:var(--muted)}
 #dPfad{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}
+body.render{--unten:430px}#rBox{border-top:1px solid var(--line);padding-top:10px}#rStatus{font-size:13.5px;white-space:pre-line}#rStatus.bad{color:var(--bad)}
 [hidden]{display:none!important}
 @media(max-width:1050px){main{grid-template-columns:1fr}#links{position:static}#buehne{width:100%}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
@@ -30,7 +31,7 @@ dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);bord
 <main>
 <section id=links aria-label=Vorschau>
  <div class=bar><span>Vorschau</span><span class=grow></span><small id=vInfo></small></div>
- <div class=workspace><div id=buehne><div id=leer>Ein Blender-Projekt öffnen und «Vorschau rendern» wählen. Blender rendert dann ein einzelnes Bild im Hintergrund.</div><img id=bild alt="Vorschaubild aus Blender" hidden></div></div>
+ <div class=workspace><div id=buehne><div id=leer>Ein Blender-Projekt öffnen. «Vorschau rendern» zeigt ein einzelnes Bild, «Bereich rendern» erstellt das Video. Blender arbeitet dabei im Hintergrund.</div><img id=bild alt="Bild aus Blender" hidden><video id=film controls playsinline hidden aria-label="Fertiges Video"></video></div></div>
  <div class="pad stack">
   <div id=status role=status aria-live=polite></div>
   <progress id=balken max=1 value=0 hidden aria-label="Fortschritt der Vorschau"></progress>
@@ -38,7 +39,13 @@ dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);bord
    <label style="width:120px">Bild (Frame)<input id=vBild type=number min=0 step=1 disabled></label>
    <label class=check style="padding-bottom:7px"><input id=vHalb type=checkbox checked disabled>Halbe Auflösung (schneller)</label>
    <span class=grow></span>
-   <button id=vStopp disabled>Abbrechen</button><button id=vStart class=primary disabled>Vorschau rendern</button>
+   <button id=vStopp disabled>Abbrechen</button><button id=vStart disabled>Vorschau rendern</button><button id=rStart class=primary disabled title="Rendert alle Bilder von Start- bis Endbild und legt das Video in die Videothek">Bereich rendern</button>
+  </div>
+  <div id=rBox class=stack hidden>
+   <div class=row style="flex-wrap:wrap"><span class=cat>Rendern</span><span class=grow></span><small id=rDatei></small></div>
+   <div id=rStatus></div>
+   <progress id=rBalken max=1 value=0 aria-label="Fortschritt des Renderns"></progress>
+   <div class=row style="flex-wrap:wrap"><small id=rZeit></small><span class=grow></span><button id=rWeg title="Auftrag und seine Einzelbilder entfernen. Ein fertiges Video bleibt in der Videothek.">Verwerfen</button><button id=rStopp>Rendern abbrechen</button><button id=rWeiter class=primary>Fortsetzen</button><button id=rOeffnen class=primary>Im Studio öffnen</button></div>
   </div>
  </div>
 </section>
@@ -60,7 +67,8 @@ dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);bord
   <small>Samples, Kamera, Farben und Rechengerät (Prozessor oder Grafikkarte) bleiben wie in der Datei.</small>
   <label class=check><input id=skripte type=checkbox>Skripte dieser Datei erlauben</label>
   <small id=skripteHinweis>Aus: Python-Skripte in der Datei werden nicht ausgeführt. Nur einschalten, wenn die Datei von dir stammt und Skripte braucht (bestimmte Rigs oder Treiber).</small>
-  <button disabled title="Folgt mit Etappe 12.1">Bereich rendern (folgt mit Etappe 12.1)</button>
+  <label class=check><input id=behalten type=checkbox>Einzelbilder nach dem Video behalten</label>
+  <small>«Bereich rendern» (links unter dem Bild) rendert alle Bilder von Start- bis Endbild im Hintergrund. Danach entsteht das MP4 und liegt in der Videothek des Studios.</small>
  </div></section>
 </aside>
 </main>
@@ -74,10 +82,10 @@ dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);bord
 <script src="/blender120.js"></script>
 <script>
 'use strict';
-// Etappe 12.0 · Arbeitsfläche Blender: Projekt öffnen, Einstellungen, Vorschaubild.
+// Etappe 12.0 und 12.1 · Arbeitsfläche Blender: Projekt öffnen, Einstellungen, Vorschaubild, Bereich rendern.
 // Die Seite startet nichts selbst. Sie fragt den Studio-Server (blender120.cjs), der Blender im Hintergrund ausführt.
 const $=id=>document.getElementById(id),B=Blender120;
-let P=null,E=null,beschaeftigt=false,uhr=null,gezeigt=null,blender=null;
+let P=null,E=null,beschaeftigt=false,uhr=null,gezeigt=null,blender=null,aktiv=false,A=null,V=null,vLief=false,aLief=false,folgeBild='',zuletztText='';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function sag(text,schlecht){$('status').textContent=text||'';$('status').classList.toggle('bad',!!schlecht)}
 async function hole(route,body){
@@ -90,13 +98,15 @@ async function hole(route,body){
 }
 function sperre(an){beschaeftigt=an;knoepfe()}
 function knoepfe(){
- const laeuft=!!uhr;
+ const laeuft=aktiv;
  $('oeffnen').disabled=$('waehlen').disabled=beschaeftigt||laeuft;
- $('vStart').disabled=!P||beschaeftigt||laeuft||!blender||!blender.genug;
- $('vStopp').disabled=!laeuft;
+ $('vStart').disabled=$('rStart').disabled=!P||beschaeftigt||laeuft||!blender||!blender.genug;
+ $('vStopp').disabled=!(V&&V.zustand==='laeuft');
  $('vBild').disabled=$('vHalb').disabled=!P;
- for(const id of ['szene','aufl','start','ende','engine','skripte'])$(id).disabled=!P||laeuft;
+ for(const id of ['szene','aufl','start','ende','engine','skripte','behalten'])$(id).disabled=!P||laeuft;
+ $('rWeiter').disabled=$('rWeg').disabled=beschaeftigt||laeuft;
 }
+function buehne(was){$('bild').hidden=was!=='bild';$('film').hidden=was!=='film';$('leer').hidden=was!=='leer';if(was!=='film')$('film').pause()}
 function zeigeBlender(b,mindest){
  blender=b;const i=$('blenderInfo');
  if(!b){i.textContent='Blender nicht gefunden';i.className='bad';if(!P)sag('Blender wurde auf diesem Rechner nicht gefunden.\nBitte Blender installieren und «Blender neu suchen» wählen. Liegt Blender an einem besonderen Ort, vor dem Start des Studios die Umgebungsvariable KODINI_BLENDER auf blender.exe setzen.',true)}
@@ -105,6 +115,7 @@ function zeigeBlender(b,mindest){
  knoepfe();
 }
 function zeigeZuletzt(liste){
+ const t=JSON.stringify(liste);if(t===zuletztText)return;zuletztText=t;
  const box=$('zuletzt');box.replaceChildren();$('zuletztBox').hidden=!liste.length;
  for(const z of liste){
   const zeile=el('div',null,'row'),auf=el('button'),weg=el('button','×');
@@ -169,9 +180,9 @@ async function oeffne(){
  try{
   const r=await hole('oeffne',{datei:p});
   P=r;E=B.vorgabe(r.info.szenen.find(s=>s.name===r.info.szene));$('pfad').value=r.datei;
-  $('bild').hidden=true;$('leer').hidden=false;$('leer').textContent='Projekt geöffnet. «Vorschau rendern» zeigt das gewählte Bild.';gezeigt=null;
+  $('leer').textContent='Projekt geöffnet. «Vorschau rendern» zeigt ein einzelnes Bild, «Bereich rendern» erstellt das Video.';buehne('leer');gezeigt=null;
   zeigeDatei();zeigeEinst();sag('Projekt geöffnet: '+r.info.szenen.length+(r.info.szenen.length===1?' Szene':' Szenen')+', Bilder '+szene().start+' bis '+szene().ende+'.');
-  stand(true);
+  stand();
  }catch(e){sag(e.message,true)}
  sperre(false);
 }
@@ -185,29 +196,73 @@ function zeigeVorschau(v){
  }
  $('balken').hidden=true;
  if(v.zustand==='fertig'){
-  if(gezeigt!==v.id&&P&&v.datei===P.datei){gezeigt=v.id;const b=$('bild');b.onload=()=>{b.hidden=false;$('leer').hidden=true};b.src='/blender120/bild/'+v.id+'.png';
+  if(gezeigt!==v.id&&P&&v.datei===P.datei){gezeigt=v.id;const b=$('bild');b.onload=()=>buehne('bild');b.src='/blender120/bild/'+v.id+'.png';
    sag('Vorschau von Bild '+v.bild+' fertig in '+B.zeitText(v.sekunden)+' · '+v.breite+' × '+v.hoehe+' · '+B.ENGINES[v.engine])}
  }else if(v.zustand==='abgebrochen')sag('Vorschau abgebrochen.');
  else if(v.zustand==='fehler')sag(v.fehler||'Die Vorschau ist fehlgeschlagen.',true);
 }
-async function stand(still){
+function zeigeAuftrag(a,erst){
+ $('rBox').hidden=!a;document.body.classList.toggle('render',!!a);
+ if(!a){aLief=false;return}
+ const laeuft=a.zustand==='laeuft',st=$('rStatus'),bk=$('rBalken');
+ $('rDatei').textContent=a.datei.split(/[\\/]/).pop()+' · Bilder '+a.start+' bis '+a.ende+' · '+a.breite+' × '+a.hoehe+' · '+B.ENGINES[a.engine];
+ let t='',z='';
+ if(laeuft&&a.phase==='video'){t='Alle '+a.bilder+' Bilder sind fertig. FFmpeg baut das Video …';bk.removeAttribute('value');z='Laufzeit '+B.zeitText(a.sekunden)}
+ else if(laeuft){
+  t='Bild '+Math.min(a.fertig+1,a.bilder)+' von '+a.bilder+' wird gerendert'+(a.von?' · Sample '+a.sample+' von '+a.von:'')+'\n'+a.fertig+' fertig ('+Math.floor(a.fertig/a.bilder*100)+' %)';
+  bk.value=Math.min(1,(a.fertig+(a.von?a.sample/a.von:0))/a.bilder);
+  z='Laufzeit '+B.zeitText(a.sekunden)+' · '+(a.rest!=null?B.zeitText(a.jeBild)+' je Bild · Restzeit etwa '+B.zeitText(a.rest):'Restzeit wird geschätzt …');
+ }else{
+  bk.value=a.fertig/a.bilder;
+  if(a.zustand==='fertig'){t='Fertig: '+a.bilder+(a.bilder===1?' Bild':' Bilder')+' in '+B.zeitText(a.sekunden)+'.\nDas Video «'+a.video+'» liegt in der Videothek des Studios.'}
+  else if(a.zustand==='abgebrochen')t='Abgebrochen nach '+a.fertig+' von '+a.bilder+' Bildern.\n«Fortsetzen» rendert nur die fehlenden Bilder.';
+  else if(a.zustand==='unterbrochen')t='Unterbrochen, weil das Studio beendet wurde: '+a.fertig+' von '+a.bilder+' Bildern sind fertig.\n«Fortsetzen» rendert nur die fehlenden Bilder.';
+  else t=(a.fehler||'Das Rendern ist fehlgeschlagen.')+'\n'+a.fertig+' von '+a.bilder+' Bildern sind fertig.';
+ }
+ st.textContent=t;st.classList.toggle('bad',a.zustand==='fehler');$('rZeit').textContent=z;
+ $('rStopp').hidden=!laeuft;$('rWeiter').hidden=!a.fortsetzbar;$('rWeg').hidden=laeuft;$('rOeffnen').hidden=!(a.zustand==='fertig'&&a.video);
+ if(laeuft&&$('status').textContent==='Blender startet …'&&(a.fertig||a.bild!=null))sag('');
+ if(laeuft&&a.phase!=='video'&&a.letztes!=null&&folgeBild!==a.id+'/'+a.letztes){folgeBild=a.id+'/'+a.letztes;const b=$('bild'),nr=a.letztes;b.onload=()=>{if(A&&A.zustand==='laeuft'){buehne('bild');$('vInfo').textContent='Zuletzt fertig: Bild '+nr+' · '+a.breite+' × '+a.hoehe}};b.src='/blender120/folge/'+a.id+'/'+a.letztes+'.png';gezeigt=null}
+ if(a.zustand==='fertig'&&a.video&&(aLief||(erst&&!P))){const f=$('film');f.src='/videos/'+encodeURIComponent(a.video);buehne('film');$('vInfo').textContent='Fertiges Video · '+a.breite+' × '+a.hoehe}
+ if(aLief&&!laeuft)sag(a.zustand==='fertig'?'Rendern abgeschlossen.':a.zustand==='abgebrochen'?'Rendern abgebrochen.':'Rendern fehlgeschlagen.',a.zustand==='fehler');
+ aLief=laeuft;
+}
+async function stand(erst){
  try{
   const s=await hole('stand');
-  if(!still||!blender)zeigeBlender(s.blender,s.mindest);
+  if(erst||!blender)zeigeBlender(s.blender,s.mindest);
   zeigeZuletzt(s.zuletzt);
-  if(!still&&!uhr&&s.vorschau&&s.vorschau.zustand==='laeuft')uhr=setInterval(()=>stand(true),500);
-  if(uhr)zeigeVorschau(s.vorschau);
-  if(uhr&&(!s.vorschau||s.vorschau.zustand!=='laeuft')){clearInterval(uhr);uhr=null}
-  knoepfe();
- }catch(e){if(uhr){clearInterval(uhr);uhr=null}sag(e.message,true);knoepfe()}
+  V=s.vorschau;A=s.auftrag;aktiv=s.beschaeftigt;
+  const vl=!!V&&V.zustand==='laeuft';
+  if(vl||vLief)zeigeVorschau(V);
+  vLief=vl;
+  zeigeAuftrag(A,erst===true);
+  if(aktiv&&!uhr)uhr=setInterval(()=>stand(),600);
+  if(!aktiv&&uhr){clearInterval(uhr);uhr=null}
+ }catch(e){sag(e.message,true)}
+ knoepfe();
 }
 async function vorschau(){
  if(!P||!lies())return;
  sperre(true);
- try{await hole('vorschau',{datei:P.datei,einstellungen:E});sag('Blender startet …');$('balken').hidden=false;$('balken').removeAttribute('value');uhr=setInterval(()=>stand(true),500)}
+ try{await hole('vorschau',{datei:P.datei,einstellungen:E});sag('Blender startet …');$('balken').hidden=false;$('balken').removeAttribute('value');vLief=true;await stand()}
  catch(e){sag(e.message,true)}
  sperre(false);
 }
+async function render(){
+ if(!P||!lies())return;
+ if(A&&A.zustand!=='fertig'&&A.fertig>0&&!confirm('Der vorige Auftrag hat '+A.fertig+' fertige Bilder. Sie werden beim neuen Start gelöscht.\n\nNeu rendern?'))return;
+ if(A&&A.zustand==='fertig'&&A.behalten&&!confirm('Die behaltenen Einzelbilder des vorigen Auftrags werden beim neuen Start gelöscht. Das fertige Video bleibt.\n\nNeu rendern?'))return;
+ sperre(true);
+ try{await hole('render',{datei:P.datei,einstellungen:E,behalten:$('behalten').checked});sag('Blender startet …');folgeBild='';aLief=true;await stand()}
+ catch(e){sag(e.message,true)}
+ sperre(false);
+}
+$('rStart').onclick=render;
+$('rStopp').onclick=async()=>{try{await hole('abbrechen',{})}catch(e){sag(e.message,true)}};
+$('rWeiter').onclick=async()=>{if(!A)return;sperre(true);try{await hole('fortsetzen',{id:A.id});sag('Blender startet …');aLief=true;await stand()}catch(e){sag(e.message,true)}sperre(false)};
+$('rWeg').onclick=async()=>{if(!A)return;if(A.zustand!=='fertig'&&A.fertig>0&&!confirm(A.fertig+' fertige Bilder werden gelöscht.\n\nAuftrag verwerfen?'))return;try{await hole('verwerfen',{id:A.id});if(!$('film').hidden)buehne('leer');await stand()}catch(e){sag(e.message,true)}};
+$('rOeffnen').onclick=()=>{if(!A||!A.video)return;$('film').pause();if(parent!==window)parent.postMessage({blender120:A.video},location.origin);else location.href='/'};
 $('oeffnen').onclick=oeffne;$('pfad').onkeydown=e=>{if(e.key==='Enter')oeffne()};
 $('vStart').onclick=vorschau;
 $('vStopp').onclick=async()=>{try{await hole('abbrechen',{})}catch(e){sag(e.message,true)}};
@@ -235,6 +290,6 @@ $('dZu').onclick=()=>$('dlg').close();
 document.body.classList.toggle('light',localStorage.getItem('hell')==='1');
 $('theme').onclick=()=>localStorage.setItem('hell',document.body.classList.toggle('light')?'1':'0');
 $('return').hidden=parent===window;
-$('return').onclick=()=>parent.postMessage('kodini-close',location.origin);
-knoepfe();stand(false);
+$('return').onclick=()=>{$('film').pause();parent.postMessage('kodini-close',location.origin)};
+knoepfe();stand(true);
 </script></html>

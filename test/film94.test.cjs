@@ -407,8 +407,8 @@ test('Einbindung 9.4: Dateien, Dialog, Knöpfe, Version und Anleitung', () => {
   for (const datei of ['film94.js', 'film94.cjs']) assert.ok(!fs.readFileSync(path.join(wurzel, datei), 'utf8').includes('ß'), datei);
   const quelle = fs.readFileSync(path.join(wurzel, 'film94.js'), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|require\(|document\.|window\./.test(quelle.replace(/require\('\.\/[a-z0-9]+\.js'\)/g, '')), 'film94.js rechnet nur: kein Netz, keine Dateien, keine Seite');
-  assert.match(studio, /Lokal · Etappe 12\.0/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.0.0');
+  assert.match(studio, /Lokal · Etappe 12\.1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.1.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /ETAPPE 9\.4/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Etappe 9\.4/);
 });

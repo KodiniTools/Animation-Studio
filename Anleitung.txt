@@ -1,3 +1,98 @@
+KODINI ANIMATION STUDIO · ETAPPE 12.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.1“.
+Neu ist test/blender121.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, blender120.py, server.cjs (eine Zeile),
+studio.html (Übernahme des fertigen Videos, Versionsanzeige),
+testhilfe/attrappe-blender120.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0 und 11.0 bis 11.4.4 vollständig. Keine npm-Installation.
+FFmpeg muss wie bisher über PATH erreichbar sein.
+
+Was ist neu
+Die Blender-Arbeitsfläche rendert jetzt den ganzen Bildbereich und legt
+das fertige Video in die Videothek des Studios:
+- „Bereich rendern“ (links unter dem Bild, neben „Vorschau rendern“)
+- Fortschritt: Bild x von y, Balken, zuletzt fertiges Bild auf der Bühne
+- Zeitberechnung: Zeit je Bild und geschätzte Restzeit
+- „Rendern abbrechen“ und „Fortsetzen“ (nur fehlende Bilder)
+- Import: MP4 im Ordner Videos, Knopf „Im Studio öffnen“
+Die Warteschlange für mehrere Projekte folgt mit 12.2.
+
+Ausprobieren
+1. Im Studio „Blender“ wählen, Projekt öffnen, Auflösung, Start- und
+   Endbild und Engine einstellen. Für einen ersten Versuch einen kurzen
+   Bereich wählen, zum Beispiel 1 bis 30.
+2. „Bereich rendern“ wählen. Unter dem Bild erscheint „Rendern“ mit
+   dem Stand: „Bild 12 von 30 wird gerendert“, darunter fertige Bilder
+   in Prozent, Laufzeit, Zeit je Bild und Restzeit. Auf der Bühne steht
+   jeweils das zuletzt fertige Bild.
+3. Nach dem letzten Bild baut FFmpeg das MP4 (H.264, Bildrate der
+   Datei). Das fertige Video spielt auf der Bühne.
+4. „Im Studio öffnen“ schliesst die Blender-Seite und zeigt den Clip in
+   der Videothek. Er heisst „Blender-<Projektname>-<Kennung>.mp4“ und
+   liegt in KodiniStudio\Videos.
+5. Zum Testen einmal „Rendern abbrechen“ wählen. Die fertigen Bilder
+   bleiben erhalten. „Fortsetzen“ rendert nur die fehlenden.
+
+Wichtig zu wissen
+- Blender schreibt zuerst Einzelbilder (PNG) nach
+  StudioDaten\Blender\Folgen. Erst daraus entsteht das Video. Deshalb
+  geht bei einem Abbruch, einem Absturz von Blender oder beim Beenden
+  des Studios kein fertiges Bild verloren.
+- Nach dem fertigen Video werden die Einzelbilder gelöscht. Der Haken
+  „Einzelbilder nach dem Video behalten“ (unter Einstellungen) lässt
+  sie liegen. Einzelbilder in 4K brauchen viel Platz, grob 10 bis 25 MB
+  je Bild.
+- Die Restzeit erscheint ab dem zweiten fertigen Bild. Das erste Bild
+  zählt nicht mit, weil Blender dabei lädt. Gemittelt werden die
+  letzten zehn Bilder.
+- Wird das Studio während des Renderns beendet, endet auch Blender. Nach
+  dem nächsten Start steht der Auftrag als „Unterbrochen“ da und lässt
+  sich fortsetzen. Die Seite darf während des Renderns geschlossen oder
+  neu geladen werden, der Server rendert weiter.
+- Während des Renderns sind Vorschau, Öffnen und die Einstellungen
+  gesperrt. Es läuft immer nur ein Blender-Vorgang.
+- Diese Etappe kennt einen Auftrag. Ein neuer Start ersetzt den
+  vorigen. Liegen noch unfertige oder behaltene Einzelbilder da, fragt
+  die Seite vorher nach. Fertige Videos bleiben immer erhalten.
+- „Verwerfen“ entfernt den Auftrag und seine Einzelbilder, nicht das
+  Video.
+- Wurde die .blend-Datei nach dem Start in Blender neu gespeichert,
+  lässt sich der Auftrag nicht fortsetzen, weil die fertigen Bilder
+  nicht mehr dazu passen. Dann das Projekt neu öffnen und neu rendern.
+- Das Video hat keinen Ton. Ton aus der Blender-Szene folgt mit 12.3.
+- Hat die Szene eine Bildschrittweite grösser als 1, rendert das Studio
+  dieselben Bilder wie Blender und setzt sie mit der Bildrate der Datei
+  zusammen.
+
+Meldungen
+- „Blender endete vorzeitig nach x von y Bildern“: Blender ist
+  abgestürzt oder wurde von aussen beendet. Darunter stehen die letzten
+  Zeilen von Blender. „Fortsetzen“ macht bei den fehlenden Bildern
+  weiter.
+- „FFmpeg wurde nicht gefunden“: Die Bilder sind fertig. FFmpeg
+  installieren, Studio neu starten, „Fortsetzen“ wählen.
+- „FFmpeg konnte das Video nicht schreiben“: meist ist der Datenträger
+  voll. Platz schaffen und „Fortsetzen“ wählen.
+
+Prüfen
+   npm test
+erwartet 312 bestandene Tests. Die neuen Tests verwenden die
+Blender-Attrappe und das echte FFmpeg.
+In der Entwicklung geprüft mit Blender 4.5.18 LTS und Cycles auf dem
+Prozessor, einschliesslich Abbrechen und Fortsetzen. Nicht geprüft
+werden konnten das Abbrechen unter Windows (dort beendet das Studio
+Blender über taskkill), Eevee, Rendern auf der Grafikkarte, 4K-Läufe
+und Blender 5.x. Bitte dazu Rückmeldung geben.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 12.0 · BLENDER: PROJEKT ÖFFNEN UND VORSCHAU
 
 Update unter Windows

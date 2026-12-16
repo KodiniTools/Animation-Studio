@@ -1,4 +1,4 @@
-// Etappe 12.0 · Blender-Integration: Regeln ohne Blender (in Node testbar, im Browser als Blender120).
+// Etappe 12.0 und 12.1 · Blender-Integration: Regeln ohne Blender (in Node testbar, im Browser als Blender120).
 // Hier steht, was ein Auftrag enthalten darf, wie Blenders Ausgabe gelesen wird und welche
 // Auflösungen es gibt. Gestartet wird Blender ausschliesslich vom Server (blender120.cjs).
 (function (wurzel, fabrik) {
@@ -153,6 +153,36 @@
     return null;
   }
 
+  /** Bildnummern eines Bereichs in Renderreihenfolge. */
+  function bildnummern(start, ende, schritt) {
+    const aus = [];
+    for (let n = start; n <= ende; n += schritt) aus.push(n);
+    return aus;
+  }
+  /** Dateiname eines Bildes der Folge, so wie Blender ihn aus «b_####» bildet. */
+  const bildname = (n) => 'b_' + String(n).padStart(4, '0') + '.png';
+  /** Bildnummer aus einem Pfad, den Blender mit «Saved:» meldet; null, wenn es kein Bild der Folge ist. */
+  function bildAusPfad(pfad) {
+    const m = /(?:^|[\\/])b_(\d{4,7})\.png$/i.exec(String(pfad));
+    return m ? Number(m[1]) : null;
+  }
+  /**
+   * Restzeit aus gemessenen Bildzeiten (Sekunden je Bild, neueste zuletzt) und der Zahl offener Bilder.
+   * Gemittelt werden die letzten zehn Bilder. Ohne Messwert gibt es keine Schätzung (null).
+   */
+  function restzeit(zeiten, offen) {
+    const z = zeiten.filter((x) => Number.isFinite(x) && x > 0).slice(-10);
+    if (!z.length) return null;
+    const mittel = z.reduce((a, x) => a + x, 0) / z.length;
+    return { jeBild: Math.round(mittel * 100) / 100, rest: Math.round(mittel * Math.max(0, offen)) };
+  }
+  /** Name der fertigen Videodatei: «Blender-<Projektname>-<8 Zeichen>.mp4». */
+  function videoname(datei, id) {
+    const basis = String(datei).split(/[\\/]/).pop().replace(/\.blend$/i, '').replace(/[^\p{L}\p{N} ._()-]/gu, '_').trim().slice(0, 60) || 'Projekt';
+    return 'Blender-' + basis + '-' + String(id).replace(/[^a-f0-9]/g, '').slice(0, 8) + '.mp4';
+  }
+  const VIDEONAME = /^Blender-[\p{L}\p{N} ._()-]{1,60}-[a-f0-9]{8}\.mp4$/u;
+
   /** Sekunden als «1 min 05 s» oder «7,4 s». */
   function zeitText(s) {
     if (!Number.isFinite(s) || s < 0) return '–';
@@ -163,6 +193,6 @@
 
   return {
     AUFLOESUNGEN, ENGINES, MINDEST, GRENZEN, MARKE,
-    version, versionGenug, pfadGueltig, engineKurz, pruefeInfo, masse, andererAusschnitt, vorgabe, pruefe, umfang, liesZeile, zeitText,
+    version, versionGenug, pfadGueltig, engineKurz, pruefeInfo, masse, andererAusschnitt, vorgabe, pruefe, umfang, liesZeile, zeitText, bildnummern, bildname, bildAusPfad, restzeit, videoname, VIDEONAME,
   };
 });

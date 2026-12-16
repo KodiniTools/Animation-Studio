@@ -1,13 +1,14 @@
 'use strict';
-// Etappe 12.0 · Blender-Integration, Serverteil.
-// Findet das installierte Blender, liest die Szenendaten einer .blend-Datei und rendert ein
-// Vorschaubild. Blender läuft als eigener Prozess im Hintergrund, immer nur einer gleichzeitig.
+// Etappe 12.0 und 12.1 · Blender-Integration, Serverteil.
+// Findet das installierte Blender, liest die Szenendaten einer .blend-Datei, rendert ein Vorschaubild
+// und (12.1) einen Bildbereich als PNG-Folge, aus der FFmpeg das MP4 für die Videothek baut.
+// Blender läuft als eigener Prozess im Hintergrund, immer nur einer gleichzeitig.
 // Grundsätze:
 // - Welches Programm startet, bestimmt nur der Server (Suche unten oder KODINI_BLENDER), nie eine Anfrage.
 // - Start ohne Shell mit fester Argumentliste. Pfade und Werte stehen in einer Auftragsdatei.
 // - Die .blend-Datei bleibt an ihrem Ort und wird nie gespeichert. Skripte in der Datei bleiben aus,
 //   ausser der Auftrag erlaubt sie ausdrücklich (Haken «Skripte dieser Datei erlauben»).
-// - Geschrieben wird nur unter StudioDaten/Blender.
+// - Geschrieben wird nur unter StudioDaten/Blender und, für das fertige Video, im Ordner Videos.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { spawn, execFile } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
@@ -117,6 +118,7 @@ function vergiss(datei) {
 // ───────────── Blender ausführen ─────────────
 let lauf = null;      // der eine laufende Blender-Prozess: { art, kind, abgebrochen }
 let vorschau = null;  // Zustand der letzten Vorschau für die Seite
+let auftrag = null;   // der aktuelle Renderauftrag (12.2 macht daraus eine Warteschlange)
 const infos = new Map(); // Datei → { groesse, geaendert, info } · Grundlage für die Prüfung der Einstellungen
 
 function beende(l) {
@@ -128,6 +130,12 @@ function beende(l) {
   } else l.kind.kill('SIGKILL');
 }
 process.on('exit', () => { if (lauf) try { lauf.kind.kill('SIGKILL'); } catch { /* schon beendet */ } });
+
+const BELEGT = 'Blender arbeitet gerade. Bitte warten oder den laufenden Vorgang abbrechen.';
+/** Wirft, solange eine Vorschau oder ein Renderauftrag läuft. */
+function frei() {
+  if (lauf || (vorschau && vorschau.zustand === 'laeuft') || (auftrag && auftrag.zustand === 'laeuft')) throw Error(BELEGT);
+}
 
 /**
  * Blender mit einem Auftrag starten. `beiZeile` bekommt jede gelesene Zeile (schon ausgewertet).
@@ -200,7 +208,7 @@ async function starteVorschau(p, einstellungen) {
   const bekannt = infos.get(d.datei);
   if (!bekannt || bekannt.groesse !== d.groesse || bekannt.geaendert !== d.geaendert) throw Error('Die Datei wurde geändert oder noch nicht geöffnet. Bitte das Projekt neu öffnen.');
   const e = B.pruefe(einstellungen, bekannt.info);
-  if (lauf) throw Error('Blender arbeitet gerade. Bitte warten oder den laufenden Vorgang abbrechen.');
+  frei();
   const id = randomUUID(), ziel = path.join(daten(), 'Vorschau', id + '.png');
   fs.mkdirSync(path.dirname(ziel), { recursive: true });
   const v = vorschau = { id, zustand: 'laeuft', datei: d.datei, bild: e.bild, engine: e.engine, sample: null, von: null, rest: null, beginn: Date.now(), sekunden: null, fehler: null, breite: null, hoehe: null };
@@ -227,6 +235,196 @@ function abbrechen() {
 }
 const sicht = (v) => v && { id: v.id, zustand: v.zustand, datei: v.datei, bild: v.bild, engine: v.engine, sample: v.sample, von: v.von, rest: v.rest, sekunden: v.zustand === 'laeuft' ? Math.round((Date.now() - v.beginn) / 100) / 10 : v.sekunden, fehler: v.fehler, breite: v.breite, hoehe: v.hoehe };
 
+// ───────────── Bereich rendern (12.1) ─────────────
+let videos = path.join(__dirname, 'Videos');
+const folgenOrdner = (id) => path.join(daten(), 'Folgen', id);
+const auftragDatei = () => path.join(daten(), 'auftrag.json');
+const FELDER = ['id', 'datei', 'groesse', 'geaendert', 'szene', 'engine', 'aufloesung', 'mass', 'start', 'ende', 'schritt', 'fps', 'bilder', 'skripte', 'behalten', 'zustand', 'fehler', 'video', 'breite', 'hoehe', 'erstellt', 'sekunden'];
+function sichere() {
+  fs.mkdirSync(daten(), { recursive: true });
+  const aus = auftrag ? Object.fromEntries(FELDER.map((k) => [k, auftrag[k] ?? null])) : null;
+  fs.writeFileSync(auftragDatei() + '.tmp', JSON.stringify(aus, null, 1));
+  fs.renameSync(auftragDatei() + '.tmp', auftragDatei());
+}
+let geladen = false;
+/** Den Auftrag der letzten Sitzung holen. Lief er beim Beenden noch, gilt er als unterbrochen und ist fortsetzbar. */
+function lade() {
+  if (geladen) return;
+  geladen = true;
+  try {
+    const a = JSON.parse(fs.readFileSync(auftragDatei(), 'utf8'));
+    if (a && UUID.test(a.id) && B.pfadGueltig(a.datei) && Number.isInteger(a.start) && Number.isInteger(a.ende) && Number.isInteger(a.schritt) && a.schritt > 0 && Number.isInteger(a.bilder)) {
+      if (a.zustand === 'laeuft') { a.zustand = 'unterbrochen'; a.fehler = null; }
+      auftrag = a;
+    }
+  } catch { /* kein Auftrag */ }
+}
+/** Ein PNG gilt als vollständig, wenn es mit dem Schlussblock IEND endet. */
+function pngGanz(datei) {
+  try {
+    const st = fs.statSync(datei);
+    if (st.size < 45) return false;
+    const fd = fs.openSync(datei, 'r'), b = Buffer.alloc(12);
+    try { fs.readSync(fd, b, 0, 12, st.size - 12); } finally { fs.closeSync(fd); }
+    return b.toString('latin1', 4, 8) === 'IEND';
+  } catch { return false; }
+}
+/** Fertige Bilder eines Auftrags zählen. Unvollständige Dateien (harter Abbruch) werden entfernt. */
+function pruefeFolge(a) {
+  const da = new Set(), o = folgenOrdner(a.id);
+  for (const n of B.bildnummern(a.start, a.ende, a.schritt)) {
+    const f = path.join(o, B.bildname(n));
+    if (!fs.existsSync(f)) continue;
+    if (pngGanz(f)) da.add(n); else fs.rmSync(f, { force: true });
+  }
+  return da;
+}
+/** PNG-Folge an FFmpeg geben und das MP4 in den Ordner Videos legen. */
+async function baueVideo(a) {
+  const name = B.videoname(a.datei, a.id), tmp = path.join(videos, a.id + '.part');
+  fs.mkdirSync(videos, { recursive: true });
+  fs.rmSync(tmp, { force: true });
+  const kind = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(a.fps), '-c:v', 'png', '-i', 'pipe:0', '-an',
+    '-vf', 'scale=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-threads', '4', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', tmp],
+  { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
+  const l = lauf = { art: 'video', kind, abgebrochen: false };
+  let log = '';
+  kind.stderr.on('data', (b) => { log = (log + b).slice(-600); });
+  kind.stdin.on('error', () => {});
+  const ende = new Promise((fertig, fehler) => { kind.on('error', fehler); kind.on('close', fertig); });
+  try {
+    try {
+      const platz = () => new Promise((weiter) => { const los = () => { kind.stdin.off('drain', los); kind.off('close', los); weiter(); }; kind.stdin.once('drain', los); kind.once('close', los); });
+      aussen: for (const n of B.bildnummern(a.start, a.ende, a.schritt)) {
+        for await (const stueck of fs.createReadStream(path.join(folgenOrdner(a.id), B.bildname(n)))) {
+          if (kind.exitCode !== null || l.abgebrochen) break aussen;
+          if (!kind.stdin.write(stueck)) await platz();
+        }
+      }
+      kind.stdin.end();
+    } catch (e) { if (kind.exitCode === null && !l.abgebrochen) { beende(l); l.abgebrochen = false; log += '\n' + e.message; } }
+    let code;
+    try { code = await ende; } catch (e) { throw Error(e.code === 'ENOENT' ? 'FFmpeg wurde nicht gefunden. Die Bilder sind fertig; nach der Installation von FFmpeg «Fortsetzen» wählen.' : 'FFmpeg liess sich nicht starten: ' + e.message); }
+    if (l.abgebrochen) { const e = Error('abgebrochen'); e.abbruch = true; throw e; }
+    if (code !== 0 || !fs.existsSync(tmp)) throw Error('FFmpeg konnte das Video nicht schreiben.' + (log.trim() ? '\n' + log.trim().slice(-300) : ''));
+    fs.renameSync(tmp, path.join(videos, name));
+    return name;
+  } finally {
+    if (lauf === l) lauf = null;
+    fs.rmSync(tmp, { force: true });
+  }
+}
+/** Einen Auftrag ausführen: fehlende Bilder rendern, dann das Video bauen. Läuft im Hintergrund. */
+async function rendere(a) {
+  const nummern = new Set(B.bildnummern(a.start, a.ende, a.schritt));
+  Object.assign(a, { zustand: 'laeuft', phase: 'bilder', fehler: null, zeiten: [], bild: null, sample: null, von: null, letztes: null, beginn: Date.now(), vorhanden: pruefeFolge(a) });
+  sichere();
+  try {
+    if (a.vorhanden.size) a.letztes = Math.max(...a.vorhanden);
+    if (a.vorhanden.size < a.bilder) {
+      fs.mkdirSync(folgenOrdner(a.id), { recursive: true });
+      let t0 = Date.now(), erstes = true;
+      const r = await starte('folge', { datei: a.datei, szene: a.szene, engine: a.engine, mass: a.mass, start: a.start, ende: a.ende, ordner: folgenOrdner(a.id) }, {
+        skripte: a.skripte,
+        beiZeile: (g) => {
+          if (g.art === 'bild') { a.bild = g.bild; a.sample = g.sample; a.von = g.von; }
+          else if (g.art === 'gespeichert') {
+            const n = B.bildAusPfad(g.pfad);
+            if (n === null || !nummern.has(n)) return;
+            const jetzt = Date.now();
+            // Das erste Bild eines Laufs zählt nicht: darin steckt die Ladezeit von Blender.
+            if (!erstes) a.zeiten.push((jetzt - t0) / 1000);
+            erstes = false; t0 = jetzt;
+            a.vorhanden.add(n); a.letztes = n; a.sample = a.von = null;
+          }
+        },
+      });
+      a.vorhanden = pruefeFolge(a);
+      if (r.abgebrochen) { a.zustand = 'abgebrochen'; return; }
+      const f = r.meldungen.find((m) => m.fehler);
+      if (f) { a.zustand = 'fehler'; a.fehler = String(f.fehler).slice(0, 400); return; }
+      if (a.vorhanden.size < a.bilder) {
+        a.zustand = 'fehler';
+        a.fehler = 'Blender endete vorzeitig nach ' + a.vorhanden.size + ' von ' + a.bilder + ' Bildern (Code ' + r.code + ').' + (r.protokoll.length ? '\n' + letzte(r.protokoll) : '');
+        return;
+      }
+    }
+    a.phase = 'video'; a.bild = a.sample = a.von = null;
+    a.video = await baueVideo(a);
+    a.zustand = 'fertig';
+    if (!a.behalten) { fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true }); a.vorhanden = null; a.letztes = null; }
+  } catch (e) {
+    a.zustand = e.abbruch ? 'abgebrochen' : 'fehler';
+    a.fehler = e.abbruch ? null : e.message;
+  } finally {
+    a.phase = null; a.bild = a.sample = a.von = null;
+    a.sekunden = Math.round((a.sekunden || 0) + (Date.now() - a.beginn) / 1000);
+    if (auftrag === a) sichere();
+  }
+}
+/** Einen Bildbereich rendern. Kehrt sofort zurück; der Fortschritt steht im Auftrag. */
+async function starteRender(p, einstellungen, behalten) {
+  lade();
+  const d = pruefeDatei(p);
+  const bekannt = infos.get(d.datei);
+  if (!bekannt || bekannt.groesse !== d.groesse || bekannt.geaendert !== d.geaendert) throw Error('Die Datei wurde geändert oder noch nicht geöffnet. Bitte das Projekt neu öffnen.');
+  const e = B.pruefe(einstellungen, bekannt.info);
+  const szene = bekannt.info.szenen.find((s) => s.name === e.szene);
+  if (!szene.kamera) throw Error('Die Szene «' + szene.name + '» hat keine Kamera. Bitte in Blender eine Kamera als aktive Kamera setzen.');
+  const bilder = B.umfang(e, szene).bilder;
+  if (bilder > 100000) throw Error('Der Bereich hat ' + bilder + ' Bilder. Mehr als 100 000 Bilder rendert das Studio nicht in einem Auftrag.');
+  frei();
+  const blender = await finde();
+  if (!blender) throw Error('Blender wurde nicht gefunden. Bitte Blender installieren oder den Pfad in der Umgebungsvariable KODINI_BLENDER angeben.');
+  frei();
+  if (auftrag) fs.rmSync(folgenOrdner(auftrag.id), { recursive: true, force: true }); // 12.1 kennt einen Auftrag; der vorige weicht
+  const mass = B.masse(e.aufloesung, szene);
+  const a = auftrag = {
+    id: randomUUID(), datei: d.datei, groesse: d.groesse, geaendert: d.geaendert, szene: e.szene, engine: e.engine, aufloesung: e.aufloesung,
+    mass: B.AUFLOESUNGEN[e.aufloesung].mass, start: e.start, ende: e.ende, schritt: szene.schritt, fps: szene.fps, bilder, skripte: e.skripte,
+    behalten: behalten === true, zustand: 'laeuft', fehler: null, video: null, breite: mass[0], hoehe: mass[1], erstellt: Date.now(), sekunden: 0,
+  };
+  rendere(a);
+  return { id: a.id };
+}
+const FORTSETZBAR = ['abgebrochen', 'fehler', 'unterbrochen'];
+/** Einen abgebrochenen, unterbrochenen oder fehlgeschlagenen Auftrag fortsetzen: nur fehlende Bilder werden gerendert. */
+async function fortsetzen(id) {
+  lade();
+  const a = auftrag;
+  if (!a || a.id !== id) throw Error('Diesen Auftrag gibt es nicht mehr.');
+  if (!FORTSETZBAR.includes(a.zustand)) throw Error('Dieser Auftrag lässt sich nicht fortsetzen.');
+  frei();
+  const d = pruefeDatei(a.datei);
+  if (d.groesse !== a.groesse || d.geaendert !== a.geaendert) throw Error('Die .blend-Datei wurde seit dem Start geändert. Fertige Bilder passen nicht mehr dazu. Bitte das Projekt neu öffnen und neu rendern.');
+  rendere(a);
+  return { id: a.id };
+}
+/** Auftrag und seine Bilder entfernen. Ein fertiges Video in der Videothek bleibt. */
+function verwerfe(id) {
+  lade();
+  if (!auftrag || auftrag.id !== id) return false;
+  if (auftrag.zustand === 'laeuft') throw Error('Der Auftrag läuft noch. Bitte zuerst abbrechen.');
+  fs.rmSync(folgenOrdner(auftrag.id), { recursive: true, force: true });
+  auftrag = null; sichere();
+  return true;
+}
+function sichtAuftrag() {
+  lade();
+  const a = auftrag;
+  if (!a) return null;
+  if (!a.vorhanden) a.vorhanden = a.zustand === 'fertig' && !fs.existsSync(folgenOrdner(a.id)) ? null : pruefeFolge(a);
+  const fertig = a.vorhanden ? a.vorhanden.size : a.bilder;
+  if (a.vorhanden && a.letztes == null && a.vorhanden.size) a.letztes = Math.max(...a.vorhanden);
+  const z = a.zustand === 'laeuft' && a.phase === 'bilder' ? B.restzeit(a.zeiten || [], a.bilder - fertig) : null;
+  return {
+    id: a.id, zustand: a.zustand, phase: a.phase || null, datei: a.datei, szene: a.szene, engine: a.engine, start: a.start, ende: a.ende,
+    bilder: a.bilder, fertig, bild: a.bild ?? null, sample: a.sample ?? null, von: a.von ?? null, letztes: a.vorhanden && a.letztes != null ? a.letztes : null,
+    jeBild: z ? z.jeBild : null, rest: z ? z.rest : null, sekunden: a.zustand === 'laeuft' ? Math.round((a.sekunden || 0) + (Date.now() - a.beginn) / 1000) : a.sekunden || 0,
+    fehler: a.fehler || null, video: a.video || null, breite: a.breite, hoehe: a.hoehe, fps: a.fps, behalten: !!a.behalten, fortsetzbar: FORTSETZBAR.includes(a.zustand),
+  };
+}
+
 // ───────────── Routen ─────────────
 async function rumpf(req) {
   let text = '';
@@ -234,7 +432,8 @@ async function rumpf(req) {
   for await (const teil of req) { text += teil; if (text.length > 6000) throw Error('Anfrage zu gross.'); }
   try { const j = JSON.parse(text || '{}'); if (j === null || typeof j !== 'object') throw 0; return j; } catch { throw Error('Anfrage unlesbar.'); }
 }
-module.exports = async function blender120(req, res, url) {
+module.exports = async function blender120(req, res, url, ordnerVideos) {
+  if (ordnerVideos) videos = ordnerVideos;
   const [route] = req.url.split('?');
   if (route === '/blender') {
     if (req.method !== 'GET') return false;
@@ -251,12 +450,19 @@ module.exports = async function blender120(req, res, url) {
   try {
     if (req.method === 'GET' && teil === 'stand') {
       const b = await finde();
-      return sende({ blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: !!lauf, vorschau: sicht(vorschau) });
+      return sende({ blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: belegt(), vorschau: sicht(vorschau), auftrag: sichtAuftrag() });
     }
     const m = /^bild\/([a-f0-9-]{36})\.png$/.exec(teil);
     if (req.method === 'GET' && m && UUID.test(m[1])) {
       const datei = path.join(daten(), 'Vorschau', m[1] + '.png');
       if (!fs.existsSync(datei)) return sende({ error: 'Bild nicht mehr vorhanden.' }, 404);
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': fs.statSync(datei).size });
+      fs.createReadStream(datei).pipe(res); return true;
+    }
+    const fm = /^folge\/([a-f0-9-]{36})\/(\d{1,7})\.png$/.exec(teil);
+    if (req.method === 'GET' && fm && UUID.test(fm[1])) {
+      const datei = path.join(folgenOrdner(fm[1]), B.bildname(Number(fm[2])));
+      if (!auftrag || auftrag.id !== fm[1] || !pngGanz(datei)) return sende({ error: 'Bild nicht vorhanden.' }, 404);
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': fs.statSync(datei).size });
       fs.createReadStream(datei).pipe(res); return true;
     }
@@ -268,9 +474,16 @@ module.exports = async function blender120(req, res, url) {
     if (teil === 'vergiss') { if (B.pfadGueltig(p.datei)) vergiss(p.datei); return sende({ zuletzt: zuletzt() }); }
     if (teil === 'vorschau') return sende(await starteVorschau(p.datei, p.einstellungen));
     if (teil === 'abbrechen') return sende({ abgebrochen: abbrechen() });
+    if (teil === 'render') return sende(await starteRender(p.datei, p.einstellungen, p.behalten));
+    if (teil === 'fortsetzen') return sende(await fortsetzen(String(p.id)));
+    if (teil === 'verwerfen') return sende({ verworfen: verwerfe(String(p.id)) });
     return sende({ error: 'Unbekannte Anfrage.' }, 404);
   } catch (e) {
     return sende({ error: e.message }, 400);
   }
 };
-Object.assign(module.exports, { finde, kandidaten, ordner, oeffne, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: () => !!lauf });
+const belegt = () => !!lauf || !!(vorschau && vorschau.zustand === 'laeuft') || !!(auftrag && auftrag.zustand === 'laeuft');
+Object.assign(module.exports, {
+  finde, kandidaten, ordner, oeffne, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: belegt,
+  starteRender, fortsetzen, verwerfe, auftrag: sichtAuftrag, setzeVideos: (o) => { videos = o; }, neuLaden: () => { geladen = false; auftrag = null; },
+});

@@ -3,7 +3,7 @@
 # Aufruf durch das Studio (blender120.cjs), nie von Hand nötig:
 #   blender --background --disable-autoexec <Datei.blend> --python blender120.py -- <Auftrag.json>
 #
-# Der Auftrag ist eine JSON-Datei: {"art": "info" | "bild", "datei": "...", ...}.
+# Der Auftrag ist eine JSON-Datei: {"art": "info" | "bild" | "folge", "datei": "...", ...}.
 # Das Skript speichert die .blend-Datei nie. Alle Einstellungen gelten nur für diesen Lauf.
 # Ergebnisse gehen als Zeilen «KODINI120 {json}» an die Standardausgabe.
 import json
@@ -105,6 +105,37 @@ def bild(auftrag):
     melde({"fertig": ziel, "breite": int(r.resolution_x * r.resolution_percentage / 100), "hoehe": int(r.resolution_y * r.resolution_percentage / 100)})
 
 
+def folge(auftrag):
+    # Bildbereich als nummerierte PNG-Bilder. Vorhandene Bilder bleiben stehen (use_overwrite aus),
+    # deshalb rendert ein fortgesetzter Lauf nur, was noch fehlt.
+    s = bpy.data.scenes.get(auftrag["szene"])
+    if s is None:
+        ende("Die Szene «%s» gibt es in dieser Datei nicht." % auftrag["szene"])
+    if s.camera is None:
+        ende("Die Szene «%s» hat keine Kamera. Bitte in Blender eine Kamera als aktive Kamera setzen." % s.name)
+    r = s.render
+    engine = "CYCLES" if auftrag["engine"] == "cycles" else eevee_name()
+    try:
+        r.engine = engine
+    except TypeError:
+        ende("Dieses Blender kennt die Renderengine %s nicht." % engine)
+    mass = auftrag.get("mass")
+    if mass:
+        r.resolution_x, r.resolution_y = int(mass[0]), int(mass[1])
+        r.resolution_percentage = 100
+    s.frame_start, s.frame_end = int(auftrag["start"]), int(auftrag["ende"])
+    r.use_border = False
+    r.use_file_extension = True
+    r.use_overwrite = False
+    r.use_placeholder = False
+    r.image_settings.file_format = "PNG"
+    r.image_settings.color_mode = "RGB"
+    r.image_settings.color_depth = "8"
+    r.filepath = os.path.join(auftrag["ordner"], "b_####")
+    bpy.ops.render.render(animation=True, scene=s.name)
+    melde({"folge": True})
+
+
 def haupt():
     if "--" not in sys.argv:
         ende("Auftragsdatei fehlt.")
@@ -119,6 +150,8 @@ def haupt():
         info(auftrag)
     elif art == "bild":
         bild(auftrag)
+    elif art == "folge":
+        folge(auftrag)
     else:
         ende("Unbekannter Auftrag.")
 
