@@ -61,7 +61,9 @@ test('12.1 Rendern: Bilder, Fortschritt, MP4 in der Videothek, Einzelbilder weg'
   let a = M.auftrag();
   assert.deepEqual([a.id, a.zustand, a.bilder, a.breite, a.hoehe, a.fps], [id, 'laeuft', 6, 1280, 720, 24]);
   await assert.rejects(M.starteVorschau(GUT, E()), /Blender arbeitet gerade/);
-  await assert.rejects(M.starteRender(GUT, E(), false), /Blender arbeitet gerade/);
+  const spaeter = await M.starteRender(GUT, E(), false);
+  assert.equal(spaeter.eingereiht, true, 'seit 12.2: ein zweiter Start reiht sich ein');
+  assert.equal(M.verwerfe(spaeter.id), true);
   a = await ende();
   assert.equal(a.zustand, 'fertig', a.fehler || '');
   assert.equal(a.video, 'Blender-Intro (Gold)-' + id.slice(0, 8) + '.mp4');
@@ -72,7 +74,7 @@ test('12.1 Rendern: Bilder, Fortschritt, MP4 in der Videothek, Einzelbilder weg'
   assert.equal(fs.existsSync(folge(id)), false, 'Einzelbilder werden nach dem Video entfernt');
   assert.deepEqual(fs.readdirSync(VIDEOS), [a.video], 'keine .part-Datei bleibt zurück');
   assert.equal(fs.readFileSync(GUT, 'utf8'), vorher);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(M.daten(), 'auftrag.json'), 'utf8')).zustand, 'fertig');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(M.daten(), 'auftraege.json'), 'utf8')).auftraege.map((x) => x.zustand), ['fertig']);
   assert.equal(M.beschaeftigt(), false);
   // Einzelbilder behalten, Bereich mittendrin
   const zwei = await M.starteRender(GUT, E({ start: 10, ende: 12 }), true);
@@ -118,7 +120,7 @@ test('12.1 Störungen: halbes Bild, Absturz von Blender, geänderte Datei, Neust
   assert.deepEqual([a.zustand, a.fertig], ['abgebrochen', 2]);
   assert.deepEqual(fs.readdirSync(folge(r.id)).sort(), ['b_0001.png', 'b_0002.png'], 'das unvollständige Bild ist entfernt');
   assert.equal(M.verwerfe(r.id), true);
-  assert.equal(M.auftrag(), null);
+  assert.equal(M.auftraege().some((x) => x.id === r.id), false);
   assert.equal(fs.existsSync(folge(r.id)), false);
   // Blender endet mit Fehler → verständliche Meldung, Bilder bleiben, Fortsetzen bringt es zu Ende
   await M.oeffne(ABSTURZ);
@@ -129,10 +131,11 @@ test('12.1 Störungen: halbes Bild, Absturz von Blender, geänderte Datei, Neust
   assert.match(a.fehler, /out of memory/);
   assert.equal(a.fortsetzbar, true);
   // Neustart des Studios mitten im Lauf: Auftrag gilt als unterbrochen
-  const ablage = path.join(M.daten(), 'auftrag.json'), stand = JSON.parse(fs.readFileSync(ablage, 'utf8'));
-  fs.writeFileSync(ablage, JSON.stringify({ ...stand, zustand: 'laeuft' }));
+  const ablage = path.join(M.daten(), 'auftraege.json'), stand = JSON.parse(fs.readFileSync(ablage, 'utf8'));
+  stand.auftraege.find((x) => x.id === r.id).zustand = 'laeuft';
+  fs.writeFileSync(ablage, JSON.stringify(stand));
   M.neuLaden();
-  a = M.auftrag();
+  a = M.auftraege().find((x) => x.id === r.id);
   assert.deepEqual([a.id, a.zustand, a.fertig, a.fortsetzbar, a.letztes], [r.id, 'unterbrochen', 3, true, 3]);
   await M.fortsetzen(r.id);
   a = await ende();
@@ -185,7 +188,7 @@ test('12.1 Routen: rendern, Stand, Bild der Folge, verwerfen', { skip: ohneFfmpe
     const a = await ende();
     assert.equal(a.zustand, 'fertig', a.fehler || '');
     assert.equal((await (await post('/blender120/verwerfen', { id })).json()).verworfen, true);
-    assert.equal((await (await fetch(basis + '/blender120/stand')).json()).auftrag, null);
+    assert.equal((await (await fetch(basis + '/blender120/stand')).json()).auftraege.some((x) => x.id === id), false);
     assert.ok(fs.existsSync(path.join(VIDEOS, a.video)), 'das fertige Video bleibt nach dem Verwerfen');
   } finally { server.close(); }
 });
@@ -202,8 +205,8 @@ test('12.1 Einbindung: Hilfsskript, Seite, Studio, Anleitung', () => {
   assert.doesNotMatch(seite, /folgt mit Etappe 12\.1/);
   const studio = lies('studio.html');
   assert.match(studio, /e\.data\?\.blender120/);
-  assert.match(studio, /Lokal · Etappe 12\.1/);
+  assert.match(studio, /Lokal · Etappe 12\.2/);
   assert.match(lies('server.cjs'), /blender120\.cjs"\)\(req,res,url,folder\)/);
-  assert.equal(JSON.parse(lies('package.json')).version, '12.1.0');
-  assert.match(lies('Anleitung.txt'), /^KODINI ANIMATION STUDIO · ETAPPE 12\.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT/);
+  assert.equal(JSON.parse(lies('package.json')).version, '12.2.0');
+  assert.match(lies('Anleitung.txt'), /KODINI ANIMATION STUDIO · ETAPPE 12\.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT/);
 });

@@ -1,8 +1,9 @@
 'use strict';
-// Etappe 12.0 und 12.1 · Blender-Integration, Serverteil.
+// Etappe 12.0 bis 12.2 · Blender-Integration, Serverteil.
 // Findet das installierte Blender, liest die Szenendaten einer .blend-Datei, rendert ein Vorschaubild
 // und (12.1) einen Bildbereich als PNG-Folge, aus der FFmpeg das MP4 für die Videothek baut.
-// Blender läuft als eigener Prozess im Hintergrund, immer nur einer gleichzeitig.
+// Blender läuft als eigener Prozess im Hintergrund. Gerendert wird immer nur ein Auftrag gleichzeitig;
+// weitere warten in der Warteschlange (12.2).
 // Grundsätze:
 // - Welches Programm startet, bestimmt nur der Server (Suche unten oder KODINI_BLENDER), nie eine Anfrage.
 // - Start ohne Shell mit fester Argumentliste. Pfade und Werte stehen in einer Auftragsdatei.
@@ -103,8 +104,12 @@ function zuletzt() {
     return Array.isArray(l) ? l.filter((x) => x && B.pfadGueltig(x.datei) && Number.isFinite(x.zeit)).slice(0, ZULETZT) : [];
   } catch { return []; }
 }
-function merke(datei) {
-  const liste = [{ datei, zeit: Date.now() }, ...zuletzt().filter((x) => x.datei !== datei)].slice(0, ZULETZT);
+/** Datei an die Spitze der Liste «Zuletzt geöffnet» setzen. `einst` merkt die Einstellungen des letzten Auftrags dieser Datei. */
+function merke(datei, einst) {
+  const alt = zuletzt().find((x) => x.datei === datei);
+  const neu = { datei, zeit: Date.now() };
+  if (einst || (alt && alt.einst)) neu.einst = einst || alt.einst;
+  const liste = [neu, ...zuletzt().filter((x) => x.datei !== datei)].slice(0, ZULETZT);
   fs.mkdirSync(daten(), { recursive: true });
   fs.writeFileSync(zuletztDatei() + '.tmp', JSON.stringify(liste, null, 1));
   fs.renameSync(zuletztDatei() + '.tmp', zuletztDatei());
@@ -118,7 +123,11 @@ function vergiss(datei) {
 // ───────────── Blender ausführen ─────────────
 let lauf = null;      // der eine laufende Blender-Prozess: { art, kind, abgebrochen }
 let vorschau = null;  // Zustand der letzten Vorschau für die Seite
-let auftrag = null;   // der aktuelle Renderauftrag (12.2 macht daraus eine Warteschlange)
+let neben = null;     // ein kurzer Lese-Lauf (Projekt öffnen) neben dem Rendern
+let liste = [];       // alle Renderaufträge in ihrer Reihenfolge (12.2)
+let schlange = false; // true: wartende Aufträge starten von selbst nacheinander
+let letzter = null;   // id des zuletzt angefassten Auftrags, für die Anzeige
+const laufender = () => liste.find((a) => a.zustand === 'laeuft') || null;
 const infos = new Map(); // Datei → { groesse, geaendert, info } · Grundlage für die Prüfung der Einstellungen
 
 function beende(l) {
@@ -129,30 +138,34 @@ function beende(l) {
     execFile('taskkill', ['/PID', String(l.kind.pid), '/T', '/F'], { windowsHide: true }, () => {});
   } else l.kind.kill('SIGKILL');
 }
-process.on('exit', () => { if (lauf) try { lauf.kind.kill('SIGKILL'); } catch { /* schon beendet */ } });
+process.on('exit', () => { for (const l of [lauf, neben]) if (l) try { l.kind.kill('SIGKILL'); } catch { /* schon beendet */ } });
 
 const BELEGT = 'Blender arbeitet gerade. Bitte warten oder den laufenden Vorgang abbrechen.';
 /** Wirft, solange eine Vorschau oder ein Renderauftrag läuft. */
 function frei() {
-  if (lauf || (vorschau && vorschau.zustand === 'laeuft') || (auftrag && auftrag.zustand === 'laeuft')) throw Error(BELEGT);
+  if (belegt()) throw Error(BELEGT);
 }
+const belegt = () => !!lauf || !!(vorschau && vorschau.zustand === 'laeuft') || !!laufender();
 
 /**
  * Blender mit einem Auftrag starten. `beiZeile` bekommt jede gelesene Zeile (schon ausgewertet).
+ * `daneben` erlaubt einen kurzen Lauf neben dem Rendern (nur zum Lesen der Szenendaten).
  * Liefert { code, meldungen, protokoll, abgebrochen }.
  */
-async function starte(art, auftrag, { skripte = false, beiZeile, zeit } = {}) {
-  if (lauf) throw Error('Blender arbeitet gerade. Bitte warten oder den laufenden Vorgang abbrechen.');
+async function starte(art, auftrag, { skripte = false, beiZeile, zeit, daneben = false } = {}) {
+  const besetzt = () => (daneben ? neben : lauf);
+  if (besetzt()) throw Error(daneben ? 'Blender liest gerade eine andere Datei. Bitte einen Moment warten.' : BELEGT);
   const blender = await finde();
   if (!blender) throw Error('Blender wurde nicht gefunden. Bitte Blender installieren oder den Pfad in der Umgebungsvariable KODINI_BLENDER angeben.');
   if (!blender.genug) throw Error('Gefunden wurde ' + blender.version + '. Die Arbeitsfläche braucht Blender ' + B.MINDEST.join('.') + ' oder neuer.');
-  if (lauf) throw Error('Blender arbeitet gerade. Bitte warten oder den laufenden Vorgang abbrechen.');
+  if (besetzt()) throw Error(BELEGT);
   fs.mkdirSync(daten(), { recursive: true });
   const datei = path.join(daten(), 'auftrag-' + randomUUID() + '.json');
   fs.writeFileSync(datei, JSON.stringify({ art, ...auftrag }));
   const [cmd, args] = befehl(blender.pfad, ['--background', skripte ? '--enable-autoexec' : '--disable-autoexec', auftrag.datei, '--python', skript, '--', datei]);
   const kind = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const l = lauf = { art, kind, abgebrochen: false };
+  const l = { art, kind, abgebrochen: false };
+  if (daneben) neben = l; else lauf = l;
   const meldungen = [];
   let protokoll = [], rest = '';
   const zeile = (z) => {
@@ -176,6 +189,7 @@ async function starte(art, auftrag, { skripte = false, beiZeile, zeit } = {}) {
   } finally {
     clearTimeout(uhr);
     if (lauf === l) lauf = null;
+    if (neben === l) neben = null;
     fs.rmSync(datei, { force: true });
   }
 }
@@ -184,15 +198,17 @@ const letzte = (protokoll) => protokoll.slice(-6).join('\n');
 /** Szenendaten einer .blend-Datei lesen (Skripte der Datei bleiben dabei immer aus). */
 async function oeffne(p) {
   const d = pruefeDatei(p);
-  const r = await starte('info', { datei: d.datei }, { zeit: 120000 });
+  // Lesen darf neben einem laufenden Rendern geschehen, damit sich weitere Projekte einreihen lassen.
+  const r = await starte('info', { datei: d.datei }, { zeit: 120000, daneben: !!laufender() });
   const fehler = r.meldungen.find((m) => m.fehler);
   if (fehler) throw Error(String(fehler.fehler).slice(0, 400));
   const m = r.meldungen.find((x) => x.info);
   if (!m) throw Error(r.abgebrochen ? 'Blender hat nach zwei Minuten nicht geantwortet.' : 'Blender hat die Datei nicht gelesen.' + (r.protokoll.length ? '\n' + letzte(r.protokoll) : ''));
   const info = B.pruefeInfo(m.info);
   infos.set(d.datei, { groesse: d.groesse, geaendert: d.geaendert, info });
+  const alt = zuletzt().find((x) => x.datei === d.datei);
   merke(d.datei);
-  return { datei: d.datei, groesse: d.groesse, info };
+  return { datei: d.datei, groesse: d.groesse, info, einst: (alt && alt.einst) || null };
 }
 
 function raeume(behalte) {
@@ -225,7 +241,7 @@ async function starteVorschau(p, einstellungen) {
     else if (fertig && fs.existsSync(ziel)) { v.zustand = 'fertig'; v.breite = fertig.breite | 0; v.hoehe = fertig.hoehe | 0; raeume(id); }
     else { v.zustand = 'fehler'; v.fehler = 'Blender hat kein Bild geliefert (Ende mit Code ' + r.code + ').' + (r.protokoll.length ? '\n' + letzte(r.protokoll) : ''); }
     if (v.zustand !== 'fertig') fs.rmSync(ziel, { force: true });
-  }, (err) => { v.zustand = 'fehler'; v.fehler = err.message; });
+  }, (err) => { v.zustand = 'fehler'; v.fehler = err.message; }).then(() => setImmediate(weiter));
   return { id };
 }
 function abbrechen() {
@@ -235,29 +251,40 @@ function abbrechen() {
 }
 const sicht = (v) => v && { id: v.id, zustand: v.zustand, datei: v.datei, bild: v.bild, engine: v.engine, sample: v.sample, von: v.von, rest: v.rest, sekunden: v.zustand === 'laeuft' ? Math.round((Date.now() - v.beginn) / 100) / 10 : v.sekunden, fehler: v.fehler, breite: v.breite, hoehe: v.hoehe };
 
-// ───────────── Bereich rendern (12.1) ─────────────
+// ───────────── Bereich rendern (12.1) und Warteschlange (12.2) ─────────────
 let videos = path.join(__dirname, 'Videos');
 const folgenOrdner = (id) => path.join(daten(), 'Folgen', id);
-const auftragDatei = () => path.join(daten(), 'auftrag.json');
+const auftraegeDatei = () => path.join(daten(), 'auftraege.json');
+const altDatei = () => path.join(daten(), 'auftrag.json'); // 12.1 kannte genau einen Auftrag
 const FELDER = ['id', 'datei', 'groesse', 'geaendert', 'szene', 'engine', 'aufloesung', 'mass', 'start', 'ende', 'schritt', 'fps', 'bilder', 'skripte', 'behalten', 'zustand', 'fehler', 'video', 'breite', 'hoehe', 'erstellt', 'sekunden'];
+const ZUSTAENDE = ['wartet', 'laeuft', 'fertig', 'abgebrochen', 'unterbrochen', 'fehler'];
+const OFFEN = ['wartet', 'unterbrochen']; // diese Aufträge nimmt die Warteschlange der Reihe nach
+const naechster = () => liste.find((a) => OFFEN.includes(a.zustand)) || null;
 function sichere() {
   fs.mkdirSync(daten(), { recursive: true });
-  const aus = auftrag ? Object.fromEntries(FELDER.map((k) => [k, auftrag[k] ?? null])) : null;
-  fs.writeFileSync(auftragDatei() + '.tmp', JSON.stringify(aus, null, 1));
-  fs.renameSync(auftragDatei() + '.tmp', auftragDatei());
+  const aus = { auftraege: liste.map((a) => Object.fromEntries(FELDER.map((k) => [k, a[k] ?? null]))) };
+  fs.writeFileSync(auftraegeDatei() + '.tmp', JSON.stringify(aus, null, 1));
+  fs.renameSync(auftraegeDatei() + '.tmp', auftraegeDatei());
+  fs.rmSync(altDatei(), { force: true });
 }
+const gueltig = (a) => !!a && typeof a === 'object' && UUID.test(a.id) && B.pfadGueltig(a.datei) && Number.isInteger(a.start) && Number.isInteger(a.ende) && a.ende >= a.start
+  && Number.isInteger(a.schritt) && a.schritt > 0 && Number.isInteger(a.bilder) && a.bilder > 0 && ZUSTAENDE.includes(a.zustand) && Object.hasOwn(B.ENGINES, a.engine) && Number(a.fps) > 0;
 let geladen = false;
-/** Den Auftrag der letzten Sitzung holen. Lief er beim Beenden noch, gilt er als unterbrochen und ist fortsetzbar. */
+/**
+ * Die Aufträge der letzten Sitzung holen. Lief einer beim Beenden noch, gilt er als unterbrochen.
+ * Die Warteschlange steht nach einem Neustart still, bis sie wieder gestartet wird.
+ */
 function lade() {
   if (geladen) return;
-  geladen = true;
-  try {
-    const a = JSON.parse(fs.readFileSync(auftragDatei(), 'utf8'));
-    if (a && UUID.test(a.id) && B.pfadGueltig(a.datei) && Number.isInteger(a.start) && Number.isInteger(a.ende) && Number.isInteger(a.schritt) && a.schritt > 0 && Number.isInteger(a.bilder)) {
-      if (a.zustand === 'laeuft') { a.zustand = 'unterbrochen'; a.fehler = null; }
-      auftrag = a;
-    }
-  } catch { /* kein Auftrag */ }
+  geladen = true; liste = []; schlange = false; letzter = null;
+  let roh = [];
+  try { roh = JSON.parse(fs.readFileSync(auftraegeDatei(), 'utf8')).auftraege; }
+  catch { try { roh = [JSON.parse(fs.readFileSync(altDatei(), 'utf8'))]; } catch { /* keine Aufträge */ } }
+  for (const a of Array.isArray(roh) ? roh : []) {
+    if (!gueltig(a) || liste.length >= B.GRENZEN.auftraege || liste.some((x) => x.id === a.id)) continue;
+    if (a.zustand === 'laeuft') { a.zustand = 'unterbrochen'; a.fehler = null; }
+    liste.push(a);
+  }
 }
 /** Ein PNG gilt als vollständig, wenn es mit dem Schlussblock IEND endet. */
 function pngGanz(datei) {
@@ -359,11 +386,36 @@ async function rendere(a) {
   } finally {
     a.phase = null; a.bild = a.sample = a.von = null;
     a.sekunden = Math.round((a.sekunden || 0) + (Date.now() - a.beginn) / 1000);
-    if (auftrag === a) sichere();
+    sichere();
   }
 }
-/** Einen Bildbereich rendern. Kehrt sofort zurück; der Fortschritt steht im Auftrag. */
-async function starteRender(p, einstellungen, behalten) {
+/** Einen Auftrag ausführen. Vorher wird geprüft, ob die .blend-Datei noch dieselbe ist. */
+async function laufe(a) {
+  letzter = a.id;
+  try {
+    const d = pruefeDatei(a.datei);
+    if (d.groesse !== a.groesse || d.geaendert !== a.geaendert) throw Error('Die .blend-Datei wurde seit dem Einreihen geändert. Bitte das Projekt neu öffnen und neu einreihen.');
+  } catch (e) { a.zustand = 'fehler'; a.fehler = e.message; sichere(); return; }
+  await rendere(a);
+  letzter = a.id; // der eben beendete Auftrag steht in der grossen Anzeige, auch wenn inzwischen weitere eingereiht wurden
+}
+/**
+ * Den nächsten Auftrag starten, wenn Blender frei ist: den genannten, sonst (bei laufender Warteschlange)
+ * den ersten wartenden. Ein Fehler hält die Warteschlange nicht an, ein Abbruch von Hand schon.
+ */
+function weiter(a) {
+  lade();
+  if (belegt()) return;
+  const n = a && a.id ? a : (schlange ? naechster() : null);
+  if (!n) { schlange = false; return; }
+  laufe(n).catch(() => {}).then(() => { if (n.zustand === 'abgebrochen') schlange = false; setImmediate(weiter); });
+}
+/**
+ * Einen Bildbereich als Auftrag anlegen. Kehrt sofort zurück; der Fortschritt steht im Auftrag.
+ * `warten` true: nur einreihen. Sonst startet der Auftrag sofort; arbeitet Blender schon, kommt er
+ * in die Warteschlange und startet danach von selbst.
+ */
+async function starteRender(p, einstellungen, behalten, warten) {
   lade();
   const d = pruefeDatei(p);
   const bekannt = infos.get(d.datei);
@@ -373,57 +425,107 @@ async function starteRender(p, einstellungen, behalten) {
   if (!szene.kamera) throw Error('Die Szene «' + szene.name + '» hat keine Kamera. Bitte in Blender eine Kamera als aktive Kamera setzen.');
   const bilder = B.umfang(e, szene).bilder;
   if (bilder > 100000) throw Error('Der Bereich hat ' + bilder + ' Bilder. Mehr als 100 000 Bilder rendert das Studio nicht in einem Auftrag.');
-  frei();
+  const voll = () => { if (liste.length >= B.GRENZEN.auftraege) throw Error('Die Warteschlange hat schon ' + B.GRENZEN.auftraege + ' Aufträge. Bitte zuerst erledigte Aufträge entfernen.'); };
+  voll();
   const blender = await finde();
   if (!blender) throw Error('Blender wurde nicht gefunden. Bitte Blender installieren oder den Pfad in der Umgebungsvariable KODINI_BLENDER angeben.');
-  frei();
-  if (auftrag) fs.rmSync(folgenOrdner(auftrag.id), { recursive: true, force: true }); // 12.1 kennt einen Auftrag; der vorige weicht
+  if (!blender.genug) throw Error('Gefunden wurde ' + blender.version + '. Die Arbeitsfläche braucht Blender ' + B.MINDEST.join('.') + ' oder neuer.');
+  voll();
   const mass = B.masse(e.aufloesung, szene);
-  const a = auftrag = {
+  const a = {
     id: randomUUID(), datei: d.datei, groesse: d.groesse, geaendert: d.geaendert, szene: e.szene, engine: e.engine, aufloesung: e.aufloesung,
     mass: B.AUFLOESUNGEN[e.aufloesung].mass, start: e.start, ende: e.ende, schritt: szene.schritt, fps: szene.fps, bilder, skripte: e.skripte,
-    behalten: behalten === true, zustand: 'laeuft', fehler: null, video: null, breite: mass[0], hoehe: mass[1], erstellt: Date.now(), sekunden: 0,
+    behalten: behalten === true, zustand: 'wartet', fehler: null, video: null, breite: mass[0], hoehe: mass[1], erstellt: Date.now(), sekunden: 0,
   };
-  rendere(a);
-  return { id: a.id };
+  liste.push(a); letzter = a.id;
+  merke(d.datei, { szene: e.szene, aufloesung: e.aufloesung, start: e.start, ende: e.ende, engine: e.engine, skripte: e.skripte, behalten: a.behalten });
+  const eingereiht = warten === true || belegt();
+  if (warten !== true && eingereiht) schlange = true;
+  sichere();
+  if (!eingereiht) weiter(a);
+  return { id: a.id, eingereiht };
 }
 const FORTSETZBAR = ['abgebrochen', 'fehler', 'unterbrochen'];
-/** Einen abgebrochenen, unterbrochenen oder fehlgeschlagenen Auftrag fortsetzen: nur fehlende Bilder werden gerendert. */
+const finde1 = (id) => liste.find((a) => a.id === id) || null;
+/**
+ * Einen abgebrochenen, unterbrochenen oder fehlgeschlagenen Auftrag fortsetzen: nur fehlende Bilder werden gerendert.
+ * Arbeitet Blender gerade, wartet der Auftrag in der Warteschlange.
+ */
 async function fortsetzen(id) {
   lade();
-  const a = auftrag;
-  if (!a || a.id !== id) throw Error('Diesen Auftrag gibt es nicht mehr.');
+  const a = finde1(id);
+  if (!a) throw Error('Diesen Auftrag gibt es nicht mehr.');
   if (!FORTSETZBAR.includes(a.zustand)) throw Error('Dieser Auftrag lässt sich nicht fortsetzen.');
-  frei();
   const d = pruefeDatei(a.datei);
   if (d.groesse !== a.groesse || d.geaendert !== a.geaendert) throw Error('Die .blend-Datei wurde seit dem Start geändert. Fertige Bilder passen nicht mehr dazu. Bitte das Projekt neu öffnen und neu rendern.');
-  rendere(a);
-  return { id: a.id };
+  letzter = a.id;
+  if (belegt()) { a.zustand = 'wartet'; a.fehler = null; schlange = true; sichere(); return { id: a.id, eingereiht: true }; }
+  weiter(a);
+  return { id: a.id, eingereiht: false };
 }
 /** Auftrag und seine Bilder entfernen. Ein fertiges Video in der Videothek bleibt. */
 function verwerfe(id) {
   lade();
-  if (!auftrag || auftrag.id !== id) return false;
-  if (auftrag.zustand === 'laeuft') throw Error('Der Auftrag läuft noch. Bitte zuerst abbrechen.');
-  fs.rmSync(folgenOrdner(auftrag.id), { recursive: true, force: true });
-  auftrag = null; sichere();
+  const a = finde1(id);
+  if (!a) return false;
+  if (a.zustand === 'laeuft') throw Error('Der Auftrag läuft noch. Bitte zuerst abbrechen.');
+  fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true });
+  liste = liste.filter((x) => x !== a);
+  sichere();
   return true;
 }
-function sichtAuftrag() {
+/** Alle fertigen Aufträge aus der Liste nehmen (samt behaltenen Einzelbildern). Die Videos bleiben. */
+function raeumeFertige() {
   lade();
-  const a = auftrag;
+  const weg = liste.filter((a) => a.zustand === 'fertig');
+  for (const a of weg) fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true });
+  liste = liste.filter((a) => a.zustand !== 'fertig');
+  if (weg.length) sichere();
+  return weg.length;
+}
+/** Einen wartenden Auftrag um einen Platz nach vorn (-1) oder hinten (1) rücken. */
+function verschiebe(id, um) {
+  lade();
+  if (um !== -1 && um !== 1) throw Error('Richtung ungültig.');
+  const offen = liste.filter((a) => OFFEN.includes(a.zustand)), i = offen.findIndex((a) => a.id === id);
+  if (i < 0) throw Error('Nur wartende Aufträge lassen sich verschieben.');
+  const j = i + um;
+  if (j < 0 || j >= offen.length) return false;
+  const x = liste.indexOf(offen[i]), y = liste.indexOf(offen[j]);
+  [liste[x], liste[y]] = [liste[y], liste[x]];
+  sichere();
+  return true;
+}
+/** Warteschlange starten oder anhalten. Anhalten lässt den laufenden Auftrag zu Ende rendern. */
+function setzeSchlange(an) {
+  lade();
+  if (an === true) {
+    if (!naechster()) throw Error('In der Warteschlange wartet kein Auftrag.');
+    schlange = true; weiter();
+  } else schlange = false;
+  return schlange;
+}
+function sichtAuftrag(a) {
   if (!a) return null;
   if (!a.vorhanden) a.vorhanden = a.zustand === 'fertig' && !fs.existsSync(folgenOrdner(a.id)) ? null : pruefeFolge(a);
   const fertig = a.vorhanden ? a.vorhanden.size : a.bilder;
   if (a.vorhanden && a.letztes == null && a.vorhanden.size) a.letztes = Math.max(...a.vorhanden);
   const z = a.zustand === 'laeuft' && a.phase === 'bilder' ? B.restzeit(a.zeiten || [], a.bilder - fertig) : null;
+  const offen = OFFEN.includes(a.zustand);
   return {
     id: a.id, zustand: a.zustand, phase: a.phase || null, datei: a.datei, szene: a.szene, engine: a.engine, start: a.start, ende: a.ende,
     bilder: a.bilder, fertig, bild: a.bild ?? null, sample: a.sample ?? null, von: a.von ?? null, letztes: a.vorhanden && a.letztes != null ? a.letztes : null,
     jeBild: z ? z.jeBild : null, rest: z ? z.rest : null, sekunden: a.zustand === 'laeuft' ? Math.round((a.sekunden || 0) + (Date.now() - a.beginn) / 1000) : a.sekunden || 0,
     fehler: a.fehler || null, video: a.video || null, breite: a.breite, hoehe: a.hoehe, fps: a.fps, behalten: !!a.behalten, fortsetzbar: FORTSETZBAR.includes(a.zustand),
+    platz: offen ? liste.filter((x) => OFFEN.includes(x.zustand)).indexOf(a) + 1 : null,
   };
 }
+/** Der Auftrag für die grosse Anzeige: der laufende, sonst der zuletzt angefasste. */
+function aktueller() {
+  lade();
+  return laufender() || finde1(letzter) || liste[liste.length - 1] || null;
+}
+const sichtSchlange = () => { lade(); return { aktiv: schlange, offen: liste.filter((a) => OFFEN.includes(a.zustand)).length, anzahl: liste.length }; };
 
 // ───────────── Routen ─────────────
 async function rumpf(req) {
@@ -449,8 +551,9 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
   const teil = route.slice(12);
   try {
     if (req.method === 'GET' && teil === 'stand') {
+      lade();
       const b = await finde();
-      return sende({ blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: belegt(), vorschau: sicht(vorschau), auftrag: sichtAuftrag() });
+      return sende({ blender: b && { version: b.version, pfad: b.pfad, genug: b.genug }, mindest: B.MINDEST.join('.'), zuletzt: zuletzt(), beschaeftigt: belegt() || (schlange && !!naechster()), vorschau: sicht(vorschau), auftrag: sichtAuftrag(aktueller()), auftraege: liste.map(sichtAuftrag), schlange: sichtSchlange() });
     }
     const m = /^bild\/([a-f0-9-]{36})\.png$/.exec(teil);
     if (req.method === 'GET' && m && UUID.test(m[1])) {
@@ -462,7 +565,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     const fm = /^folge\/([a-f0-9-]{36})\/(\d{1,7})\.png$/.exec(teil);
     if (req.method === 'GET' && fm && UUID.test(fm[1])) {
       const datei = path.join(folgenOrdner(fm[1]), B.bildname(Number(fm[2])));
-      if (!auftrag || auftrag.id !== fm[1] || !pngGanz(datei)) return sende({ error: 'Bild nicht vorhanden.' }, 404);
+      if (!finde1(fm[1]) || !pngGanz(datei)) return sende({ error: 'Bild nicht vorhanden.' }, 404);
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': fs.statSync(datei).size });
       fs.createReadStream(datei).pipe(res); return true;
     }
@@ -474,7 +577,10 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     if (teil === 'vergiss') { if (B.pfadGueltig(p.datei)) vergiss(p.datei); return sende({ zuletzt: zuletzt() }); }
     if (teil === 'vorschau') return sende(await starteVorschau(p.datei, p.einstellungen));
     if (teil === 'abbrechen') return sende({ abgebrochen: abbrechen() });
-    if (teil === 'render') return sende(await starteRender(p.datei, p.einstellungen, p.behalten));
+    if (teil === 'render') return sende(await starteRender(p.datei, p.einstellungen, p.behalten, p.warten === true));
+    if (teil === 'schlange') return sende({ aktiv: setzeSchlange(p.an === true) });
+    if (teil === 'verschieben') return sende({ verschoben: verschiebe(String(p.id), p.um) });
+    if (teil === 'aufraeumen') return sende({ entfernt: raeumeFertige() });
     if (teil === 'fortsetzen') return sende(await fortsetzen(String(p.id)));
     if (teil === 'verwerfen') return sende({ verworfen: verwerfe(String(p.id)) });
     return sende({ error: 'Unbekannte Anfrage.' }, 404);
@@ -482,8 +588,9 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     return sende({ error: e.message }, 400);
   }
 };
-const belegt = () => !!lauf || !!(vorschau && vorschau.zustand === 'laeuft') || !!(auftrag && auftrag.zustand === 'laeuft');
 Object.assign(module.exports, {
   finde, kandidaten, ordner, oeffne, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: belegt,
-  starteRender, fortsetzen, verwerfe, auftrag: sichtAuftrag, setzeVideos: (o) => { videos = o; }, neuLaden: () => { geladen = false; auftrag = null; },
+  starteRender, fortsetzen, verwerfe, auftrag: () => sichtAuftrag(aktueller()), auftraege: () => { lade(); return liste.map(sichtAuftrag); },
+  schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, setzeVideos: (o) => { videos = o; },
+  neuLaden: () => { geladen = false; liste = []; schlange = false; letzter = null; },
 });

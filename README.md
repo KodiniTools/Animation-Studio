@@ -176,19 +176,23 @@ Objekte, Lichter und `kamera` tragen optional `keys: [{u, e, w}]`: `u` = Stelle 
 - `drei110-seite.js`: `zeichne(id, stand, zeit)` und `sichtNeu(stand, wahl, modus, licht, zeit, wege)`; `zeit` = Sekunden seit Beginn der Ebene. `bewege` stellt einen `AnimationMixer` mit `setTime` auf den Augenblick, es läuft keine Uhr. `clips(o)` nennt Name und Dauer. Lichter werden nur neu gebaut, wenn sich Zahl, Art oder `schatten` ändern (`w.lichtSig`).
 - `szene.html`: `zeit110` (Zeit des Bildes in `draw`), `u110`, `sek110`, `zeitVon110`, `auge110(o)` (Stand an der Zeitmarke), `refresh110()` (behält die Zeitmarke), `kf110(o)` füllt `.kf110[data-z=objekt|kamera|licht]`, `clip110(o)` füllt `#dClipBox110` (`#dClip110`, `#dTempo110`, `#dSchleife110`), `sync110()` aus `sync53()`, Marken `.dia.drei` in `timeline53()`.
 
-## Blender-Arbeitsfläche (12.0 und 12.1)
+## Blender-Arbeitsfläche (12.0 bis 12.2)
 
-Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Seit 12.1 rendert sie den Bereich mit Fortschritt, Abbrechen, Fortsetzen und Import (siehe unten). Warteschlange und Ton folgen mit 12.2 und 12.3.
+Der Knopf „Blender“ im Studio öffnet `/blender`, eine eigene Seite für vorhandene `.blend`-Dateien. Stand 12.0: Projekt öffnen (Ordnerdialog des Studios oder Pfad), Angaben der Datei lesen, Auflösung (Wie in der Datei, HD, Full HD, 4K), Start- und Endbild und Engine (Eevee, Cycles) einstellen, ein Einzelbild als Vorschau rendern und abbrechen. Seit 12.1 rendert sie den Bereich mit Fortschritt, Abbrechen, Fortsetzen und Import (siehe unten). Seit 12.2 gibt es die Warteschlange. Ton folgt mit 12.3.
 
 - `blender120.js`: Regeln ohne Blender (Einstellungen prüfen, Auflösungen, Blenders Ausgabe lesen), in Node getestet.
-- `blender120.cjs`: sucht Blender (`KODINI_BLENDER`, `Program Files\Blender Foundation\Blender <Version>`, PATH, mindestens 4.2), startet es ohne Shell als `blender --background --disable-autoexec <Datei> --python blender120.py -- <Auftrag.json>`, immer nur ein Prozess. Routen unter `/blender120/`, schreibende nur mit passender `Origin`.
+- `blender120.cjs`: sucht Blender (`KODINI_BLENDER`, `Program Files\Blender Foundation\Blender <Version>`, PATH, mindestens 4.2), startet es ohne Shell als `blender --background --disable-autoexec <Datei> --python blender120.py -- <Auftrag.json>`, immer nur ein Renderprozess (das Lesen einer Datei darf daneben laufen). Routen unter `/blender120/`, schreibende nur mit passender `Origin`.
 - `blender120.py`: läuft in Blender, liefert Szenendaten und rendert das Vorschaubild. Die `.blend`-Datei wird nie gespeichert.
 - Daten: `StudioDaten/Blender` (letztes Vorschaubild, zuletzt geöffnete Projekte).
 - Tests ohne Blender: `testhilfe/attrappe-blender120.cjs` bildet Blenders Kommandozeile nach.
 
 ### Bereich rendern (12.1)
 
-„Bereich rendern“ lässt Blender die Bilder von Start- bis Endbild als PNG-Folge nach `StudioDaten/Blender/Folgen/<Auftrag>` schreiben (vorhandene Bilder werden übersprungen, deshalb ist ein Auftrag nach Abbruch, Absturz oder Neustart fortsetzbar). Der Server liest Blenders Ausgabe mit (Bildzähler, Zeit je Bild, Restzeit aus den letzten zehn Bildern), reicht die fertige Folge über die Standardeingabe an FFmpeg und legt `Blender-<Projekt>-<Kennung>.mp4` in `Videos`. Routen: `render`, `fortsetzen`, `verwerfen`, `abbrechen`, `folge/<id>/<Bild>.png`; der Auftrag steht in `StudioDaten/Blender/auftrag.json`. „Im Studio öffnen“ meldet den Dateinamen an `studio.html`, das den Clip in der Videothek zeigt.
+„Bereich rendern“ lässt Blender die Bilder von Start- bis Endbild als PNG-Folge nach `StudioDaten/Blender/Folgen/<Auftrag>` schreiben (vorhandene Bilder werden übersprungen, deshalb ist ein Auftrag nach Abbruch, Absturz oder Neustart fortsetzbar). Der Server liest Blenders Ausgabe mit (Bildzähler, Zeit je Bild, Restzeit aus den letzten zehn Bildern), reicht die fertige Folge über die Standardeingabe an FFmpeg und legt `Blender-<Projekt>-<Kennung>.mp4` in `Videos`. Routen: `render`, `fortsetzen`, `verwerfen`, `abbrechen`, `folge/<id>/<Bild>.png`; die Aufträge stehen in `StudioDaten/Blender/auftraege.json`. „Im Studio öffnen“ meldet den Dateinamen an `studio.html`, das den Clip in der Videothek zeigt.
+
+### Warteschlange (12.2)
+
+`blender120.cjs` führt eine Liste von Aufträgen (höchstens 40) mit den Zuständen `wartet`, `laeuft`, `fertig`, `abgebrochen`, `unterbrochen`, `fehler`. „In die Warteschlange“ legt einen Auftrag nur an (`render` mit `warten: true`), „Bereich rendern“ startet ihn sofort oder reiht ihn ein, wenn Blender arbeitet. „Warteschlange starten“ (`schlange` mit `an: true`) nimmt wartende und unterbrochene Aufträge in Listenreihenfolge, immer einen gleichzeitig. Ein Fehler lässt den nächsten starten, ein Abbruch von Hand hält die Schlange an. Weitere Routen: `verschieben` (`um` -1 oder 1), `aufraeumen` (fertige entfernen). `stand` liefert `auftraege`, `schlange` und für die grosse Anzeige `auftrag`. Nach einem Neustart wird ein laufender Auftrag `unterbrochen`, die Schlange steht still. Vor jedem Start prüft der Server, ob die `.blend`-Datei noch dieselbe ist. Je Datei merkt `zuletzt.json` die Einstellungen des letzten Auftrags.
 
 ## Marke aus Website (10.0 und 10.1)
 

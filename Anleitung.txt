@@ -1,3 +1,88 @@
+KODINI ANIMATION STUDIO · ETAPPE 12.2 · BLENDER: WARTESCHLANGE FÜR MEHRERE PROJEKTE
+
+Update unter Windows
+1. Alle Studio-Tabs schliessen. Konsole per Strg+C beenden. Ordner
+   KodiniStudio sichern.
+2. ZIP nach C:\AnimationStudio entpacken, Ordner zusammenführen und
+   Programmdateien ersetzen. Videos, StudioDaten und die Datei .env
+   behalten.
+3. Start.cmd starten (der Server muss neu starten), Strg+F5 drücken.
+   Oben rechts steht „Lokal · Etappe 12.2“.
+Neu ist test/blender122.test.cjs. Geändert sind blender.html,
+blender120.js, blender120.cjs, studio.html (Versionsanzeige),
+test/blender121.test.cjs und die Versionsprüfungen der Tests.
+Enthält 12.0, 12.1 und 11.0 bis 11.4.4 vollständig. Keine
+npm-Installation. Ein Auftrag aus 12.1 wird übernommen.
+
+Was ist neu
+Mehrere Blender-Projekte lassen sich vorbereiten und nacheinander
+rendern:
+- „In die Warteschlange“ (links unter dem Bild, neben „Bereich
+  rendern“) merkt den eingestellten Bereich als Auftrag vor
+- „Warteschlange starten“ rendert alle wartenden Aufträge der Reihe
+  nach, immer nur einen gleichzeitig
+- Liste „Warteschlange“ rechts: Stand jedes Auftrags, Reihenfolge
+  ändern (↑ ↓), Auftrag entfernen (×), „Erledigte entfernen“
+- „Warteschlange anhalten“: der laufende Auftrag rendert zu Ende,
+  danach startet kein weiterer
+- Öffnen und Einstellen bleiben während des Renderns frei, damit
+  weitere Aufträge dazukommen können
+- Beim Öffnen einer Datei stehen die Einstellungen ihres letzten
+  Auftrags wieder da (Auflösung, Bereich, Engine, „Einzelbilder
+  behalten“)
+
+Ausprobieren
+1. Erstes Projekt öffnen, einen kurzen Bereich einstellen (zum Beispiel
+   1 bis 10) und „In die Warteschlange“ wählen. Rechts erscheint die
+   Liste „Warteschlange“ mit „Wartet · Platz 1“.
+2. Zweites Projekt öffnen (oder dasselbe mit anderem Bereich) und
+   wieder „In die Warteschlange“ wählen.
+3. Mit ↑ und ↓ die Reihenfolge ändern, wenn nötig.
+4. „Warteschlange starten“ wählen. Der erste Auftrag läuft, links steht
+   wie bisher der Fortschritt mit Restzeit. Danach startet der nächste
+   von selbst. Jedes fertige Video liegt in der Videothek.
+5. Ein Klick auf einen Auftrag in der Liste zeigt ihn links, mit
+   „Fortsetzen“, „Verwerfen“ oder „Im Studio öffnen“. Ein zweiter Klick
+   zeigt wieder den laufenden Auftrag.
+
+Wichtig zu wissen
+- „Bereich rendern“ startet wie in 12.1 sofort und rendert nur diesen
+  einen Auftrag. Arbeitet Blender schon, reiht sich der Auftrag hinten
+  ein und startet danach von selbst.
+- Ein Fehler in einem Auftrag hält die Warteschlange nicht auf, der
+  nächste startet. Der fehlerhafte Auftrag bleibt in der Liste und
+  lässt sich fortsetzen.
+- „Rendern abbrechen“ beendet den laufenden Auftrag und hält die
+  Warteschlange an. Die übrigen Aufträge warten weiter.
+- Nach einem Neustart des Studios stehen alle Aufträge wieder da. Ein
+  Auftrag, der beim Beenden lief, ist „Unterbrochen“ und steht vorn.
+  Es rendert nichts von selbst: „Warteschlange starten“ macht weiter,
+  fertige Bilder werden nicht noch einmal gerendert.
+- Wurde eine .blend-Datei nach dem Einreihen in Blender neu
+  gespeichert, endet ihr Auftrag mit einer Meldung. Dann das Projekt
+  neu öffnen und neu einreihen.
+- Die Einstellungen eines Auftrags gelten ab dem Einreihen. Spätere
+  Änderungen rechts wirken erst auf den nächsten Auftrag.
+- „Erledigte entfernen“ und × nehmen Aufträge aus der Liste. Die Videos
+  bleiben in der Videothek. Behaltene Einzelbilder des Auftrags werden
+  dabei gelöscht (mit Rückfrage).
+- Die Vorschau eines Einzelbilds geht nur, solange Blender nicht
+  rendert.
+- „Skripte dieser Datei erlauben“ ist nach jedem Öffnen aus und wird
+  nicht gemerkt.
+- Höchstens 40 Aufträge stehen in der Liste.
+- Die Videos haben noch keinen Ton. Ton, Speicherplatzprüfung und
+  Aufräumen folgen mit 12.3.
+
+Selbst prüfen
+- npm test (Node 22 oder neuer): 318 Tests, davon 6 neue für die
+  Warteschlange. Sie laufen ohne installiertes Blender.
+
+Nur unter Windows prüfbar (hier nicht getestet)
+- Zwei echte Projekte nacheinander mit blender.exe, Abbrechen während
+  der Warteschlange, Eevee und Grafikkarte.
+
+
 KODINI ANIMATION STUDIO · ETAPPE 12.1 · BLENDER: BEREICH RENDERN, FORTSCHRITT, ABBRECHEN, IMPORT
 
 Update unter Windows

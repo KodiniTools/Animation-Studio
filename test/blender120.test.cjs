@@ -232,7 +232,7 @@ test('12.0 Einbindung: Server, Studio, Hilfsskript, Anleitung', () => {
   const studio = lies('studio.html');
   assert.match(studio, /<button id=blender120btn[^>]*>Blender<\/button>/);
   assert.match(studio, /<iframe hidden title="Blender" id=blender120 /);
-  assert.match(studio, /Lokal · Etappe 12\.1/);
+  assert.match(studio, /Lokal · Etappe 12\.2/);
   const py = lies('blender120.py');
   assert.doesNotMatch(py, /save_mainfile|save_as_mainfile|wm\.save/, 'das Hilfsskript speichert die .blend-Datei nie');
   assert.match(py, /BLENDER_EEVEE_NEXT/);
@@ -240,7 +240,7 @@ test('12.0 Einbindung: Server, Studio, Hilfsskript, Anleitung', () => {
   const seite = lies('blender.html');
   assert.doesNotMatch(seite, /ß/);
   assert.match(seite, /<script src="\/blender120\.js"><\/script>/);
-  assert.equal(JSON.parse(lies('package.json')).version, '12.1.0');
+  assert.equal(JSON.parse(lies('package.json')).version, '12.2.0');
   assert.match(lies('Anleitung.txt'), /KODINI ANIMATION STUDIO · ETAPPE 12\.0 · BLENDER: PROJEKT ÖFFNEN UND VORSCHAU/);
   assert.match(lies('.gitignore'), /^StudioDaten\/$/m);
 });

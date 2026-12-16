@@ -178,7 +178,7 @@ test('11.4 Einbindung: Zeichner, Bedienfeld, Version und Anleitung', () => {
   const szene = fs.readFileSync(path.join(wurzel, 'szene.html'), 'utf8');
   for (const teil of ['zeit110=time??0', 'const u110=', 'auge110', 'function refresh110()', 'function kf110(o)', 'function clip110(o)', 'function sync110()', 'D110.stand(o.d,u110(o,zeit110))', 'D110.setzeBei(', 'D110.keySetzen(', 'D110.keyEntfernen(', 'D110.keysLoeschen(', 'D110.keyKurve(', 'D110.keyZeit(', 'D110.setzeBahn(', 'D110.zeiten(o.d)', 'class=kf110 data-z=objekt', 'class=kf110 data-z=kamera', 'class=kf110 data-z=licht', 'id=dClipBox110', 'id=dClip110', 'id=dTempo110', 'id=dSchleife110', '.dia.drei']) assert.ok(szene.includes(teil), teil);
   assert.doesNotMatch(szene, /mod110\.zeichne\(o\.id,o\.d\)/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.1.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8')).version, '12.2.0');
   assert.match(fs.readFileSync(path.join(wurzel, 'Anleitung.txt'), 'utf8'), /KODINI ANIMATION STUDIO · ETAPPE 11\.4 · KEYFRAMES UND KAMERAFAHRTEN IN 3D/);
   assert.match(fs.readFileSync(path.join(wurzel, 'README.md'), 'utf8'), /Keyframes und Kamerafahrten \(11\.4\)/);
 });

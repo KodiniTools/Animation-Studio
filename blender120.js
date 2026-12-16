@@ -16,7 +16,7 @@
   };
   const ENGINES = { eevee: 'Eevee', cycles: 'Cycles' };
   const MINDEST = [4, 2];
-  const GRENZEN = { pfad: 1000, bild: 1048574, name: 63 };
+  const GRENZEN = { pfad: 1000, bild: 1048574, name: 63, auftraege: 40 };
   const MARKE = 'KODINI120 ';
 
   const fehler = (text) => { throw new Error(text); };
