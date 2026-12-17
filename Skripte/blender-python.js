@@ -39,7 +39,7 @@ async function frage143(){
   let j={};try{j=await r.json()}catch{}
   if(!r.ok)throw Error(j.error||'Die Anfrage an Claude ist fehlgeschlagen ('+r.status+').');
   if(j.stopp==='refusal')throw Error('Claude hat diese Anfrage abgelehnt.');
-  if(j.stopp==='max_tokens')throw Error('Das Skript von Claude war zu lang und wurde abgeschnitten. Bitte eine einfachere Szene beschreiben.');
+  if(j.stopp==='max_tokens')throw Error('Das Skript von Claude war zu lang und wurde abgeschnitten'+(j.tokens&&j.tokens.aus!=null?' (verbraucht: '+j.tokens.aus+' Tokens Ausgabe'+modellKurz(j.modell)+')':'')+'. Bitte eine einfachere Szene beschreiben oder weniger Einzelteile verlangen.');
   antwort.replaceChildren(el('b','Claude: '),el('span',j.text||'(keine Erklärung)'),el('small',(j.tokens&&j.tokens.ein!=null?' · '+j.tokens.ein+' Tokens Eingabe · '+(j.tokens.aus??'?')+' Ausgabe':''+modellKurz(j.modell)),'muted'));antwort.hidden=false;
   verlauf143=[...verlauf143,{rolle:'du',text:wunsch},{rolle:'claude',text:j.text||''}].slice(-B143.GRENZEN.verlauf);
   if(typeof j.skript==='string'&&j.skript.trim()){
