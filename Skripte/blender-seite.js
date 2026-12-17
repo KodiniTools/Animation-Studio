@@ -72,7 +72,7 @@ function zeigeDatei(){
  if(P.info.neuer)h.push('Die Datei wurde mit einem neueren Blender gespeichert als dem installierten ('+P.info.blender+'). Das Bild kann abweichen.');
  if(!B.engineKurz(s.engine))h.push('Die Datei verwendet die Engine '+s.engine+'. Im Studio stehen Eevee und Cycles zur Wahl.');
  $('dateiHinweis').textContent=h.join(' ');$('dateiHinweis').hidden=!h.length;
- $('dateiBox').hidden=false;
+ $('dateiBox').hidden=false;$('szeneWeg').hidden=!eigeneOffen();
 }
 /** 14.2.1 · Rechengerät: Auswahl nur für Cycles; sagt deutlich, wenn die Datei mit dem Prozessor rechnet. */
 function zeigeGeraet(){
@@ -121,7 +121,7 @@ function lies(){
 }
 /** Ein gelesenes Projekt (Antwort von «oeffne» oder, seit 14.1, von «neu») auf der Seite übernehmen. */
 function uebernimm(r,text){
-  P=r;E=B.vorgabe(r.info.szenen.find(s=>s.name===r.info.szene));$('pfad').value=r.datei;
+  P=r;E=B.vorgabe(r.info.szenen.find(s=>s.name===r.info.szene));$('pfad').value=r.datei;ladeSzenen();
   // Einstellungen des letzten Auftrags dieser Datei übernehmen, soweit sie noch passen. Skripte bleiben nach dem Öffnen immer aus.
   let gemerkt=false;$('behalten').checked=false;
   if(r.einst){try{const m=r.einst,s=r.info.szenen.find(x=>x.name===m.szene);if(s){E=B.pruefe({...B.vorgabe(s),aufloesung:m.aufloesung,start:m.start,ende:m.ende,engine:m.engine,geraet:m.geraet,ton:m.ton===true&&B.tonMoeglich(s)},r.info);$('behalten').checked=m.behalten===true;gemerkt=true}}catch{}}
@@ -233,6 +233,7 @@ async function stand(erst){
   FREI=s.frei??null;FFMPEG=s.ffmpeg!==false;$('ffmpegInfo').hidden=FFMPEG;zeigePlatz();
   $('qBilder').hidden=$('qPlatz').hidden=!s.belegt;if(s.belegt){$('qPlatz').textContent='Behaltene Einzelbilder belegen '+B.groesseText(s.belegt)+'.';$('qPlatz').title=s.ordner||''}
   V=s.vorschau;Q=s.auftraege||[];S=s.schlange||S;aktiv=s.beschaeftigt;
+  {const t=Q.map(a=>a.id+a.zustand).join();if(t!==szStand){szStand=t;ladeSzenen()}}
   // Gezeigt wird der angeklickte Auftrag, sonst der laufende, sonst der zuletzt angefasste.
   if(wahl&&!Q.some(a=>a.id===wahl))wahl=null;
   A=(wahl&&Q.find(a=>a.id===wahl))||Q.find(a=>a.zustand==='laeuft')||s.auftrag;
@@ -283,6 +284,56 @@ $('vStopp').onclick=async()=>{try{await hole('abbrechen',{})}catch(e){sag(e.mess
 for(const id of ['aufl','start','ende','engine','geraet','vBild','vHalb','skripte','ton'])$(id).onchange=()=>{if(P)lies()};
 $('szene').onchange=()=>{const s=P.info.szenen.find(x=>x.name===$('szene').value);E={...B.vorgabe(s),halb:E.halb,skripte:E.skripte,aufloesung:E.aufloesung};neu140();zeigeDatei();zeigeEinst()};
 $('suche').onclick=async()=>{$('blenderInfo').textContent='Blender wird gesucht …';$('blenderInfo').className='';try{const r=await hole('suche',{});sag('');zeigeBlender(r.blender,B.MINDEST.join('.'))}catch(e){sag(e.message,true)}};
+// ───────── Endgültig löschen (nach Etappe 14.3) · Eigene Szenen: Liste und endgültiges Löschen ─────────
+// Gelöscht wird auf dem Server (blender120.cjs, «szeneweg») und nur unter StudioDaten\Blender\Szenen.
+let SZ=[],szStand=null;
+/** Die geöffnete Datei, wenn sie eine vom Studio gebaute Szene ist; sonst null. */
+function eigeneOffen(){return P?SZ.find(z=>z.datei===P.datei)||null:null}
+function zeigeSzenen(liste){
+ SZ=Array.isArray(liste)?liste:[];
+ const box=$('szenenListe');box.replaceChildren();$('szenenBox').hidden=!SZ.length;
+ $('szenenTitel').textContent='Eigene Szenen ('+SZ.length+')';
+ for(const z of SZ){
+  const zeile=el('div',null,'row'),auf=el('button'),weg=el('button','Löschen');
+  const teile=[groesse(z.groesse),new Date(z.geaendert).toLocaleDateString('de-CH')];
+  if(z.auftraege)teile.push(z.auftraege+(z.auftraege===1?' Auftrag':' Aufträge'));
+  if(z.videos)teile.push(z.videos+(z.videos===1?' Video':' Videos'));
+  if(z.laeuft)teile.push('rendert gerade');
+  auf.append(el('span',z.name),el('small',teile.join(' · ')));auf.title=z.datei;auf.onclick=()=>{$('pfad').value=z.datei;oeffne()};
+  weg.title=z.laeuft?'Blender rendert diese Szene gerade. Zuerst abbrechen.':'Szene endgültig vom Rechner löschen';weg.setAttribute('aria-label','Szene endgültig löschen: '+z.name);weg.disabled=z.laeuft;
+  weg.onclick=()=>frageSzeneLoeschen(z);
+  zeile.append(auf,weg);box.append(zeile);
+ }
+ $('szeneWeg').hidden=!eigeneOffen();
+}
+async function ladeSzenen(){try{zeigeSzenen((await hole('szenen')).szenen)}catch{/* die Liste ist eine Zugabe: ohne sie bleibt alles andere bedienbar */}}
+/** Die Seite in den Zustand vor dem Öffnen bringen (das geöffnete Projekt gibt es nicht mehr). */
+function schliesseProjekt(){
+ P=null;E=null;gezeigt=null;$('pfad').value='';
+ $('dateiBox').hidden=$('einstBox').hidden=true;$('szeneWeg').hidden=true;
+ $('leer').textContent='Ein Blender-Projekt öffnen. «Vorschau rendern» zeigt ein einzelnes Bild, «Bereich rendern» erstellt das Video. Blender arbeitet dabei im Hintergrund.';buehne('leer');
+ neu140();knoepfe();
+}
+async function frageSzeneLoeschen(z){
+ const was=['die .blend-Datei und das Skript daneben'];
+ if(z.auftraege)was.push(z.auftraege===1?'1 Auftrag mit seinen Einzelbildern':z.auftraege+' Aufträge mit ihren Einzelbildern');
+ if(!confirm('Szene endgültig löschen?\n\n'+z.name+'\n\nGelöscht werden '+was.join(' sowie ')+' ('+groesse(z.groesse)+').\nDie Dateien gehen nicht in den Papierkorb. Das lässt sich nicht rückgängig machen.'))return;
+ let videos=false;
+ if(z.videos)videos=confirm((z.videos===1?'Zu dieser Szene liegt 1 fertiges Video in der Videothek.':'Zu dieser Szene liegen '+z.videos+' fertige Videos in der Videothek.')+'\n\nOK: auch endgültig löschen.\nAbbrechen: behalten und nur die Szene löschen.');
+ sperre(true);
+ try{
+  const r=await hole('szeneweg',{datei:z.datei,videos});
+  if(A&&A.datei===z.datei&&!$('film').hidden)buehne('leer');
+  if(wahl&&Q.some(a=>a.id===wahl&&a.datei===z.datei))wahl=null;
+  if(P&&P.datei===z.datei)schliesseProjekt();
+  zeigeSzenen(r.szenen);
+  await stand();
+  const nicht=Array.isArray(r.hinweise)?r.hinweise:[];
+  sag('Szene gelöscht: '+z.name+' · '+groesse(r.frei)+' frei geworden'+(r.videos?' · '+r.videos+(r.videos===1?' Video':' Videos')+' gelöscht':'')+'.'+(nicht.length?'\nNicht gelöscht: '+nicht.join(' · '):''),nicht.length>0);
+ }catch(e){sag(e.message,true)}
+ sperre(false);
+}
+$('szeneWeg').onclick=()=>{const z=eigeneOffen();if(z)frageSzeneLoeschen(z)};
 // ───────── Ordnerdialog ─────────
 async function ordner(pfad){
  $('dStatus').textContent='Ordner wird gelesen …';$('dStatus').className='';

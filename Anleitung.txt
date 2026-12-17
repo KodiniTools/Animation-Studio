@@ -12,6 +12,28 @@ Update unter Windows
 Enthält 14.1 bis 14.2.4 (Beschreibungen weiter unten); die ZIPs dazu
 braucht es nicht mehr.
 
+Nachtrag · Endgültig löschen (kommt über das Repo, keine neue Nummer)
+- Blender-Seite, unter «Blender-Projekt»: neue Liste «Eigene Szenen».
+  Sie zeigt alle Szenen, die das Studio unter
+  StudioDaten\Blender\Szenen gebaut hat, mit Grösse, Datum und der
+  Zahl ihrer Aufträge und Videos. Ein Klick öffnet die Szene,
+  «Löschen» entfernt sie endgültig vom Rechner: die .blend-Datei,
+  das Skript daneben, ihre Aufträge und Einzelbilder.
+- Ist eine eigene Szene geöffnet, steht derselbe Weg unter «Angaben
+  der Datei» als «Szene löschen …».
+- Liegen zu der Szene fertige Videos in der Videothek, fragt das
+  Studio in einem zweiten Schritt, ob sie mit gelöscht werden.
+- Studio, «Entfernen»: Neben «Aus der Liste entfernen» gibt es
+  «Endgültig löschen …». Das löscht die Videodatei im Ordner Videos,
+  ihre Marken und den Schnitt mit Versionen und Tonspuren. Dasselbe
+  geht für schon entfernte Videos unter «Entfernte Projekte».
+- Vor jedem Löschen fragt das Studio nach. Die Dateien gehen nicht
+  in den Papierkorb und lassen sich nicht zurückholen.
+- Nie gelöscht werden: eigene .blend-Dateien ausserhalb von
+  StudioDaten\Blender\Szenen («×» nimmt sie nur aus der Liste), die
+  beiden Beispielvideos und fertige Exporte im Ordner Exports.
+- Solange Blender eine Szene rendert, lässt sie sich nicht löschen.
+
 Was ist neu
 - Blender-Seite, neues Feld «Python-Szene mit Claude»: Du
   beschreibst eine Szene, Claude schreibt dafür ein Python-Skript

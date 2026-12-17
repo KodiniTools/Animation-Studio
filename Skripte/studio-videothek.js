@@ -38,14 +38,37 @@ $('hideProject').onclick=()=>{
  box.append(el('p',p.name),el('p','Das Video bleibt gespeichert. Über „Entfernte Projekte“ kannst du es zurückholen.','muted'),
  action('Aus der Liste entfernen',async()=>{
  try{await edit(p,'hide');drawer.close();show(catalog.find(x=>!x.hidden))}catch{box.append(el('p','Änderung fehlgeschlagen.'))}
- },'primary'))
+ },'primary'));
+ // Endgültig löschen (nach Etappe 14.3) · importierte und gerenderte Videos lassen sich auch endgültig löschen (Beispielvideos nicht)
+ if(p.file)box.append(el('hr'),el('p','Oder das Video endgültig vom Rechner löschen. Das geht nicht rückgängig.','muted'),action('Endgültig löschen …',()=>frageVideoLoeschen(p)))
 };
+// Endgültig löschen (nach Etappe 14.3) · Ein Video endgültig löschen: Datei im Ordner Videos, Analyse, Marken, Schnitt mit Versionen und Tonspuren.
+// Der Server löscht (medien.cjs, op «delete»). Danach lädt die Seite neu: so bleibt kein Schritt im Verlauf, der das Video noch kennt.
+function frageVideoLoeschen(p){
+ const box=dialog('Video endgültig löschen?'),mib=p.meta?.bytes?' · '+(p.meta.bytes/1048576).toFixed(2)+' MiB':'';
+ const ja=action('Endgültig löschen',async()=>{
+ ja.disabled=true;
+ // Das laufende Video loslassen, sonst hält der Browser die Datei noch offen.
+ const offen=current===p;if(offen){editor.reset();v.removeAttribute('src');v.load()}
+ try{
+ const r=await fetch('/project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,op:'delete'})});
+ let j={};try{j=await r.json()}catch{}
+ if(!r.ok)throw Error(j.error||'Löschen fehlgeschlagen. Läuft der lokale Server?');
+ if(localStorage.getItem('projekt')===p.id)localStorage.removeItem('projekt');
+ location.reload()
+ }catch(e){ja.disabled=false;box.append(el('p',e.message));if(offen)show(p)}
+ },'primary');
+ box.append(el('p',p.name+mib),
+ el('p','Gelöscht werden die Videodatei im Ordner Videos, ihre Marken und der Schnitt mit seinen Versionen und Tonspuren. Fertige Exporte im Ordner Exports bleiben.','muted'),
+ el('p','Die Datei geht nicht in den Papierkorb. Das lässt sich nicht rückgängig machen.','muted'),
+ ja,action('Abbrechen',()=>drawer.close()))
+}
 $('restore').onclick=()=>{
  const box=dialog('Entfernte Projekte');
  for(const p of catalog.filter(x=>x.hidden)){
  const row=el('div',null,'row item');row.append(el('span',p.name),action('Zurückholen',async()=>{
  try{await edit(p,'restore');drawer.close();show(p)}catch{box.append(el('p','Wiederherstellung fehlgeschlagen.'))}
- }));box.append(row)}
+ }));if(p.file)row.append(action('Endgültig löschen …',()=>frageVideoLoeschen(p)));box.append(row)}
 };
 $('diagnose').onclick=async()=>{
  const box=dialog('Programme prüfen'),result=el('div','Versionen werden lokal geprüft …');box.append(result);

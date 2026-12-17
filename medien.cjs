@@ -5,8 +5,8 @@ const {promisify}=require('node:util');
 const {createHash,randomUUID}=require('node:crypto');
 const run=promisify(execFile);
 const opts={windowsHide:true,timeout:20000,maxBuffer:1024*1024};
-const data=path.join(__dirname,'StudioDaten');
-const folder=path.join(__dirname,'Videos');
+const data=process.env.KODINI_DATEN||path.join(__dirname,'StudioDaten'); // Löschen: wie alle anderen Module (für die Tests)
+const folder=process.env.KODINI_VIDEOS||path.join(__dirname,'Videos'); // Löschen: KODINI_VIDEOS nur für die Tests
 fs.mkdirSync(data,{recursive:true});
 const hash=id=>createHash('sha256').update(id).digest('hex');
 const dbFile=path.join(data,'projekte.json');
@@ -29,6 +29,37 @@ function edit(id,op,value){
  fs.writeFileSync(dbFile+'.tmp',JSON.stringify([...next],null,2));
  fs.renameSync(dbFile+'.tmp',dbFile);db.set(id,item);
  return item;
+}
+/**
+ * Endgültig löschen (nach Etappe 14.3) · Ein Video endgültig löschen: die Datei im Ordner Videos, ihre Analyse (Vorschaubild, Bildzeiten),
+ * Titel und Marken sowie Schnitt, Schnittversionen und Tonspuren. Fertige Exporte im Ordner Exports bleiben.
+ * Die Dateien gehen nicht in den Papierkorb.
+ * @param {string} name Dateiname im Ordner Videos (ohne Pfad)
+ * @param {string} [ordner] Ordner der Videos
+ * @returns {{name:string,frei:number,schnitt:{schnitt:boolean,versionen:number,ton:number,frei:number}}}
+ */
+function loesche(name,ordner=folder){
+ if(typeof name!=='string'||!name||name==='.'||name==='..'||/[\\/\0]/.test(name)||name!==path.basename(name))throw Error('Video unbekannt.');
+ const file=path.join(ordner,name);
+ let stat;try{stat=fs.lstatSync(file)}catch{throw Error('Das Video ist nicht mehr vorhanden.')}
+ if(!stat.isFile())throw Error('Das ist keine Videodatei.');
+ if(jobs.has(name))throw Error('Das Video wird gerade analysiert. Bitte in ein paar Sekunden erneut versuchen.');
+ const schnitt=require('./schnitt.cjs');
+ if(schnitt.beschaeftigt())throw Error('Es läuft gerade ein Export. Bitte danach erneut versuchen.');
+ try{fs.rmSync(file)}
+ catch(e){throw Error(['EBUSY','EPERM','EACCES'].includes(e.code)?'Die Datei wird gerade verwendet. Bitte Wiedergabe beenden und erneut versuchen.':'Die Datei liess sich nicht löschen: '+e.message)}
+ let frei=stat.size;
+ const cache=path.join(data,hash(name+'|'+stat.size+'|'+stat.mtimeMs))+'.json';
+ try{frei+=fs.statSync(cache).size}catch{/* nie analysiert */}
+ fs.rmSync(cache,{force:true});
+ const id='file:'+name;
+ if(db.has(id)){
+  const next=new Map(db);next.delete(id);
+  fs.writeFileSync(dbFile+'.tmp',JSON.stringify([...next],null,2));
+  fs.renameSync(dbFile+'.tmp',dbFile);db.delete(id);
+ }
+ const s=schnitt.vergiss(id);
+ return {name,frei:frei+s.frei,schnitt:s};
 }
 const allowed=['-v','error','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm'];
 async function probe(file,args,extra={}){
@@ -104,12 +135,17 @@ module.exports=async function(req,res,list,url){
   let text='';req.setEncoding('utf8');for await(const chunk of req){text+=chunk;if(text.length>1000000)return json({},413)}
   const {id,op,value}=JSON.parse(text);
   if(!examples.includes(id)&&!list().some(n=>id==='file:'+n))return json({},404);
+  if(op==='delete'){ // Endgültig löschen (nach Etappe 14.3) · endgültig löschen (nicht nur ausblenden)
+   if(examples.includes(id))return json({error:'Die Beispielvideos gehören zum Studio. Sie lassen sich nur aus der Liste entfernen.'},400);
+   try{return json({deleted:true,...loesche(id.slice(5))})}catch(e){return json({error:e.message},409)}
+  }
   return json(edit(id,op,value));
  }
  return json({},403)
 }
 // Etappe 13.5 · Lesezugriffe für die gemeinsame Projektübersicht (projekt135.cjs)
 module.exports.eintrag=get;
+module.exports.loesche=loesche; // Löschen
 /** Länge und Änderungszeit eines Videos, wenn es schon analysiert wurde (startet selbst keine Analyse). */
 module.exports.bekannt=name=>{
  try{

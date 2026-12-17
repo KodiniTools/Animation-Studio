@@ -304,6 +304,77 @@ async function skriptSpeichern(roh) {
   return { ...(await oeffne(ziel)), hinweise: hinweise140(r.meldungen), skript: stamm + '.py' };
 }
 
+// ───────────── Endgültig löschen (nach Etappe 14.3) · Eigene Szenen auflisten und endgültig löschen ─────────────
+const szenenOrdner = () => path.join(daten(), 'Szenen');
+/** Derselbe Pfad? Unter Windows ohne Unterschied zwischen Gross- und Kleinschreibung. */
+const gleich = (a, b) => { const x = path.resolve(String(a)), y = path.resolve(String(b)); return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y; };
+const inSzenen = (datei) => gleich(path.dirname(path.resolve(datei)), szenenOrdner());
+const hatVideo = (a) => !!a.video && B.VIDEONAME.test(a.video) && fs.existsSync(path.join(videos, a.video));
+const rendertGerade = (datei) => liste.some((a) => a.zustand === 'laeuft' && gleich(a.datei, datei)) || !!(vorschau && vorschau.zustand === 'laeuft' && gleich(vorschau.datei, datei));
+/**
+ * Alle Szenen, die das Studio selbst unter StudioDaten/Blender/Szenen gebaut hat, die neueste zuerst.
+ * `groesse` zählt die .blend-Datei samt Skript daneben und den Einzelbildern ihrer Aufträge.
+ */
+function szenen() {
+  lade();
+  let namen = [];
+  try { namen = fs.readdirSync(szenenOrdner()); } catch { return []; }
+  const aus = [];
+  for (const n of namen) {
+    if (!/\.blend$/i.test(n)) continue;
+    const datei = path.join(szenenOrdner(), n);
+    let st;
+    try { st = fs.lstatSync(datei); } catch { continue; }
+    if (!st.isFile() || !B.pfadGueltig(datei)) continue;
+    const zu = liste.filter((a) => gleich(a.datei, datei));
+    let groesse = st.size;
+    for (const f of [datei + '1', datei.replace(/\.blend$/i, '.py')]) { try { groesse += fs.statSync(f).size; } catch { /* gibt es nicht */ } }
+    for (const a of zu) groesse += ordnerGroesse(folgenOrdner(a.id));
+    aus.push({ datei, name: n.replace(/\.blend$/i, ''), groesse, geaendert: Math.round(st.mtimeMs), auftraege: zu.length, videos: zu.filter(hatVideo).length, laeuft: rendertGerade(datei) });
+  }
+  return aus.sort((a, b) => b.geaendert - a.geaendert).slice(0, 500);
+}
+/**
+ * Eine eigene Szene endgültig löschen: die .blend-Datei, Blenders Sicherung (.blend1), das Skript daneben, alle
+ * Aufträge dieser Szene samt Einzelbildern und ihr Vorschaubild. Mit `mitVideos` auch die fertigen Videos dieser
+ * Aufträge aus der Videothek. Gelöscht wird nur unter StudioDaten/Blender/Szenen; andere .blend-Dateien nie.
+ * @returns {{geloescht:true, dateien:number, auftraege:number, videos:number, frei:number, hinweise:string[]}}
+ */
+function loescheSzene(p, mitVideos) {
+  lade();
+  if (!B.pfadGueltig(p) || !path.isAbsolute(p) || !inSzenen(p)) throw Error('Gelöscht werden nur Szenen, die das Studio selbst unter StudioDaten\\Blender\\Szenen angelegt hat. Andere .blend-Dateien fasst das Studio nicht an; «×» nimmt sie nur aus der Liste.');
+  const datei = path.join(szenenOrdner(), path.basename(path.resolve(p)));
+  if (rendertGerade(datei)) throw Error('Blender rendert diese Szene gerade. Bitte zuerst abbrechen.');
+  let frei = 0, dateien = 0;
+  /** Eine einzelne Datei löschen (nie einen Ordner, nie über eine Verknüpfung hinweg). */
+  const weg = (f, pflicht) => {
+    let st;
+    try { st = fs.lstatSync(f); } catch { return; }
+    if (!st.isFile()) { if (pflicht) throw Error('Das ist keine Datei: ' + f); return; }
+    try { fs.rmSync(f); frei += st.size; dateien++; }
+    catch (e) { if (pflicht) throw Error(['EBUSY', 'EPERM', 'EACCES'].includes(e.code) ? 'Die Datei wird gerade verwendet. Bitte Blender schliessen und erneut versuchen.' : 'Die Datei liess sich nicht löschen: ' + e.message); }
+  };
+  weg(datei, true); // scheitert das, bleibt alles andere unberührt
+  weg(datei + '1');
+  weg(datei.replace(/\.blend$/i, '.py'));
+  const zu = liste.filter((a) => gleich(a.datei, datei)), hinweise = [];
+  let videosWeg = 0;
+  for (const a of zu) {
+    frei += ordnerGroesse(folgenOrdner(a.id));
+    fs.rmSync(folgenOrdner(a.id), { recursive: true, force: true });
+    if (mitVideos === true && hatVideo(a)) {
+      try { frei += require('./medien.cjs').loesche(a.video, videos).frei; videosWeg++; }
+      catch (e) { hinweise.push(a.video + ': ' + e.message); }
+    }
+  }
+  if (zu.length) { liste = liste.filter((a) => !zu.includes(a)); if (zu.some((a) => a.id === letzter)) letzter = null; sichere(); }
+  const rest = zuletzt().filter((x) => !gleich(x.datei, datei));
+  if (rest.length !== zuletzt().length) { fs.mkdirSync(daten(), { recursive: true }); fs.writeFileSync(zuletztDatei(), JSON.stringify(rest, null, 1)); }
+  for (const k of [...infos.keys()]) if (gleich(k, datei)) infos.delete(k);
+  if (vorschau && gleich(vorschau.datei, datei)) { fs.rmSync(path.join(daten(), 'Vorschau', vorschau.id + '.png'), { force: true }); vorschau = null; }
+  return { geloescht: true, dateien, auftraege: zu.length, videos: videosWeg, frei, hinweise };
+}
+
 function raeume(behalte) {
   const o = path.join(daten(), 'Vorschau');
   let namen = [];
@@ -772,6 +843,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
   const sende = (aus, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(aus)); return true; };
   const teil = route.slice(12);
   try {
+    if (req.method === 'GET' && teil === 'szenen') return sende({ szenen: szenen(), ordner: szenenOrdner() }); // Löschen
     if (req.method === 'GET' && teil === 'stand') {
       lade();
       const b = await finde(), sichten = liste.map(sichtAuftrag);
@@ -810,6 +882,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     if (teil === 'bilderweg') return sende({ frei: loescheBilder() });
     if (teil === 'fortsetzen') return sende(await fortsetzen(String(p.id)));
     if (teil === 'verwerfen') return sende({ verworfen: verwerfe(String(p.id)) });
+    if (teil === 'szeneweg') return sende({ ...loescheSzene(p.datei, p.videos === true), szenen: szenen(), zuletzt: zuletzt() }); // Löschen
     return sende({ error: 'Unbekannte Anfrage.' }, 404);
   } catch (e) {
     return sende({ error: e.message }, 400);
@@ -818,7 +891,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
 Object.assign(module.exports, {
   finde, kandidaten, ordner, oeffne, erstelleSzene, skriptVorschau, skriptSpeichern, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: belegt,
   starteRender, fortsetzen, verwerfe, auftrag: () => sichtAuftrag(aktueller()), auftraege: () => { lade(); return liste.map(sichtAuftrag); },
-  schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, loescheBilder, freierPlatz, hatFfmpeg, setzeVideos: (o) => { videos = o; },
+  szenen, loescheSzene, schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, loescheBilder, freierPlatz, hatFfmpeg, setzeVideos: (o) => { videos = o; },
   /** Etappe 14.0 · Die gelesene Szene einer geöffneten, seither unveränderten Datei (für /ki/blender), sonst null. */
   szeneBekannt: (datei, name) => { try { const d = pruefeDatei(datei), b = infos.get(d.datei); return b && b.groesse === d.groesse && b.geaendert === d.geaendert ? b.info.szenen.find((s) => s.name === name) || null : null; } catch { return null; } },
   neuLaden: () => { geladen = false; liste = []; schlange = false; letzter = null; },
