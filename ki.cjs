@@ -45,6 +45,10 @@ const ENV_DATEI = path.join(__dirname, '.env');
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2026-10-21';
 const STANDARD_MODELL = 'claude-sonnet-5-5';
+// Modell je Aufgabe: Kleine, eng umrissene Aufgaben (bisher: Änderungen an einer Blender-Szene, /ki/blender) gehen an ein
+// günstigeres Modell. Skripte, Entwürfe und der Szeneneditor bleiben beim Hauptmodell. KODINI_KI_MODELL_KLEIN in .env stellt
+// es um; derselbe Name wie das Hauptmodell schaltet die Aufteilung ab.
+const STANDARD_MODELL_KLEIN = 'claude-haiku-5-5';
 const GRENZEN = Object.freeze({
   prompt: 20000, // Zeichen
   system: 8000, // Zeichen
@@ -125,7 +129,7 @@ function envStand(umgebung = process.env, datei = ENV_DATEI) {
  * ohne Neustart des Studios.
  * @param {NodeJS.ProcessEnv} [umgebung]
  * @param {string} [datei]
- * @returns {{key:string, modell:string}}
+ * @returns {{key:string, modell:string, modellKlein:string}}
  */
 function einstellungen(umgebung = process.env, datei = ENV_DATEI) {
   let ausDatei = {};
@@ -135,10 +139,12 @@ function einstellungen(umgebung = process.env, datei = ENV_DATEI) {
     if (e.code !== 'ENOENT') console.error('KI: .env nicht lesbar:', e.message);
   }
   const wert = (name) => String(umgebung[name] || ausDatei[name] || '').trim();
-  const modell = wert('KODINI_KI_MODELL');
+  const modell = wert('KODINI_KI_MODELL'), klein = wert('KODINI_KI_MODELL_KLEIN');
+  const gueltig = (m) => /^[a-z0-9][a-z0-9.-]{2,79}$/.test(m);
   return {
     key: wert('ANTHROPIC_API_KEY'),
-    modell: /^[a-z0-9][a-z0-9.-]{2,79}$/.test(modell) ? modell : STANDARD_MODELL,
+    modell: gueltig(modell) ? modell : STANDARD_MODELL,
+    modellKlein: gueltig(klein) ? klein : STANDARD_MODELL_KLEIN,
   };
 }
 
@@ -189,14 +195,18 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
   /**
    * Sendet eine Anfrage an die Claude API. Es läuft immer nur eine.
    * @param {(modell:string)=>object} rumpf Baut den Rumpf der Anfrage
-   * @param {{wartezeit?:number, abbruch?:AbortSignal, genau?:boolean}} [o] genau: Ablehnungsgrund der API in der Meldung nennen
+   * @param {{wartezeit?:number, abbruch?:AbortSignal, genau?:boolean, klein?:boolean}} [o] genau: Ablehnungsgrund der API in der
+   *   Meldung nennen. klein: zuerst das kleine Modell fragen; lehnt die API die Anfrage mit diesem Modell ab (Modell unbekannt,
+   *   kein Zugriff, Anfrageform nicht unterstützt), geht dieselbe Anfrage einmal an das Hauptmodell.
    */
-  async function sendeAnApi(rumpf, { wartezeit = wartezeitMs, abbruch = null, genau = false } = {}) {
-    const { key, modell } = konfig();
+  async function sendeAnApi(rumpf, { wartezeit = wartezeitMs, abbruch = null, genau = false, klein = false } = {}) {
+    const k = konfig(), key = k.key, haupt = k.modell;
+    const modelle = klein && k.modellKlein && k.modellKlein !== haupt ? [k.modellKlein, haupt] : [haupt];
     if (!key) throw new KiFehler(503, 'Kein API-Schlüssel hinterlegt. Datei .env anlegen.');
     if (aktiv) throw new KiFehler(409, 'Es läuft bereits eine KI-Anfrage.');
     aktiv = true;
     try {
+     for (const modell of modelle) {
       let antwort;
       try {
         antwort = await hole(API_URL, {
@@ -222,12 +232,15 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
         /* kein JSON: wird unten als Fehler behandelt */
       }
       if (!antwort.ok) {
-        console.error('KI: Claude API', antwort.status, daten?.error?.type || '', daten?.error?.message || '');
+        console.error('KI: Claude API', antwort.status, modell, daten?.error?.type || '', daten?.error?.message || '');
+        if (modell !== haupt && [400, 403, 404].includes(antwort.status)) continue; // kleines Modell abgelehnt: weiter mit dem Hauptmodell
         const grund = genau && antwort.status === 400 && typeof daten?.error?.message === 'string' ? ' Grund: ' + daten.error.message.slice(0, 200) : '';
         throw new KiFehler(502, meldungZu(antwort.status) + grund);
       }
       if (!daten || !Array.isArray(daten.content)) throw new KiFehler(502, 'Unerwartete Antwort der Claude API.');
       return { daten, modell };
+     }
+     throw new KiFehler(502, 'Unerwartete Antwort der Claude API.'); // nie erreicht: das Hauptmodell wirft oder liefert
     } finally {
       aktiv = false;
     }
@@ -380,7 +393,7 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
       system: [{ type: 'text', text: B140.systemText(), cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: [{ type: 'text', text: B140.nachricht({ szene, anweisung: a.anweisung, verlauf: a.verlauf, aktiv }) }] }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: B140.SCHEMA } },
-    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
+    }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true, klein: true });
     const u = daten.usage || {};
     const ein = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0);
     const aus = { text: '', aenderungen: [], abgelehnt: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
@@ -530,10 +543,10 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
     try {
       if (route === '/ki/status') {
         if (req.method !== 'GET') return sende({ error: 'Methode nicht erlaubt.' }, 405);
-        const { key, modell } = konfig();
+        const { key, modell, modellKlein } = konfig();
         // ordner: Hier sucht dieser Server die .env. Hilft, wenn das Studio aus einem anderen Ordner läuft als gedacht.
         // grund: nur ohne Schlüssel, sagt in Worten, was an der .env nicht stimmt (nie den Schlüssel selbst).
-        return sende({ bereit: Boolean(key), modell, apiVersion: API_VERSION, ordner: path.dirname(ENV_DATEI), ...(key ? {} : { grund: envStand().text }) });
+        return sende({ bereit: Boolean(key), modell, ...(modellKlein ? { modellKlein } : {}), apiVersion: API_VERSION, ordner: path.dirname(ENV_DATEI), ...(key ? {} : { grund: envStand().text }) });
       }
       const lokal = req.headers.origin === url && req.headers['x-studio'] === '6';
       if (route.startsWith('/ki/verlauf/')) {
@@ -637,4 +650,4 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
 }
 
 module.exports = erstelle();
-Object.assign(module.exports, { erstelle, leseEnv, einstellungen, envStand, pruefe, meldungZu, GRENZEN, API_URL, API_VERSION, STANDARD_MODELL });
+Object.assign(module.exports, { erstelle, leseEnv, einstellungen, envStand, pruefe, meldungZu, GRENZEN, API_URL, API_VERSION, STANDARD_MODELL, STANDARD_MODELL_KLEIN });

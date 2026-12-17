@@ -54,7 +54,7 @@ async function frage140(){
   if(j.stopp==='refusal')throw Error('Claude hat diese Anfrage abgelehnt.');
   if(j.stopp==='max_tokens')throw Error('Die Antwort von Claude war zu lang und wurde abgeschnitten. Bitte den Wunsch in kleinere Schritte teilen.');
   const liste=Array.isArray(j.aenderungen)?j.aenderungen:[];
-  antwort.replaceChildren(el('b','Claude: '),el('span',j.text||'(keine Erklärung)'),el('small',(j.tokens&&j.tokens.ein!=null?' · '+j.tokens.ein+' Tokens Eingabe · '+(j.tokens.aus??'?')+' Ausgabe':''),'muted'));antwort.hidden=false;
+  antwort.replaceChildren(el('b','Claude: '),el('span',j.text||'(keine Erklärung)'),el('small',(j.tokens&&j.tokens.ein!=null?' · '+j.tokens.ein+' Tokens Eingabe · '+(j.tokens.aus??'?')+' Ausgabe':''+modellKurz(j.modell)),'muted'));antwort.hidden=false;
   verlauf140=[...verlauf140,{rolle:'du',text:wunsch},{rolle:'claude',text:j.text||''}].slice(-B140.GRENZEN.verlauf);
   const ab=Array.isArray(j.abgelehnt)?j.abgelehnt:[];
   $('kiAbgelehnt140').hidden=!ab.length;

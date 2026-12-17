@@ -34,7 +34,7 @@ async function frage141(){
   if(!r.ok)throw Error(j.error||'Die Anfrage an Claude ist fehlgeschlagen ('+r.status+').');
   if(j.stopp==='refusal')throw Error('Claude hat diese Anfrage abgelehnt.');
   if(j.stopp==='max_tokens')throw Error('Die Antwort von Claude war zu lang und wurde abgeschnitten. Bitte eine einfachere Szene beschreiben.');
-  antwort.replaceChildren(el('b','Claude: '),el('span',j.text||'(keine Erklärung)'),el('small',(j.tokens&&j.tokens.ein!=null?' · '+j.tokens.ein+' Tokens Eingabe · '+(j.tokens.aus??'?')+' Ausgabe':''),'muted'));antwort.hidden=false;
+  antwort.replaceChildren(el('b','Claude: '),el('span',j.text||'(keine Erklärung)'),el('small',(j.tokens&&j.tokens.ein!=null?' · '+j.tokens.ein+' Tokens Eingabe · '+(j.tokens.aus??'?')+' Ausgabe':''+modellKurz(j.modell)),'muted'));antwort.hidden=false;
   verlauf141=[...verlauf141,{rolle:'du',text:wunsch},{rolle:'claude',text:j.text||''}].slice(-B141.GRENZEN.verlauf);
   const hinweise=[...(Array.isArray(j.abgelehnt)&&j.abgelehnt.length?['Vom Studio abgelehnt ('+j.abgelehnt.length+'): '+j.abgelehnt.join(' ')]:[]),...(Array.isArray(j.hinweise)?j.hinweise:[])];
   $('neuAbgelehnt141').hidden=!hinweise.length;$('neuAbgelehnt141').textContent=hinweise.join(' ');
