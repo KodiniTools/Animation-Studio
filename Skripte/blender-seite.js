@@ -9,6 +9,8 @@ let aend140=[];// Etappe 14.0 · übernommene Anweisungen von Claude für die ge
 // Bis blender-claude.js geladen ist, gilt nur diese Liste; das Bedienfeld ersetzt beide Funktionen.
 let gilt140=()=>aend140,nimm140=()=>0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+/** Modellname der API als kurzer Zusatz für die Antwortzeile, z. B. « · Haiku 5.5». Unbekannte Namen bleiben unverändert. */
+function modellKurz(m){if(typeof m!=='string'||!m)return '';const t=/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)/.exec(m);return ' · '+(t?t[1][0].toUpperCase()+t[1].slice(1)+' '+t[2]+(t[3]?'.'+t[3]:''):m.slice(0,40))}
 function sag(text,schlecht){$('status').textContent=text||'';$('status').classList.toggle('bad',!!schlecht)}
 async function hole(route,body){
  let r;

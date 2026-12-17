@@ -34,6 +34,20 @@ Nachtrag · Endgültig löschen (kommt über das Repo, keine neue Nummer)
   beiden Beispielvideos und fertige Exporte im Ordner Exports.
 - Solange Blender eine Szene rendert, lässt sie sich nicht löschen.
 
+Nachtrag · Modell je Aufgabe (kommt über das Repo, keine neue Nummer)
+- Kleine Aufgaben gehen an ein günstigeres Modell. Bisher betrifft
+  das die Änderungen an einer Blender-Szene im Feld «Claude» (zum
+  Beispiel «Samples auf 24» oder «Mach den Würfel golden»): Sie
+  laufen über Claude Haiku 5.5 statt Sonnet 5.5.
+- Skripte («Python-Szene mit Claude»), Entwürfe («Neue Szene mit
+  Claude») und der Szeneneditor bleiben beim Hauptmodell.
+- Hinter jeder Antwort auf der Blender-Seite steht jetzt neben den
+  Tokens, welches Modell geantwortet hat.
+- Lehnt die API das kleine Modell ab, fragt das Studio von selbst
+  das Hauptmodell. Eine abgelehnte Anfrage kostet nichts.
+- Einstellen in .env: KODINI_KI_MODELL_KLEIN. Derselbe Name wie bei
+  KODINI_KI_MODELL schaltet die Aufteilung ab.
+
 Was ist neu
 - Blender-Seite, neues Feld «Python-Szene mit Claude»: Du
   beschreibst eine Szene, Claude schreibt dafür ein Python-Skript

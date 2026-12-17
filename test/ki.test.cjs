@@ -61,9 +61,9 @@ test('einstellungen: Umgebung vor Datei, fehlende Datei, ungültiges Modell', ()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kodini-ki-'));
   const datei = path.join(dir, '.env');
   try {
-    assert.deepEqual(ki.einstellungen({}, datei), { key: '', modell: ki.STANDARD_MODELL });
+    assert.deepEqual(ki.einstellungen({}, datei), { key: '', modell: ki.STANDARD_MODELL, modellKlein: ki.STANDARD_MODELL_KLEIN });
     fs.writeFileSync(datei, 'ANTHROPIC_API_KEY=aus-datei\nKODINI_KI_MODELL=claude-haiku-5-5\n');
-    assert.deepEqual(ki.einstellungen({}, datei), { key: 'aus-datei', modell: 'claude-haiku-5-5' });
+    assert.deepEqual(ki.einstellungen({}, datei), { key: 'aus-datei', modell: 'claude-haiku-5-5', modellKlein: ki.STANDARD_MODELL_KLEIN });
     assert.equal(ki.einstellungen({ ANTHROPIC_API_KEY: 'aus-umgebung' }, datei).key, 'aus-umgebung');
     fs.writeFileSync(datei, 'ANTHROPIC_API_KEY=k\nKODINI_KI_MODELL=Böses Modell!\n');
     assert.equal(ki.einstellungen({}, datei).modell, ki.STANDARD_MODELL);
