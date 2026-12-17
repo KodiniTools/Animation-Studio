@@ -101,5 +101,9 @@ dialog input{width:100%;background:var(--bg);color:var(--fg);border:1px solid va
 .p135{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:0 0 8px}
 .p135 b{font-weight:400}
 .p135 small{display:block}
+.p135{display:flex;gap:10px;align-items:flex-start}
+.inhalt135{flex:1;min-width:0;overflow-wrap:anywhere}
+.bild135{flex:none;width:96px;height:54px;border-radius:6px;object-fit:cover;background:#0006;border:1px solid var(--line)}
+span.bild135{display:grid;place-items:center;color:var(--sub);font-size:11px;text-align:center}
 .g135{margin:14px 0 8px;color:var(--cyan);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .g135:first-of-type{margin-top:4px}
