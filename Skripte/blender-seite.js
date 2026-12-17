@@ -336,6 +336,9 @@ async function frageSzeneLoeschen(z){
  sperre(false);
 }
 $('szeneWeg').onclick=()=>{const z=eigeneOffen();if(z)frageSzeneLoeschen(z)};
+// Feste Texte stehen hier statt in blender.html, damit die Seite schlank bleibt.
+$('szenenInfo').textContent='Szenen, die das Studio unter StudioDaten\\Blender\\Szenen gebaut hat. «Löschen» entfernt eine Szene endgültig vom Rechner: die .blend-Datei, das Skript daneben, ihre Aufträge und Einzelbilder. Eigene .blend-Dateien an anderen Orten löscht das Studio nie.';
+$('szeneWeg').title='Löscht diese vom Studio gebaute Szene endgültig vom Rechner: .blend-Datei, Skript, Aufträge und Einzelbilder. Vorher wird nachgefragt.';
 // ───────── Ordnerdialog ─────────
 async function ordner(pfad){
  $('dStatus').textContent='Ordner wird gelesen …';$('dStatus').className='';

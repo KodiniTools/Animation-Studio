@@ -30,10 +30,15 @@
   <div class=pair><button id=waehlen>Durchsuchen …</button><button id=oeffnen class=primary>Öffnen</button></div>
   <small>Die Datei bleibt an ihrem Ort und wird nie verändert. Einstellungen hier gelten nur für das Rendern aus dem Studio.</small>
   <details id=zuletztBox hidden><summary class=cat>Zuletzt geöffnet</summary><div id=zuletzt style="margin-top:8px"></div></details>
-  <details id=szenenBox hidden><summary class=cat id=szenenTitel>Eigene Szenen</summary><div id=szenenListe></div><small id=szenenInfo>Szenen, die das Studio unter StudioDaten\Blender\Szenen gebaut hat. «Löschen» entfernt eine Szene endgültig vom Rechner: die .blend-Datei, das Skript daneben, ihre Aufträge und Einzelbilder. Eigene .blend-Dateien an anderen Orten löscht das Studio nie.</small></details>
+  <details id=szenenBox hidden><summary class=cat id=szenenTitel>Eigene Szenen</summary><div id=szenenListe></div><small id=szenenInfo></small></details>
  </div></section>
  <section id=neuBox141 aria-label="Neue Szene mit Claude"><div class=bar><span>Neue Szene mit Claude</span><span class=grow></span><small id=neuStatus141 role=status></small></div><div class="pad stack">
   <small id=neuInfo141></small>
+  <details id=bildBox open><summary class=cat id=bildTitel>Eigene Bilder</summary>
+   <div id=bildListe></div>
+   <small id=bildInfo></small>
+   <div class=row style="flex-wrap:wrap;justify-content:flex-end"><input id=bildDatei type=file accept=".png,image/png" multiple hidden><button id=bildWahl>PNG hochladen …</button></div>
+  </details>
   <label>Beschreibung der Szene<textarea id=neuText141 rows=3 maxlength=1000 placeholder="Zum Beispiel: Ein goldener Ring schwebt über einem dunklen, glänzenden Boden, darüber der Schriftzug «Kodini». Der Ring dreht sich, der Schriftzug wächst in der ersten Sekunde heran."></textarea></label>
   <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=neuStopp141 hidden>Abbrechen</button><button id=neuSenden141 class=primary title="Strg+Eingabe sendet ebenfalls">Entwurf von Claude</button></div>
   <div id=neuAntwort141 class=antwort role=status aria-live=polite hidden></div>
@@ -65,7 +70,7 @@
   <small>Ein Auftrag nach dem anderen. Ein Klick zeigt den Auftrag links.</small>
   <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=qBilder hidden title="Löscht die behaltenen Einzelbilder fertiger Aufträge. Aufträge und Videos bleiben.">Einzelbilder löschen</button><button id=qLeer title="Nimmt fertige Aufträge aus der Liste. Die Videos bleiben in der Videothek.">Erledigte entfernen</button></div>
  </div></section>
- <section id=dateiBox aria-label="Angaben der Datei" hidden><div class=bar>Angaben der Datei</div><div class="pad stack"><dl id=daten></dl><small id=dateiHinweis class=warn hidden></small><div class=row style="justify-content:flex-end"><button id=szeneWeg hidden title="Löscht diese vom Studio gebaute Szene endgültig vom Rechner: .blend-Datei, Skript, Aufträge und Einzelbilder. Vorher wird nachgefragt.">Szene löschen …</button></div></div></section>
+ <section id=dateiBox aria-label="Angaben der Datei" hidden><div class=bar>Angaben der Datei</div><div class="pad stack"><dl id=daten></dl><small id=dateiHinweis class=warn hidden></small><div class=row style="justify-content:flex-end"><button id=szeneWeg hidden>Szene löschen …</button></div></div></section>
  <section id=einstBox aria-label=Einstellungen hidden><div class=bar>Einstellungen</div><div class="pad stack">
   <label id=szeneZeile>Szene<select id=szene></select></label>
   <label>Auflösung<select id=aufl></select></label>

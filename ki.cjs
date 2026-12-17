@@ -191,7 +191,7 @@ function meldungZu(status) {
  * @param {() => {key:string, modell:string}} [o.konfig]
  * @param {number} [o.wartezeitMs]
  */
-function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wartezeitMs = GRENZEN.wartezeitMs, blenderSzene = (datei, szene) => require('./blender120.cjs').szeneBekannt(datei, szene) } = {}) {
+function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wartezeitMs = GRENZEN.wartezeitMs, blenderSzene = (datei, szene) => require('./blender120.cjs').szeneBekannt(datei, szene), blenderBilder = () => require('./blender120.cjs').bilder() } = {}) {
   let aktiv = false;
 
   /**
@@ -337,11 +337,14 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
    */
   /** Etappe 14.1 · Entwurf einer neuen Blender-Szene aus festen Bausteinen (Regeln in blender141.js). */
   async function frageBlenderNeu(a, abbruch) {
+    // Eigene Bilder: Welche es gibt, sagt der Server (nie die Seite). Claude erfährt Namen und Masse, keine Pfade.
+    const bilder = blenderBilder().map((b) => ({ name: b.name, breite: b.breite, hoehe: b.hoehe, transparent: b.transparent }));
+    if (a.plan) { try { a = { ...a, plan: B141.pruefe(a.plan, bilder) }; } catch (e) { throw new KiFehler(400, e instanceof B141.BlenderRegelFehler ? e.message : 'Der Entwurf ist nicht lesbar.'); } }
     const { daten, modell } = await sendeAnApi((m) => ({
       model: m,
       max_tokens: GRENZEN.szeneTokens,
       system: [{ type: 'text', text: B141.systemText(), cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: [{ type: 'text', text: B141.nachricht(a) }] }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: B141.nachricht({ ...a, bilder }) }] }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: B141.SCHEMA } },
     }), { wartezeit: wartezeitMs * (GRENZEN.szeneWartezeitMs / GRENZEN.wartezeitMs), abbruch, genau: true });
     const u = daten.usage || {};
@@ -349,7 +352,7 @@ function erstelle({ fetch: hole = globalThis.fetch, konfig = einstellungen, wart
     const aus = { text: '', plan: null, abgelehnt: [], hinweise: [], modell: typeof daten.model === 'string' ? daten.model : modell, stopp: daten.stop_reason ?? null, tokens: { ein, aus: u.output_tokens ?? null } };
     if (aus.stopp === 'refusal' || aus.stopp === 'max_tokens') return aus;
     try {
-      const g = B141.leseAntwort(textAus(daten));
+      const g = B141.leseAntwort(textAus(daten), bilder);
       aus.text = g.antwort; aus.plan = g.plan; aus.abgelehnt = g.abgelehnt; aus.hinweise = g.hinweise;
     } catch (e) {
       console.error('KI: Antwort nicht lesbar:', e.message);

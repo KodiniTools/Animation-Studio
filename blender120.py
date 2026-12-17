@@ -826,9 +826,76 @@ def netz(art, name, w):
     return me
 
 
+# ───────────── Eigene Bilder (nach Etappe 14.3) · ein PNG des Nutzers als flache Fläche ─────────────
+# Den Pfad gibt nur der Server (Auftrag, Feld bilder: Name → Pfad unter StudioDaten/Blender/Bilder). Der Entwurf nennt
+# bloss den Namen. Das Bild wird in die .blend-Datei gepackt, damit die Szene ohne die Datei daneben auskommt.
+def lade_bild(name, pfade, geladen):
+    pfad = pfade.get(name) if isinstance(pfade, dict) and isinstance(name, str) else None
+    if not isinstance(pfad, str) or not os.path.isabs(pfad) or not pfad.lower().endswith(".png") or not os.path.isfile(pfad):
+        ende("Das Bild «%s» gibt es nicht." % str(name)[:60])
+    if pfad not in geladen:
+        try:
+            img = bpy.data.images.load(pfad, check_existing=True)
+        except Exception:  # noqa: BLE001 · kein lesbares Bild
+            ende("Das Bild «%s» liess sich nicht lesen." % name[:60])
+        if img.size[0] < 1 or img.size[1] < 1:
+            ende("Das Bild «%s» liess sich nicht lesen." % name[:60])
+        img.name = name
+        try:
+            img.pack()
+        except Exception:  # noqa: BLE001 · ohne Packen bleibt der Verweis auf die Datei
+            hinweise.append("Das Bild «%s» liegt nicht in der Szene selbst; die Datei unter Bilder muss bleiben." % name[:60])
+        geladen[pfad] = img
+    return geladen[pfad]
+
+
+def bild_netz(name, breite, hoehe):
+    # Rechteck in der XY-Ebene, Mitte im Ursprung, das ganze Bild einmal darauf (UV 0 bis 1).
+    me = bpy.data.meshes.new(name)
+    x, y = breite / 2.0, hoehe / 2.0
+    me.from_pydata([(-x, -y, 0.0), (x, -y, 0.0), (x, y, 0.0), (-x, y, 0.0)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name="UVMap")
+    for i, ecke in enumerate(((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
+        uv.data[i].uv = ecke
+    me.update()
+    return me
+
+
+def bild_material(o, img, w):
+    # Farbe und Durchsicht kommen aus dem Bild. Die Einstellungen für durchsichtige Stellen heissen je nach
+    # Blender-Version anders; was eine Version nicht kennt, wird übergangen.
+    mat = bpy.data.materials.new(o.name)
+    mat.use_nodes = True
+    baum = mat.node_tree
+    k = knoten(baum, "BSDF_PRINCIPLED")
+    if k is None:
+        ende("Blender hat für «%s» kein Standard-Material angelegt." % o.name[:60])
+    tex = baum.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.extension = "EXTEND"
+    tex.location = (k.location[0] - 360, k.location[1])
+    baum.links.new(tex.outputs["Color"], eingang(k, "Base Color"))
+    alpha = eingang(k, "Alpha")
+    if alpha is not None:
+        baum.links.new(tex.outputs["Alpha"], alpha)
+    eingang(k, "Roughness").default_value = w.get("rauheit", 0.6)
+    if w.get("leuchten", 0.0) > 0:
+        lf = eingang(k, "Emission Color", "Emission")
+        if lf is not None:
+            baum.links.new(tex.outputs["Color"], lf)
+        eingang(k, "Emission Strength").default_value = w["leuchten"]
+    for name, wert in (("blend_method", "HASHED"), ("shadow_method", "HASHED"), ("surface_render_method", "DITHERED"),
+                       ("use_transparent_shadow", True), ("use_backface_culling", False)):
+        try:
+            setattr(mat, name, wert)
+        except Exception:  # noqa: BLE001 · diese Einstellung kennt dieses Blender nicht
+            pass
+    o.data.materials.append(mat)
+
+
 def lage(o, w, art):
     o.location = (w.get("x", 0.0), w.get("y", 0.0), w.get("z", 0.0))
-    o.rotation_euler = (math.radians(w.get("drehx", 90.0 if art == "text" else 0.0)), math.radians(w.get("drehy", 0.0)), math.radians(w.get("drehz", 0.0)))
+    o.rotation_euler = (math.radians(w.get("drehx", 90.0 if art in ("text", "bild") else 0.0)), math.radians(w.get("drehy", 0.0)), math.radians(w.get("drehz", 0.0)))
     g = w.get("groesse", 1.0)
     o.scale = (g * w.get("gx", 1.0), g * w.get("gy", 1.0), g * w.get("gz", 1.0))
 
@@ -864,12 +931,18 @@ def baue(auftrag):
     schnell(s)
     a_welt(s, None, {"farbe": e.get("hintergrund", "#10131c"), "staerke": e.get("hintergrundstaerke", 1.0)})
     objekte = {}
+    geladen = {}  # eigene Bilder dieser Szene: Pfad → Bild (dasselbe Bild darf mehrfach vorkommen)
     for nr, t in enumerate(plan["teile"], 1):
         art, name, w = (t.get("art"), t.get("name"), t.get("werte")) if isinstance(t, dict) else (None, None, None)
         if not isinstance(name, str) or not name or len(name) > 60 or name in objekte or not isinstance(w, dict):
             ende("Baustein %d hat nicht die erwartete Form." % nr)
+        img = None
         if art in KOERPER:
             daten = netz(art, name, w)
+        elif art == "bild":
+            img = lade_bild(w.get("bild"), auftrag.get("bilder"), geladen)
+            breite = float(w.get("breite", 2.0))
+            daten = bild_netz(name, breite, breite * img.size[1] / img.size[0])
         elif art == "text":
             daten = bpy.data.curves.new(name, "FONT")
             daten.body = str(w.get("text", ""))[:200]
@@ -890,6 +963,8 @@ def baue(auftrag):
             stoff = {k: w[k] for k in STOFF if k in w}
             stoff.setdefault("farbe", "#c8c8c8")
             a_material(s, o, stoff)
+        elif art == "bild":
+            bild_material(o, img, w)
         elif art == "licht":
             a_licht(s, o, {k: w[k] for k in ("farbe", "radius") if k in w})
         objekte[name] = (o, art, w)

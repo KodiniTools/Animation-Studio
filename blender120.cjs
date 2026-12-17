@@ -233,11 +233,13 @@ async function oeffne(p) {
  * @returns {Promise<{datei:string, groesse:number, info:object, einst:null, hinweise:string[]}>}
  */
 async function erstelleSzene(roh) {
-  const plan = B141.pruefe(roh);
+  // Eigene Bilder: Der Entwurf nennt nur Namen. Ob es sie gibt, prüft der Server, und nur er gibt Blender die Pfade.
+  const plan = B141.pruefe(roh, bilder());
+  const pfade = Object.fromEntries(plan.teile.filter((t) => t.art === 'bild').map((t) => [t.werte.bild, bildDatei(t.werte.bild)]));
   const ordnerSzenen = path.join(daten(), 'Szenen');
   fs.mkdirSync(ordnerSzenen, { recursive: true });
   const ziel = path.join(ordnerSzenen, B141.dateiname(plan.name) + '-' + randomUUID().slice(0, 8) + '.blend');
-  const r = await starte('neu', { ziel, plan }, { zeit: 120000, daneben: !!laufender() });
+  const r = await starte('neu', { ziel, plan, bilder: pfade }, { zeit: 120000, daneben: !!laufender() });
   const fehler = r.meldungen.find((m) => m.fehler), fertig = r.meldungen.find((m) => m.neu);
   if (fehler || !fertig || !fs.existsSync(ziel)) {
     fs.rmSync(ziel, { force: true });
@@ -302,6 +304,76 @@ async function skriptSpeichern(roh) {
   geprueft143 = null;
   setImmediate(weiter);
   return { ...(await oeffne(ziel)), hinweise: hinweise140(r.meldungen), skript: stamm + '.py' };
+}
+
+// ───────────── Eigene Bilder (nach Etappe 14.3) · PNG hochladen und im Baustein «Bild» verwenden ─────────────
+// Die Bilder liegen unter StudioDaten/Blender/Bilder als <Name>.png. Der Name ist zugleich das, was Claude im Entwurf
+// nennt. Blender bekommt den Pfad nur vom Server (Auftrag «neu», Feld bilder) und packt das Bild in die .blend-Datei;
+// eine fertige Szene bleibt deshalb ganz, auch wenn das Bild hier später gelöscht wird.
+const BILD = Object.freeze({ bytes: 25 * 1048576, kante: 8192, anzahl: 200 });
+const bilderOrdner = () => path.join(daten(), 'Bilder');
+const PNG_KOPF = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/**
+ * Ein PNG prüfen und seine Masse lesen. Wirft bei allem, was kein vollständiges PNG in den Grenzen ist.
+ * transparent: Das Bild hat einen Alphakanal oder eine durchsichtige Farbe (tRNS).
+ * @returns {{breite:number, hoehe:number, transparent:boolean}}
+ */
+function pngInfo(b) {
+  if (!Buffer.isBuffer(b) || b.length < 57 || !b.subarray(0, 8).equals(PNG_KOPF) || b.readUInt32BE(8) !== 13 || b.toString('latin1', 12, 16) !== 'IHDR') throw Error('Das ist keine PNG-Datei.');
+  const breite = b.readUInt32BE(16), hoehe = b.readUInt32BE(20), farbart = b[25];
+  if (!breite || !hoehe || breite > BILD.kante || hoehe > BILD.kante) throw Error('Das Bild ist ' + breite + ' × ' + hoehe + ' Pixel gross. Erlaubt sind höchstens ' + BILD.kante + ' Pixel je Seite.');
+  let transparent = farbart === 4 || farbart === 6, ende = false;
+  for (let i = 8; i + 12 <= b.length;) {
+    const lang = b.readUInt32BE(i), art = b.toString('latin1', i + 4, i + 8);
+    if (art === 'tRNS') transparent = true;
+    if (art === 'IEND') { ende = i + 12 === b.length; break; }
+    i += 12 + lang;
+  }
+  if (!ende) throw Error('Die PNG-Datei ist unvollständig oder beschädigt.');
+  return { breite, hoehe, transparent };
+}
+const bildInfos = new Map(); // Datei|Grösse|Zeit → Angaben, damit die Liste nicht jedes Mal alle Dateien liest
+/** Alle eigenen Bilder nach Namen: { name, breite, hoehe, transparent, groesse, geaendert }. Unlesbare Dateien fehlen. */
+function bilder() {
+  let namen = [];
+  try { namen = fs.readdirSync(bilderOrdner()); } catch { return []; }
+  const aus = [];
+  for (const n of namen) {
+    const name = n.replace(/\.png$/i, '');
+    if (!/\.png$/i.test(n) || B141.bildname(name) !== name) continue;
+    const datei = path.join(bilderOrdner(), n);
+    try {
+      const st = fs.lstatSync(datei);
+      if (!st.isFile() || st.size > BILD.bytes) continue;
+      const key = datei + '|' + st.size + '|' + st.mtimeMs;
+      if (!bildInfos.has(key)) bildInfos.set(key, pngInfo(fs.readFileSync(datei)));
+      aus.push({ name, ...bildInfos.get(key), groesse: st.size, geaendert: Math.round(st.mtimeMs) });
+    } catch { /* kein lesbares PNG: nicht anbieten */ }
+  }
+  return aus.sort((a, b) => a.name.localeCompare(b.name, 'de')).slice(0, BILD.anzahl);
+}
+const bildDatei = (name) => path.join(bilderOrdner(), name + '.png');
+/** Ein hochgeladenes PNG ablegen. Der Name kommt aus dem Dateinamen; ein vorhandener Name bekommt eine Nummer. */
+function speichereBild(nameRoh, inhalt) {
+  const info = pngInfo(inhalt);
+  if (inhalt.length > BILD.bytes) throw Error('Die Datei ist grösser als 25 MB.');
+  const vorhanden = bilder();
+  if (vorhanden.length >= BILD.anzahl) throw Error('Es liegen schon ' + BILD.anzahl + ' Bilder vor. Bitte zuerst welche entfernen.');
+  const basis = B141.bildname(String(nameRoh || '').replace(/\.png$/i, '')).slice(0, 34) || 'Bild';
+  const belegt = new Set(vorhanden.map((b) => b.name.toLowerCase()));
+  let name = basis;
+  for (let i = 2; belegt.has(name.toLowerCase()) || fs.existsSync(bildDatei(name)); i++) name = basis + ' ' + i;
+  fs.mkdirSync(bilderOrdner(), { recursive: true });
+  const tmp = path.join(bilderOrdner(), randomUUID() + '.part');
+  try { fs.writeFileSync(tmp, inhalt, { flag: 'wx' }); fs.renameSync(tmp, bildDatei(name)); } finally { fs.rmSync(tmp, { force: true }); }
+  return { name, ...info, groesse: inhalt.length };
+}
+/** Ein eigenes Bild löschen. Schon gebaute Szenen tragen ihre Kopie in der .blend-Datei und bleiben ganz. */
+function loescheBild(nameRoh) {
+  const b = bilder().find((x) => x.name === nameRoh);
+  if (!b) throw Error('Dieses Bild gibt es nicht mehr.');
+  fs.rmSync(bildDatei(b.name));
+  return true;
 }
 
 // ───────────── Endgültig löschen (nach Etappe 14.3) · Eigene Szenen auflisten und endgültig löschen ─────────────
@@ -843,6 +915,25 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
   const sende = (aus, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(aus)); return true; };
   const teil = route.slice(12);
   try {
+    if (req.method === 'GET' && teil === 'bilder') return sende({ bilder: bilder(), grenzen: BILD });
+    const bm = /^bilddatei\/([^/\\]{1,60})\.png$/.exec(teil);
+    if (req.method === 'GET' && bm) {
+      let name = ''; try { name = decodeURIComponent(bm[1]); } catch { /* bleibt leer */ }
+      const b = bilder().find((x) => x.name === name);
+      if (!b) return sende({ error: 'Bild nicht vorhanden.' }, 404);
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': b.groesse });
+      fs.createReadStream(bildDatei(b.name)).pipe(res); return true;
+    }
+    if (req.method === 'POST' && teil === 'bild') {
+      // Das PNG kommt als Rumpf der Anfrage, der Dateiname in der Adresse (?name=…).
+      if (req.headers.origin !== url || !String(req.headers['content-type'] || '').startsWith('image/png')) return sende({ error: 'Lokalen Studio-Server verwenden.' }, 403);
+      if (Number(req.headers['content-length']) > BILD.bytes) return sende({ error: 'Die Datei ist grösser als 25 MB.' }, 413);
+      const teile = []; let n = 0;
+      for await (const t of req) { n += t.length; if (n <= BILD.bytes) teile.push(t); else teile.length = 0; }
+      if (n > BILD.bytes) return sende({ error: 'Die Datei ist grösser als 25 MB.' }, 413);
+      let name = ''; try { name = new URLSearchParams(req.url.split('?')[1] || '').get('name') || ''; } catch { /* ohne Namen */ }
+      return sende({ bild: speichereBild(name, Buffer.concat(teile)), bilder: bilder() });
+    }
     if (req.method === 'GET' && teil === 'szenen') return sende({ szenen: szenen(), ordner: szenenOrdner() }); // Löschen
     if (req.method === 'GET' && teil === 'stand') {
       lade();
@@ -882,6 +973,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
     if (teil === 'bilderweg') return sende({ frei: loescheBilder() });
     if (teil === 'fortsetzen') return sende(await fortsetzen(String(p.id)));
     if (teil === 'verwerfen') return sende({ verworfen: verwerfe(String(p.id)) });
+    if (teil === 'bildweg') return sende({ geloescht: loescheBild(String(p.name)), bilder: bilder() });
     if (teil === 'szeneweg') return sende({ ...loescheSzene(p.datei, p.videos === true), szenen: szenen(), zuletzt: zuletzt() }); // Löschen
     return sende({ error: 'Unbekannte Anfrage.' }, 404);
   } catch (e) {
@@ -891,7 +983,7 @@ module.exports = async function blender120(req, res, url, ordnerVideos) {
 Object.assign(module.exports, {
   finde, kandidaten, ordner, oeffne, erstelleSzene, skriptVorschau, skriptSpeichern, starteVorschau, abbrechen, zuletzt, daten, zustand: () => sicht(vorschau), beschaeftigt: belegt,
   starteRender, fortsetzen, verwerfe, auftrag: () => sichtAuftrag(aktueller()), auftraege: () => { lade(); return liste.map(sichtAuftrag); },
-  szenen, loescheSzene, schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, loescheBilder, freierPlatz, hatFfmpeg, setzeVideos: (o) => { videos = o; },
+  szenen, loescheSzene, bilder, speichereBild, loescheBild, pngInfo, BILD, schlange: sichtSchlange, setzeSchlange, verschiebe, raeumeFertige, loescheBilder, freierPlatz, hatFfmpeg, setzeVideos: (o) => { videos = o; },
   /** Etappe 14.0 · Die gelesene Szene einer geöffneten, seither unveränderten Datei (für /ki/blender), sonst null. */
   szeneBekannt: (datei, name) => { try { const d = pruefeDatei(datei), b = infos.get(d.datei); return b && b.groesse === d.groesse && b.geaendert === d.geaendert ? b.info.szenen.find((s) => s.name === name) || null : null; } catch { return null; } },
   neuLaden: () => { geladen = false; liste = []; schlange = false; letzter = null; },
