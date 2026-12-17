@@ -60,8 +60,10 @@ const GRENZEN = Object.freeze({
   szeneInhalt: 1000000, // Bytes, mit Vorschaubild
   szeneTokens: 8000,
   szeneWartezeitMs: 120000,
-  skriptTokens: 16000,
-  skriptWartezeitMs: 300000,
+  // Skript-Länge: 16000 reichten nicht. Die Grenze gilt für Nachdenken und Skript zusammen; ein Skript von 40000 Zeichen
+  // braucht allein rund 13000 Tokens. Abgerechnet wird der tatsächliche Verbrauch, nicht die Grenze.
+  skriptTokens: 32000,
+  skriptWartezeitMs: 600000,
   // Etappe 8.3, nur für die Aufgabe „erstellen“ (ganze Szene aus Text)
   erstellenTokens: 16000,
   erstellenWartezeitMs: 180000,

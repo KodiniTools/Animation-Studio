@@ -48,6 +48,18 @@ Nachtrag · Modell je Aufgabe (kommt über das Repo, keine neue Nummer)
 - Einstellen in .env: KODINI_KI_MODELL_KLEIN. Derselbe Name wie bei
   KODINI_KI_MODELL schaltet die Aufteilung ab.
 
+Nachtrag · Abgeschnittene Skripte (kommt über das Repo, keine neue Nummer)
+- «Skript von Claude» brach auch bei einfachen Szenen mit «zu lang
+  und wurde abgeschnitten» ab. Die Grenze von 16000 Tokens galt für
+  Nachdenken und Skript zusammen und war zu knapp. Sie liegt jetzt
+  bei 32000. Bezahlt wird nur, was Claude wirklich schreibt.
+- Claude ist angewiesen, kompakte Skripte zu schreiben (Schleifen
+  statt Kopien, kein Zierrat ohne Wunsch). Das senkt die Kosten je
+  Skript.
+- Wird eine Antwort doch abgeschnitten, nennt die Meldung die
+  verbrauchten Tokens und das Modell.
+- Die Wartezeit für ein Skript beträgt jetzt bis zu zehn Minuten.
+
 Was ist neu
 - Blender-Seite, neues Feld «Python-Szene mit Claude»: Du
   beschreibst eine Szene, Claude schreibt dafür ein Python-Skript

@@ -219,7 +219,7 @@ test('14.3 /ki/blenderpython: Skript kommt als Text zurück, Verstösse stehen d
     assert.deepEqual([j.text, j.name, j.skript, j.verstoesse, j.stopp, j.tokens], ['Ein goldener Würfel.', 'Gold Würfel', GUT, [], 'end_turn', { ein: 1140, aus: 300 }]);
     const g = gesendet[0];
     assert.equal(g.system[0].text, B143.systemText()); assert.deepEqual(g.output_config.format.schema, B143.SCHEMA);
-    assert.equal(g.messages[0].content[0].text, 'Wunsch:\nEin goldener Würfel'); assert.equal(g.max_tokens, 16000);
+    assert.equal(g.messages[0].content[0].text, 'Wunsch:\nEin goldener Würfel'); assert.equal(g.max_tokens, ki.GRENZEN.skriptTokens); assert.equal(ki.GRENZEN.skriptTokens, 32000);
     assert.ok(!JSON.stringify(j).includes('sk-test'));
     // Zweite Runde: bisheriges Skript und die Meldung von Blender gehen mit
     naechste = api({ antwort: 'Mit Systemaufruf.', name: 'x', skript: 'import os\nos.system("calc")' });

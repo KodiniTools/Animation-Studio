@@ -134,7 +134,9 @@ test('Modell · Einbindung: nur /ki/blender ist klein, die Blender-Seite zeigt d
   assert.equal((quelle.match(/klein: true/g) || []).length, 1, 'genau eine Aufgabe läuft über das kleine Modell');
   assert.match(quelle, /schema: B140\.SCHEMA \} \},\s*\}\), \{[^}]*klein: true \}\)/);
   const blender = seite('blender');
-  assert.equal((blender.match(/\+modellKurz\(j\.modell\)/g) || []).length, 3);
+  assert.equal((blender.match(/\+modellKurz\(j\.modell\)/g) || []).length, 4, 'drei Antwortzeilen und die Meldung bei abgeschnittenem Skript');
+  assert.match(blender, /abgeschnitten'\+\(j\.tokens&&j\.tokens\.aus!=null\?' \(verbraucht: '/);
+  assert.match(require('../blender143.js').systemText(), /Halte das Skript kompakt: in der Regel 80 bis 250 Zeilen/);
   const modellKurz = new Function(blender.match(/function modellKurz\(m\)\{.*\}/)[0] + ';return modellKurz')();
   assert.deepEqual(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-haiku-5-5-20261007', 'anderes-modell', '', null].map(modellKurz),
     [' · Haiku 5.5', ' · Sonnet 5.5', ' · Opus 5', ' · Haiku 5.5', ' · anderes-modell', '', '']);
