@@ -129,6 +129,28 @@ module.exports=async(req,res,list,url)=>{
  }catch(e){console.error(e.message);if(!res.headersSent)return reply({},400);return true}
 };
 Object.assign(module.exports,{keepVersion,versions,validate,plan});
+// Endgültig löschen (nach Etappe 14.3) · Endgültig löschen: Schnitt, Schnittversionen und Tonspuren eines Videos entfernen.
+// Eine Tonspur (WAV) wird nur gelöscht, wenn kein anderer Schnitt und keine andere Version sie verwendet.
+module.exports.beschaeftigt=()=>busy;
+module.exports.vergiss=id=>{
+ const key=createHash('sha256').update(String(id)).digest('hex'),save=local(key+'.json');
+ const namen=o=>{try{return fs.readdirSync(o)}catch{return []}};
+ const spuren=f=>{try{const m=JSON.parse(fs.readFileSync(f,'utf8'));return (Array.isArray(m.tracks)?m.tracks:[]).map(t=>t&&t.file).filter(valid)}catch{return []}};
+ const eigene=new Set(spuren(save));
+ const alt=namen(versionDir(key)).filter(n=>n.endsWith('.json'));
+ for(const n of alt)for(const f of spuren(path.join(versionDir(key),n)))eigene.add(f);
+ const schnitt=fs.existsSync(save);
+ fs.rmSync(save,{force:true});fs.rmSync(versionDir(key),{recursive:true,force:true});
+ const andere=new Set();
+ for(const n of namen(dir))if(/^[a-f0-9]{64}\.json$/.test(n))for(const f of spuren(local(n)))andere.add(f);
+ for(const k of namen(path.join(dir,'Versionen')))for(const n of namen(versionDir(k)))if(n.endsWith('.json'))for(const f of spuren(path.join(versionDir(k),n)))andere.add(f);
+ let ton=0,frei=0;
+ for(const f of eigene){
+  if(andere.has(f))continue;
+  try{frei+=fs.statSync(local(f)).size;fs.rmSync(local(f));ton++}catch{/* schon weg oder gesperrt: bleibt liegen */}
+ }
+ return {schnitt,versionen:alt.length,ton,frei};
+};
 // Etappe 13.5 · Lesezugriff für die gemeinsame Projektübersicht: gespeicherter Schnitt eines Videos, sonst null.
 module.exports.gespeichert=id=>{
  const f=local(createHash('sha256').update(String(id)).digest('hex')+'.json');
