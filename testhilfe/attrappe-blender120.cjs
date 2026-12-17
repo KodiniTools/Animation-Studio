@@ -15,7 +15,7 @@ if (a.includes('--version')) { process.stdout.write((process.env.ATTRAPPE120_VER
   if (auftrag.art === 'neu') {
     // Etappe 14.1 · neue Szene: Die Attrappe legt eine kleine Textdatei am Ziel ab und hält den Entwurf fest.
     if (a.some((x) => /\.blend$/i.test(x)) || !a.includes('--factory-startup')) { sag({ fehler: 'Für eine neue Szene darf keine Datei geöffnet sein.' }); process.exit(3); }
-    if (process.env.KODINI_ATTRAPPE_PROTOKOLL) fs.appendFileSync(process.env.KODINI_ATTRAPPE_PROTOKOLL, JSON.stringify({ art: 'neu', plan: auftrag.plan }) + '\n');
+    if (process.env.KODINI_ATTRAPPE_PROTOKOLL) fs.appendFileSync(process.env.KODINI_ATTRAPPE_PROTOKOLL, JSON.stringify({ art: 'neu', plan: auftrag.plan, ...(auftrag.bilder && Object.keys(auftrag.bilder).length ? { bilder: auftrag.bilder } : {}) }) + '\n');
     if (auftrag.plan.name === 'KAPUTT') { sag({ fehler: 'Blender meldet: Speichern fehlgeschlagen.' }); process.exit(3); }
     fs.writeFileSync(auftrag.ziel, 'NEU ' + auftrag.plan.name);
     sag({ neu: auftrag.ziel, objekte: auftrag.plan.teile.length, hinweise: [] });

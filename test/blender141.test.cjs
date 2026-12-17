@@ -213,12 +213,12 @@ test('14.1 /ki/blenderneu: Antwort wird geprüft, bisheriger Entwurf geht mit, k
     assert.deepEqual([j.text, j.stopp, j.tokens, j.hinweise], [KI.antwort, 'end_turn', { ein: 1140, aus: 300 }, []]);
     const g = gesendet[0];
     assert.equal(g.system[0].text, B141.systemText()); assert.deepEqual(g.output_config.format.schema, B141.SCHEMA);
-    assert.equal(g.messages[0].content[0].text, 'Wunsch:\nEin goldener Ring');
+    assert.equal(g.messages[0].content[0].text, 'Verfügbare Bilder: keine\nWunsch:\nEin goldener Ring');
     assert.ok(!JSON.stringify(j).includes('sk-test'));
     // Zweite Runde: der geprüfte Entwurf geht als «Bisheriger Entwurf» mit
     naechste = api(KI);
     assert.equal((await ruf(s.url, { anweisung: 'Ring rot', plan: j.plan, verlauf: [{ rolle: 'du', text: 'Ein goldener Ring' }] }))[0], 200);
-    assert.ok(gesendet[1].messages[0].content[0].text.startsWith('Bisheriger Entwurf:\n{"name":"Goldring"'));
+    assert.ok(gesendet[1].messages[0].content[0].text.startsWith('Verfügbare Bilder: keine\nBisheriger Entwurf:\n{"name":"Goldring"'));
     naechste = api('', 'refusal'); assert.equal((await ruf(s.url, { anweisung: 'x' }))[1].plan, null);
     naechste = api('kein JSON'); const [s502, f502] = await ruf(s.url, { anweisung: 'x' }); assert.equal(s502, 502); assert.match(f502.error, /nicht lesbar/);
     const vorher = gesendet.length;
@@ -237,7 +237,7 @@ test('14.1 /ki/blenderneu: Antwort wird geprüft, bisheriger Entwurf geht mit, k
 test('14.1 Hilfsskript: baut nur die festen Bausteine, überschreibt nichts, Regeln und Skript kennen dieselben Arten', () => {
   const py = lies('blender120.py');
   const koerper = /KOERPER = \(([^)]+)\)/.exec(py)[1].match(/"(\w+)"/g).map((x) => x.slice(1, -1));
-  const inPy = [...koerper, 'text', 'licht', 'kamera', 'szene'].sort();
+  const inPy = [...koerper, 'text', 'licht', 'kamera', 'szene', ...(py.includes('elif art == "bild":') ? ['bild'] : [])].sort();
   assert.deepEqual(inPy, B141.ARTEN.slice().sort());
   assert.deepEqual(koerper.sort(), B141.ARTEN.filter((k) => B141.BAUSTEINE[k].gruppe === 'koerper' && k !== 'text').sort());
   for (const k of Object.keys(B141.FORMATE)) assert.ok(py.includes('"' + k + '": (' + B141.FORMATE[k].join(', ') + ')'), k);
@@ -246,7 +246,7 @@ test('14.1 Hilfsskript: baut nur die festen Bausteine, überschreibt nichts, Reg
   assert.match(py, /if auftrag\.get\("art"\) == "neu":\n(?:\s+#.*\n)*\s+if bpy\.data\.filepath:\n\s+ende\(/, 'neu nur ohne geöffnete Datei');
   assert.match(py, /bpy\.ops\.wm\.read_factory_settings\(use_empty=True\)/);
   const cjs = lies('blender120.cjs');
-  assert.match(cjs, /async function erstelleSzene\(roh\) \{\n  const plan = B141\.pruefe\(roh\);/);
+  assert.match(cjs, /async function erstelleSzene\(roh\) \{\n(?:\s+\/\/.*\n)*\s+const plan = B141\.pruefe\(roh, bilder\(\)\);/);
   assert.match(cjs, /if \(teil === 'neu'\) return sende\(await erstelleSzene\(p\.plan\)\);/);
   assert.ok(cjs.indexOf("if (teil === 'neu')") > cjs.indexOf("req.headers.origin !== url"), 'nur als POST vom Studio selbst');
 });

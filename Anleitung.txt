@@ -60,6 +60,33 @@ Nachtrag · Abgeschnittene Skripte (kommt über das Repo, keine neue Nummer)
   verbrauchten Tokens und das Modell.
 - Die Wartezeit für ein Skript beträgt jetzt bis zu zehn Minuten.
 
+Nachtrag · Eigene Bilder in Blender (kommt über das Repo, keine neue Nummer)
+- Blender-Seite, Feld «Neue Szene mit Claude»: neuer Bereich «Eigene
+  Bilder». «PNG hochladen …» nimmt eine oder mehrere PNG-Dateien an,
+  am besten mit durchsichtigem Hintergrund (bis 25 MB und 8192
+  Pixel je Seite). Sie liegen danach unter
+  StudioDaten\Blender\Bilder.
+- In der Beschreibung nennst du das Bild beim Namen, zum Beispiel:
+  Das Bild «Logo» steht auf einem dunklen Boden und dreht sich
+  einmal um sich selbst. Ein Klick auf den Namen in der Liste fügt
+  ihn in die Beschreibung ein.
+- Claude stellt das Bild als flache Fläche in die Szene (neuer
+  Baustein «Bild»). Durchsichtige Stellen bleiben durchsichtig, der
+  Schatten hat die Form des Motivs. Das Bild lässt sich bewegen,
+  drehen und skalieren wie ein Körper, und dasselbe Bild darf
+  mehrfach vorkommen.
+- Ein PNG ohne durchsichtige Stellen erscheint als volles Rechteck;
+  die Liste weist darauf hin.
+- Die Bilder bleiben auf diesem Rechner. Claude erfährt nur Namen
+  und Pixelmasse. Den Pfad zur Datei kennt nur das Studio.
+- Das Bild wird in die .blend-Datei der Szene gepackt. «×» in der
+  Liste löscht nur die hochgeladene Datei; schon gebaute Szenen
+  bleiben ganz.
+- Das gilt für «Neue Szene mit Claude». «Python-Szene mit Claude»
+  kann noch keine Bilder laden.
+- Behoben: Hinter den Tokens stand das Modell nicht, obwohl es dort
+  stehen sollte.
+
 Was ist neu
 - Blender-Seite, neues Feld «Python-Szene mit Claude»: Du
   beschreibst eine Szene, Claude schreibt dafür ein Python-Skript
