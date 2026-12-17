@@ -2,13 +2,34 @@
 const fs=require('node:fs'),path=require('node:path'),{randomUUID,createHash}=require('node:crypto');
 const run=require('node:util').promisify(require('node:child_process').execFile);
 const {pipeline}=require('node:stream/promises');
-const dir=path.join(__dirname,'StudioDaten','Schnitt'),out=path.resolve(__dirname,'../Exports');
+const V=require('./versionen62.js');
+const dir=path.join(process.env.KODINI_DATEN||path.join(__dirname,'StudioDaten'),'Schnitt'),out=path.resolve(process.env.KODINI_EXPORTS||path.join(__dirname,'../Exports'));
 fs.mkdirSync(dir,{recursive:true});
 const local=f=>path.join(dir,f);
 const valid=f=>typeof f==='string'&&/^[a-f0-9-]{36}\.wav$/.test(f);
 const ff=args=>run('ffmpeg',['-nostdin','-v','error','-n',...args],{windowsHide:true});
 const safe=['-protocol_whitelist','file','-format_whitelist','mov,matroska,webm'];
 let busy=false;
+const auftraege=require('./auftraege134.cjs'); // Etappe 13.4 · gemeinsames Register der Renderaufträge
+// Etappe 6.2 · Schnittversionen: vor dem Überschreiben wandert der alte Stand
+// nach StudioDaten/Schnitt/Versionen/<Projekt-Hash>/<Zeit>.json.
+const versionDir=key=>path.join(dir,'Versionen',key);
+function versions(key){
+ let names=[];try{names=fs.readdirSync(versionDir(key))}catch(e){if(e.code!=='ENOENT')throw e}
+ return names.map(name=>({name,t:V.zeitAusName(name)})).filter(x=>x.t!=null&&x.name.endsWith('.json')).sort((a,b)=>b.t-a.t);
+}
+function keepVersion(save,key,now=Date.now()){
+ if(!fs.existsSync(save))return false;
+ const old=versions(key),body=fs.readFileSync(save,'utf8');
+ if(old.length&&now-old[0].t<V.REGELN.schnittAbstand)return false;
+ if(old.length&&fs.readFileSync(path.join(versionDir(key),old[0].name),'utf8')===body)return false;
+ let t=now;while(old.some(x=>x.t===t))t++;
+ fs.mkdirSync(versionDir(key),{recursive:true});
+ const file=path.join(versionDir(key),V.zeitName(t,'.json'));
+ fs.writeFileSync(file+'.tmp',body);fs.renameSync(file+'.tmp',file);
+ for(const x of old.slice(V.REGELN.schnittBehalten-1))fs.rmSync(path.join(versionDir(key),x.name),{force:true});
+ return true;
+}
 function source(id,list){
  if(id==='gold'||id==='orbit'){
  const file=path.join(__dirname,'Beispiele',id+'.mp4');
@@ -23,13 +44,16 @@ function validate(m){
  if(![m.a,m.b,m.vi,m.vo,m.ai,m.ao,m.g].every(num)||m.g>1||m.b<=m.a||!Array.isArray(m.tracks)||m.tracks.length>8)throw Error('Schnitt prüfen');
  for(const t of m.tracks)if(!valid(t.file)||(t.fi!=null&&!num(t.fi))||(t.fo!=null&&!num(t.fo))||!num(t.start)||!num(t.offset)||!num(t.end)||t.end<t.start||!num(t.g)||t.g>1||typeof t.name!=='string')throw Error('Spur prüfen');
 }
-async function render(src,m){
- const probe=await run('ffprobe',['-v','error',...safe,'-show_entries','stream=codec_type,avg_frame_rate,r_frame_rate','-of','json',src],{windowsHide:true});
- const streams=JSON.parse(probe.stdout).streams;
+/**
+ * Etappe 13.1 · Plan eines Schnitts als reine Funktion (ohne FFmpeg, für die Tests): Filtergraph für
+ * Bild und Ton aus dem Schnitt `m` und den Spuren der Quelle (Ausgabe von ffprobe).
+ * @returns {{rate:string,len:number,eingaben:string[],filter:string,ton:boolean}} eingaben = WAV-Dateien der Tonspuren in Eingabereihenfolge
+ */
+function plan(m,streams){
  const video=streams.find(s=>s.codec_type==='video');
  const rate=video.avg_frame_rate==='0/0'?video.r_frame_rate:video.avg_frame_rate;
  const len=+(m.b-m.a).toFixed(6);
- const args=[...safe,'-i',src],filters=[],mix=[];
+ const filters=[],mix=[],eingaben=[];
  const fades=(audio,len0=len,t=null)=>{
  const len=len0;
  let s='',f=audio?'afade':'fade',i=audio?(t?.fi??m.ai):m.vi,o=audio?(t?.fo??m.ao):m.vo;
@@ -52,10 +76,17 @@ async function render(src,m){
  mix.push(label);
  }
  if(streams.some(s=>s.codec_type==="audio"))sound(0,m.g,0);
- m.tracks.forEach((t,i)=>{args.push('-i',local(t.file));sound(i+1,t.g,t.start,t)});
+ m.tracks.forEach((t,i)=>{eingaben.push(t.file);sound(i+1,t.g,t.start,t)});
  if(mix.length)filters.push('anullsrc=r=48000:cl=stereo:d='+len+'[sil];[sil]'+mix.join('')+'amix=inputs='+(mix.length+1)+':duration=first:normalize=0,alimiter=limit=0.97:level=0:latency=1[aud]');
- args.push('-filter_complex',filters.join(';'),'-map','[vid]');
- if(mix.length)args.push('-map','[aud]','-c:a','aac','-b:a','192k');
+ return {rate,len,eingaben,filter:filters.join(';'),ton:mix.length>0};
+}
+async function render(src,m){
+ const probe=await run('ffprobe',['-v','error',...safe,'-show_entries','stream=codec_type,avg_frame_rate,r_frame_rate','-of','json',src],{windowsHide:true});
+ const {rate,len,eingaben,filter,ton}=plan(m,JSON.parse(probe.stdout).streams);
+ const args=[...safe,'-i',src];
+ for(const f of eingaben)args.push('-i',local(f));
+ args.push('-filter_complex',filter,'-map','[vid]');
+ if(ton)args.push('-map','[aud]','-c:a','aac','-b:a','192k');
  fs.mkdirSync(out,{recursive:true});
  const name='Kodini-'+new Date().toISOString().replace(/[:.]/g,'-')+'.mp4';
  const dest=path.join(out,name),tmp=dest+'.part.mp4';
@@ -65,7 +96,7 @@ async function render(src,m){
 }
 module.exports=async(req,res,list,url)=>{
  const route=req.url;
- if(!['/ton','/laden','/sichern','/ausgabe'].includes(route)&&!route.startsWith('/ton/'))return false;
+ if(!['/ton','/laden','/sichern','/ausgabe','/versionen','/version'].includes(route)&&!route.startsWith('/ton/'))return false;
  const reply=(data,code=200)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(data));return true};
  try{
  if(req.method==='GET'&&valid(route.slice(5))&&route.startsWith('/ton/')){
@@ -81,13 +112,25 @@ module.exports=async(req,res,list,url)=>{
  return reply({file})}catch(e){fs.rmSync(local(file),{force:true});throw e}finally{fs.rmSync(tmp,{force:true})}
  }
  let body='';req.setEncoding('utf8');for await(const chunk of req){body+=chunk;if(body.length>32000)return reply({},413)}
- const {id,m}=JSON.parse(body),save=local(createHash('sha256').update(id).digest('hex')+'.json');
+ const {id,m,t}=JSON.parse(body),key=createHash('sha256').update(id).digest('hex'),save=local(key+'.json');
  if(route==='/laden')return reply(fs.existsSync(save)?JSON.parse(fs.readFileSync(save)):null);
+ if(route==='/versionen')return reply(versions(key).map(x=>{const v=JSON.parse(fs.readFileSync(path.join(versionDir(key),x.name),'utf8'));return {t:x.t,a:v.a,b:v.b,spuren:Array.isArray(v.tracks)?v.tracks.length:0}}));
+ if(route==='/version'){const x=versions(key).find(x=>x.t===t);if(!x)return reply({},404);const v=JSON.parse(fs.readFileSync(path.join(versionDir(key),x.name),'utf8'));validate(v);return reply(v)}
  validate(m);
- if(route==='/sichern'){fs.writeFileSync(save+'.tmp',JSON.stringify(m));fs.renameSync(save+'.tmp',save);return reply(true)}
+ if(route==='/sichern'){keepVersion(save,key);fs.writeFileSync(save+'.tmp',JSON.stringify(m));fs.renameSync(save+'.tmp',save);return reply(true)}
  if(route!=='/ausgabe')return reply({},404);
  if(busy)return reply({},409);
+ const quelle=source(id,list); // wirft, wenn das Video fehlt: dann gibt es keinen Auftrag
  busy=true;
- try{return reply(await render(source(id,list),m))}finally{busy=false}
+ const auftrag=auftraege.beginne({art:'schnitt',titel:String(id).replace(/^file:/,'')+' · '+(m.b-m.a).toFixed(1)+' s'});
+ try{const ziel=await render(quelle,m);auftrag.fertig({datei:path.basename(ziel),ordner:'Exports'});return reply(ziel)}
+ catch(e){auftrag.fehler(/No space left/i.test(e.message)?'Kein Speicherplatz mehr.':'FFmpeg konnte den Schnitt nicht ausgeben. Details stehen im Fehlerprotokoll.');throw e}
+ finally{busy=false}
  }catch(e){console.error(e.message);if(!res.headersSent)return reply({},400);return true}
+};
+Object.assign(module.exports,{keepVersion,versions,validate,plan});
+// Etappe 13.5 · Lesezugriff für die gemeinsame Projektübersicht: gespeicherter Schnitt eines Videos, sonst null.
+module.exports.gespeichert=id=>{
+ const f=local(createHash('sha256').update(String(id)).digest('hex')+'.json');
+ try{const m=JSON.parse(fs.readFileSync(f,'utf8'));validate(m);return {m,zeit:Math.round(fs.statSync(f).mtimeMs)}}catch{return {m:null,zeit:0}}
 };

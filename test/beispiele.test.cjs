@@ -7,7 +7,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 
 const wurzel = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(wurzel, 'studio.html'), 'utf8');
+const html = require('../testhilfe/seite.cjs')('studio');
 const erwartet = {
   gold: '2d6625d16d14a50aa618dbc9ea2eef945a1f84a38a01b9a7730c9a26dbfe3bdc',
   orbit: '076d4b281c87cc267c5d33820cff4ef24a5366c50826aa1dfa274fabbff0048d',

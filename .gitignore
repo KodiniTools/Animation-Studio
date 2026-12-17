@@ -23,3 +23,7 @@ npm-debug.log*
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Prüfdaten der Tests: echte Projektdateien älterer Etappen (13.1)
+!test/daten131/*.kodini
+__pycache__/

@@ -95,7 +95,7 @@ test('GET /ki/status zeigt Bereitschaft, aber nie den Schlüssel', async () => {
   const a = await starte({ konfig: ohneKey });
   const b = await starte({ konfig: mitKey });
   try {
-    assert.deepEqual((await rufe(a.url, '/ki/status')).json, { bereit: false, modell: 'claude-sonnet-5-5', apiVersion: ki.API_VERSION });
+    assert.deepEqual((await rufe(a.url, '/ki/status')).json, { bereit: false, modell: 'claude-sonnet-5-5', apiVersion: ki.API_VERSION, ordner: require('node:path').join(__dirname, '..'), grund: ki.envStand().text });
     const r = await rufe(b.url, '/ki/status?x=1');
     assert.equal(r.json.bereit, true);
     assert.ok(!r.text.includes(KEY));

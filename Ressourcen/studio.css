@@ -1,0 +1,105 @@
+/* Kodini Animation Studio · Gestaltung von studio.html · ausgelagert in Etappe 13.2.
+   Die Reihenfolge der Regeln entspricht der früheren Reihenfolge in der Seite. Die Schrift steht in basis.css. */
+*{box-sizing:border-box}body{--bg:#07111f;--panel:#101d2d;--bar:#0c1828;--line:#243447;--fg:#eff5ff;--sub:#9badc3;--gold:#f6ce86;--cyan:#65dcd6;--shade:#192a3f;margin:0;background:var(--bg);color:var(--fg);font:15px Supreme,Arial,sans-serif}
+body.light{--bg:#eef3f7;--panel:white;--bar:#f8fbff;--line:#d7e1ea;--fg:#112339;--sub:#4c647a;--gold:#865a16;--cyan:#096f76;--shade:#e5edf5}
+header,.row,button,.tools,.controls{display:flex;align-items:center;gap:10px}
+header{padding:12px 2vw;border-bottom:1px solid var(--line);background:var(--bar);font-size:21px}
+header img{width:44px;height:44px;object-fit:contain}span{display:inline-block}em{color:var(--gold);font-style:normal}
+small,.muted{color:var(--sub);font-size:13px}button,select{border:1px solid var(--line);color:inherit;background:var(--panel);font:inherit;border-radius:8px;padding:9px 13px;cursor:pointer;justify-content:center}
+button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold)}button:disabled{opacity:.45;cursor:default}svg{width:18px;height:18px;flex:none}
+.grow{flex:1}.primary{background:#956719;color:white;border-color:#b08233}.primary:hover{background:#815613;color:white}
+main{max-width:1750px;margin:auto;padding:20px 2vw;display:grid;grid-template-columns:clamp(205px,18vw,290px) minmax(0,1fr) clamp(224px,20vw,315px);gap:16px}
+section,aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.head{height:54px;padding:0 17px;border-bottom:1px solid var(--line);font-size:17px}
+.pad{padding:16px}.card{display:block;padding:0;text-align:left;overflow:hidden;width:100%;margin-bottom:14px}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.card .row{padding:10px 12px}.selected{border-color:var(--gold);background:var(--shade)}
+#stage{background:#02060e;display:grid;place-items:center;position:relative}
+video{width:100%;max-height:54vh;aspect-ratio:16/9;object-fit:contain;display:block;cursor:pointer}
+#stage:fullscreen video{max-height:100vh;height:100vh}
+.controls{padding:10px 14px;justify-content:center;flex-wrap:wrap}
+.icon{background:transparent;border-color:transparent;padding:7px}
+.on{color:var(--cyan);background:var(--shade)}
+#play{background:var(--gold);color:var(--bg);border-radius:50%;width:40px;height:40px}
+.time{font:13px monospace;letter-spacing:.3px}#seek{width:100%;margin:0;display:block}input{accent-color:var(--cyan);min-width:0;cursor:pointer}
+.item{justify-content:space-between;margin-bottom:15px;gap:4px;font-size:14px}.item span:first-child{color:var(--sub)}
+h3{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--cyan);font-weight:400;margin:0 0 17px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.wide{width:100%}.timeline{grid-column:1/-1}
+#ruler{display:flex;justify-content:space-between;font:12px monospace;color:var(--sub);padding-bottom:10px}
+#rail{position:relative;cursor:crosshair;touch-action:none}#clips{display:flex;gap:2px;height:44px}
+#clips span{background:#204863;color:#d8f4ff;border-left:3px solid #66cce1;border-radius:5px;padding:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+#clips span:nth-child(2){background:#574427;border-color:#e9bd70;color:#ffe5ad}
+#clips span:nth-child(3){background:#145053;border-color:#5ed8ca;color:#c9fffd}
+#cursor{position:absolute;top:14px;bottom:-6px;width:2px;background:#ffc56a;box-shadow:0 0 8px #e39957;pointer-events:none}
+#cursor:before{content:'';position:absolute;top:-4px;left:-5px;border:6px solid transparent;border-top:9px solid #ffc56a}
+#markers{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#markers button{font-size:13px;padding:6px 10px;background:var(--bar)}
+#cards{max-height:52vh;overflow:auto}#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#note{line-height:1.5}
+@media(max-width:1020px){main{grid-template-columns:190px minmax(0,1fr)}aside:last-of-type{grid-column:1/-1;grid-row:3}.hide{display:none}}
+@media(max-width:720px){main{display:flex;flex-direction:column;padding:10px;gap:10px}header{font-size:16px;gap:5px}header img{width:32px;height:32px}.library{order:1}aside:last-of-type{order:2}#cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.time{font-size:11px}.controls{gap:2px;padding:8px 4px}#clips span{font-size:11px;padding:12px 4px}.head{height:45px;font-size:15px}.pad{padding:12px}video{max-height:none}}
+[hidden]{display:none!important}#cards{position:relative}#restore{margin-top:8px}
+#info .item{margin-bottom:8px}hr{margin:14px 0}.commands{display:flex;gap:6px;margin-bottom:14px}
+.commands button,#restore,#mark{font-size:13px;padding:7px 9px}.commands button{flex:1}
+dialog{color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(470px,95vw);padding:0;overflow-wrap:anywhere}dialog::backdrop{background:#010913bb}
+dialog input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:11px;font:inherit;margin-bottom:15px;cursor:text}
+#body .item{gap:12px}#body .item span:last-child{text-align:right}.found{color:var(--cyan)}
+#markers .custom{gap:0}#markers .custom button{color:var(--cyan);overflow-wrap:anywhere}
+#markers .custom button+button{color:var(--sub)}.custom{max-width:100%}
+#status:empty{display:none}#note{margin:10px 0 0}
+@media(max-width:720px){#diagnose{padding:6px;font-size:12px}header{flex-wrap:wrap}#mark{font-size:12px}.timeline .head{gap:5px}#frames{font-size:11px}}
+
+/* ---- Dialog «Animation erstellen» · stand in studio.html als eigener Abschnitt ---- */
+#animBox{width:min(1020px,96vw);max-height:94vh;overflow:auto}
+#animBox fieldset{border:0;margin:0;min-width:0;padding:0}
+#animBox .layout4{display:grid;grid-template-columns: 1fr 1.45fr;gap:23px}
+#animBox .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#animBox label{font-size:14px;color:var(--sub);display:block}
+#animBox input,#animBox select{width:100%;margin:5px 0 12px;color:var(--fg);height:39px;padding:7px}
+#animBox input[type=color],#animBox input[type=range]{cursor:pointer;accent-color:var(--cyan)}
+#animBox .row{flex-wrap:wrap}
+#animBox [hidden]{display:none}
+#animBox progress{width:100%;height:8px;accent-color:var(--cyan)}
+#frame4{background:radial-gradient(ellipse at top,#123656,#030d1b);aspect-ratio:16/9;display:grid;place-items:center;border-radius:10px;overflow:hidden;color:#a2cad9;text-align:center;margin-bottom:12px}
+#frame4{position:relative}#live4,#result4{position:absolute;inset:0}#result4 video{height:100%;max-height:none}#frame4 img{width:100%;display:block}
+#msg4{font-size:14px;white-space:pre-line}
+@media(max-width:760px){#animBox .layout4{grid-template-columns:1fr}}
+
+/* ---- Schnitt unter der Zeitleiste · stand in studio.html als eigener Abschnitt ---- */
+#cut{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+#cut .row{flex-wrap:wrap;margin:9px 0;gap:12px}
+#cut input[type=number]{font:inherit;width:94px;border:1px solid var(--line);color:var(--fg);background:var(--bg);padding:7px;border-radius:6px}
+#cut label{color:var(--sub);display:flex;align-items:center;gap:7px}
+#cut input[type=range]{width:124px;accent-color:var(--cyan)}
+#cut .group{background:var(--bar);border-radius:9px;padding:5px 14px;margin-top:12px}
+#cut canvas{width:100%;height:56px;display:block;background:var(--bg);cursor:grab;touch-action:none;border-radius:6px}
+#cut .track{border-top:1px solid var(--line);padding:7px 0}
+#cut .track em,#report{overflow-wrap:anywhere}
+#cut .strip{height:24px;background:var(--bg);position:relative;border-radius:5px;margin:10px 0;cursor:pointer}
+#region{position:absolute;height:100%;background:#369e9655;border-block:1px solid var(--cyan)}
+#cut .grip{position:absolute;top:-3px;height:30px;width:12px;border-radius:4px;transform:translateX(-50%);background:var(--gold);cursor:ew-resize;touch-action:none}
+#report{color:var(--cyan);margin-top:10px}
+#cut[aria-busy=true]{opacity:.55;pointer-events:none}
+
+/* ---- Fehlerprotokoll (13.0) · stand in studio.html als eigener Abschnitt ---- */
+.neu130{color:var(--gold);border-color:var(--gold)}#body .p130{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px}#body .p130 b{font-weight:400;color:var(--cyan)}#body .p130.fehler b{color:#ff897d}#body .p130.warnung b{color:var(--gold)}#body .p130 pre{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px ui-monospace,Consolas,monospace;max-height:170px;overflow:auto}#body .leiste130{flex-wrap:wrap;margin-bottom:10px}
+/* Etappe 13.4 · Renderaufträge */
+.lauf134{color:var(--cyan);border-color:var(--cyan)}
+.a134{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:0 0 8px}
+.a134 b{font-weight:400;color:var(--cyan)}
+.a134.fehler b{color:#ff897d}
+.a134.abgebrochen b,.a134.unterbrochen b,.a134.wartet b{color:var(--gold)}
+.a134.laeuft{border-color:var(--cyan)}
+.a134 .kopf134{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.a134 .balken134{height:5px;border-radius:3px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.a134 .balken134 i{display:block;height:100%;background:var(--cyan);width:0;transition:width .4s}
+.a134 .balken134.offen i{width:30%;animation:lauf134 1.4s linear infinite}
+.knoepfe134{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.knoepfe134[hidden]{display:none}
+.a134 small{display:block}
+@keyframes lauf134{from{margin-left:-30%}to{margin-left:100%}}
+@media(prefers-reduced-motion:reduce){.a134 .balken134.offen i{animation:none;width:100%;opacity:.45}}
+/* Etappe 13.5 · Übersicht aller Projekte */
+.p135{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:0 0 8px}
+.p135 b{font-weight:400}
+.p135 small{display:block}
+.g135{margin:14px 0 8px;color:var(--cyan);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.g135:first-of-type{margin-top:4px}

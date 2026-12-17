@@ -15,6 +15,7 @@ function check(p){
  if(!logo&&p.id!=='Kodini3D')throw Error('Remotion/public/kodini-logo.png fehlt.');
 }
 let status={state:'idle'},worker;
+const auftraege=require('./auftraege134.cjs'); // Etappe 13.4 · gemeinsames Register der Renderaufträge (nur MP4, nicht die Einzelbild-Vorschau)
 function begin(p){
  check(p);
  const key=randomUUID(),name='Clip-'+p.id+'-'+key.slice(0,8)+'.mp4';
@@ -23,7 +24,8 @@ function begin(p){
  status={state:'busy',key,progress:0,message:'Vorbereitung',mode:p.mode};
  const child=worker=require('node:child_process').fork(__filename,[],{cwd:root,windowsHide:true});
  let success=false,reason='';
- child.on('message',msg=>{if(msg.done)success=true;else if(msg.error)reason=msg.error;else Object.assign(status,msg)});
+ const auftrag=p.mode==='video'?auftraege.beginne({art:'animation',titel:p.id+(p.title?' · '+p.title:'')+' · '+p.seconds+' s',abbrechen:()=>{if(worker===child){status.cancel=true;child.send({stop:true})}}}):null;
+ child.on('message',msg=>{if(msg.done)success=true;else if(msg.error)reason=msg.error;else{Object.assign(status,msg);auftrag?.fortschritt(status.progress/100,status.message)}});
  child.on('error',e=>reason=e.message);
  child.on('close',()=>{
  try{
@@ -33,7 +35,9 @@ function begin(p){
  Object.assign(status,{state:'done',progress:100,message:still?'Vorschau bereit':'Video bereit',file:still?null:name});
  }else Object.assign(status,{state:'error',message:status.cancel?'Abgebrochen':reason||'Renderprozess beendet. Konsole prüfen.'})
  }catch(e){status.state='error';status.message=e.message}
- finally{worker=null;for(const f of [tmp,dir])try{fs.rmSync(f,{recursive:true,force:true})}catch{}}
+ finally{
+ if(status.state==='done')auftrag?.fertig({datei:name});else if(status.cancel)auftrag?.abgebrochen();else auftrag?.fehler(status.message);
+ worker=null;for(const f of [tmp,dir])try{fs.rmSync(f,{recursive:true,force:true})}catch{}}
  });
  child.send({p,tmp,dir});
 }

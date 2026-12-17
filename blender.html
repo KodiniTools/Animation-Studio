@@ -1,0 +1,120 @@
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kodini Animation Studio · Blender</title>
+<link rel=stylesheet href=/ressourcen/basis.css>
+<link rel=stylesheet href=/ressourcen/blender.css>
+<header><button id=return hidden>← Studio</button><span>Kodini <em>Blender</em></span><span class=grow></span><small id=ffmpegInfo class=bad role=status hidden title="FFmpeg baut aus den Einzelbildern das Video. Ohne FFmpeg bleiben die fertigen Bilder liegen, bis es installiert ist.">FFmpeg nicht gefunden · kein Video möglich</small><small id=blenderInfo role=status>Blender wird gesucht …</small><button id=suche title="Nach einer Installation oder einem Update von Blender">Blender neu suchen</button><button id=theme title="Hell oder dunkel">Hell / Dunkel</button></header>
+<main>
+<section id=links aria-label=Vorschau>
+ <div class=bar><span>Vorschau</span><span class=grow></span><small id=vInfo></small></div>
+ <div class=workspace><div id=buehne><div id=leer>Ein Blender-Projekt öffnen. «Vorschau rendern» zeigt ein einzelnes Bild, «Bereich rendern» erstellt das Video. Blender arbeitet dabei im Hintergrund.</div><img id=bild alt="Bild aus Blender" hidden><video id=film controls playsinline hidden aria-label="Fertiges Video"></video></div></div>
+ <div class="pad stack">
+  <div id=status role=status aria-live=polite></div>
+  <progress id=balken max=1 value=0 hidden aria-label="Fortschritt der Vorschau"></progress>
+  <div class=row style="flex-wrap:wrap;align-items:flex-end">
+   <label style="width:120px">Bild (Frame)<input id=vBild type=number min=0 step=1 disabled></label>
+   <label class=check style="padding-bottom:7px"><input id=vHalb type=checkbox checked disabled>Halbe Auflösung (schneller)</label>
+   <span class=grow></span>
+   <button id=vStopp disabled>Abbrechen</button><button id=vStart disabled>Vorschau rendern</button><button id=qNeu disabled title="Legt den Bereich als Auftrag in die Warteschlange, ohne ihn zu starten. So lassen sich mehrere Projekte vorbereiten.">In die Warteschlange</button><button id=rStart class=primary disabled title="Rendert alle Bilder von Start- bis Endbild und legt das Video in die Videothek. Arbeitet Blender schon, wartet der Auftrag in der Warteschlange.">Bereich rendern</button>
+  </div>
+  <div id=qZeile class=row style="flex-wrap:wrap" hidden><span class=cat>Warteschlange</span><small id=qInfo role=status></small><span class=grow></span><button id=qHalt title="Der laufende Auftrag rendert zu Ende, danach startet kein weiterer.">Warteschlange anhalten</button><button id=qStart class=primary title="Rendert alle wartenden Aufträge nacheinander">Warteschlange starten</button></div>
+  <div id=rBox class=stack hidden>
+   <div class=row style="flex-wrap:wrap"><span class=cat>Rendern</span><span class=grow></span><small id=rDatei></small></div>
+   <div id=rStatus></div>
+   <progress id=rBalken max=1 value=0 aria-label="Fortschritt des Renderns"></progress>
+   <div class=row style="flex-wrap:wrap"><small id=rZeit></small><span class=grow></span><button id=rWeg title="Auftrag und seine Einzelbilder entfernen. Ein fertiges Video bleibt in der Videothek.">Verwerfen</button><button id=rStopp>Rendern abbrechen</button><button id=rWeiter class=primary>Fortsetzen</button><button id=rOeffnen class=primary>Im Studio öffnen</button></div>
+  </div>
+ </div>
+</section>
+<aside id=seite>
+ <section aria-label=Projekt><div class=bar>Blender-Projekt</div><div class="pad stack">
+  <label>Pfad der .blend-Datei<input id=pfad spellcheck=false autocomplete=off placeholder="C:\Projekte\Intro.blend"></label>
+  <div class=pair><button id=waehlen>Durchsuchen …</button><button id=oeffnen class=primary>Öffnen</button></div>
+  <small>Die Datei bleibt an ihrem Ort und wird nie verändert. Einstellungen hier gelten nur für das Rendern aus dem Studio.</small>
+  <details id=zuletztBox hidden><summary class=cat>Zuletzt geöffnet</summary><div id=zuletzt style="margin-top:8px"></div></details>
+ </div></section>
+ <section id=neuBox141 aria-label="Neue Szene mit Claude"><div class=bar><span>Neue Szene mit Claude</span><span class=grow></span><small id=neuStatus141 role=status></small></div><div class="pad stack">
+  <small id=neuInfo141></small>
+  <label>Beschreibung der Szene<textarea id=neuText141 rows=3 maxlength=1000 placeholder="Zum Beispiel: Ein goldener Ring schwebt über einem dunklen, glänzenden Boden, darüber der Schriftzug «Kodini». Der Ring dreht sich, der Schriftzug wächst in der ersten Sekunde heran."></textarea></label>
+  <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=neuStopp141 hidden>Abbrechen</button><button id=neuSenden141 class=primary title="Strg+Eingabe sendet ebenfalls">Entwurf von Claude</button></div>
+  <div id=neuAntwort141 class=antwort role=status aria-live=polite hidden></div>
+  <small id=neuAbgelehnt141 class=warn hidden></small>
+  <div id=neuEntwurf141 class=stack hidden>
+   <span class=cat id=neuName141>Entwurf</span><small id=neuSzene141></small><ol id=neuTeile141 class=k140></ol>
+   <small>Mit einer weiteren Beschreibung oben lässt sich der Entwurf ändern. «Szene erstellen» baut ihn in Blender und öffnet ihn hier als Projekt.</small>
+   <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=neuWeg141>Verwerfen</button><button id=neuJa141 class=primary>Szene erstellen</button></div>
+  </div>
+ </div></section>
+ <section id=pyBox143 aria-label="Python-Szene mit Claude"><div class=bar><span>Python-Szene mit Claude</span><span class=grow></span><small id=pyStatus143 role=status></small></div><div class="pad stack">
+  <small id=pyInfo143></small>
+  <label>Beschreibung der Szene<textarea id=pyText143 rows=3 maxlength=1500 placeholder="Zum Beispiel: Ein Viertaktmotor im Schnitt. Der Kolben läuft im Zylinder auf und ab, Pleuel und Kurbelwelle bewegen sich passend dazu. Abgerundete Kanten, Metall, dunkler Boden, ruhige Kamera."></textarea></label>
+  <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=pyEigen143 title="Öffnet ein leeres Feld für ein eigenes Python-Skript. Es wird genauso geprüft wie ein Skript von Claude. Geht auch ohne Internet.">Eigenes Skript</button><button id=pyStopp143 hidden>Abbrechen</button><button id=pySenden143 class=primary title="Strg+Eingabe sendet ebenfalls">Skript von Claude</button></div>
+  <div id=pyAntwort143 class=antwort role=status aria-live=polite hidden></div>
+  <div id=pyEntwurf143 class=stack hidden>
+   <label>Name der Szene<input id=pyName143 maxlength=40 spellcheck=false autocomplete=off></label>
+   <label>Python-Skript (lässt sich ändern; es wird vor jedem Start neu geprüft)<textarea id=pySkript143 rows=12 maxlength=40000 spellcheck=false autocomplete=off wrap=off style="font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre"></textarea></label>
+   <small id=pyPruef143 role=status aria-live=polite></small>
+   <small id=pyInhalt143 style="white-space:pre-line" hidden></small>
+   <small>Reihenfolge wie in Blender: «Vorschau» führt das Skript nur im Arbeitsspeicher aus und zeigt links ein Bild in halber Grösse. Erst «Szene speichern» legt die .blend-Datei unter StudioDaten\Blender\Szenen an und öffnet sie als Projekt.</small>
+   <div class=row style="flex-wrap:wrap;align-items:flex-end;justify-content:flex-end"><label style="width:96px">Bild (Frame)<input id=pyBild143 type=number min=0 step=1 placeholder="erstes"></label><span class=grow></span><button id=pyWeg143>Verwerfen</button><button id=pyVor143 class=primary>Vorschau</button><button id=pyJa143 disabled>Szene speichern</button></div>
+  </div>
+  <details><summary class=cat>Sicherheitsregeln für Skripte</summary><small id=pyRegeln143 style="display:block;margin-top:6px;white-space:pre-line"></small></details>
+ </div></section>
+ <section id=qBox aria-label=Warteschlange hidden><div class=bar><span>Warteschlange</span><span class=grow></span><small id=qZahl></small></div><div class="pad stack">
+  <ol id=qListe></ol>
+  <small id=qPlatz hidden></small>
+  <small>Ein Auftrag nach dem anderen. Ein Klick zeigt den Auftrag links.</small>
+  <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=qBilder hidden title="Löscht die behaltenen Einzelbilder fertiger Aufträge. Aufträge und Videos bleiben.">Einzelbilder löschen</button><button id=qLeer title="Nimmt fertige Aufträge aus der Liste. Die Videos bleiben in der Videothek.">Erledigte entfernen</button></div>
+ </div></section>
+ <section id=dateiBox aria-label="Angaben der Datei" hidden><div class=bar>Angaben der Datei</div><div class="pad stack"><dl id=daten></dl><small id=dateiHinweis class=warn hidden></small></div></section>
+ <section id=einstBox aria-label=Einstellungen hidden><div class=bar>Einstellungen</div><div class="pad stack">
+  <label id=szeneZeile>Szene<select id=szene></select></label>
+  <label>Auflösung<select id=aufl></select></label>
+  <small id=ausschnitt class=warn hidden></small>
+  <div class=pair><label>Startbild<input id=start type=number min=0 step=1></label><label>Endbild<input id=ende type=number min=0 step=1></label></div>
+  <small id=umfang></small>
+  <small id=platz></small>
+  <label>Renderengine<select id=engine></select></label>
+  <label>Rechengerät für Cycles<select id=geraet></select></label>
+  <small id=geraetHinweis></small>
+  <small>Samples, Kamera und Farben bleiben wie in der Datei.</small>
+  <label class=check><input id=ton type=checkbox>Ton der Szene ins Video übernehmen</label>
+  <small id=tonHinweis></small>
+  <label class=check><input id=skripte type=checkbox>Skripte dieser Datei erlauben</label>
+  <small id=skripteHinweis>Aus: Python-Skripte in der Datei werden nicht ausgeführt. Nur einschalten, wenn die Datei von dir stammt und Skripte braucht (bestimmte Rigs oder Treiber). Skripte in einer .blend-Datei prüft das Studio nicht; für sie gelten die Sicherheitsregeln des Studios (kein Netz, keine Dateien, keine Systembefehle) nicht.</small>
+  <label class=check><input id=behalten type=checkbox>Einzelbilder nach dem Video behalten</label>
+  <small>«Bereich rendern» (links unter dem Bild) rendert alle Bilder von Start- bis Endbild im Hintergrund. Danach entsteht das MP4 und liegt in der Videothek des Studios. «In die Warteschlange» merkt den Auftrag nur vor; danach lässt sich das nächste Projekt öffnen.</small>
+ </div></section>
+ <section id=kiBox140 aria-label=Claude><div class=bar><span>Claude</span><span class=grow></span><small id=kiStatus140 role=status></small></div><div class="pad stack">
+  <small id=kiInfo140></small>
+  <label>Wunsch an Claude<textarea id=kiText140 rows=3 maxlength=1000 placeholder="Zum Beispiel: Mach den Würfel golden, lass ihn sich einmal drehen und die Kamera langsam näher fahren"></textarea></label>
+  <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=kiStopp140 hidden>Abbrechen</button><button id=kiSenden140 class=primary title="Strg+Eingabe sendet ebenfalls">An Claude senden</button></div>
+  <div id=kiAntwort140 role=status aria-live=polite hidden></div>
+  <small id=kiAbgelehnt140 class=warn hidden></small>
+  <div id=kiVorschlag140 class=stack hidden>
+   <span class=cat>Vorschlag von Claude</span><ol id=kiNeu140 class=k140></ol>
+   <small id=kiGilt140>Der Vorschlag gilt schon jetzt für «Vorschau rendern», «Bereich rendern» und «In die Warteschlange». «Verwerfen» nimmt ihn zurück, «Übernehmen» behält ihn dauerhaft.</small>
+   <div class=row style="flex-wrap:wrap;justify-content:flex-end"><button id=kiWeg140>Verwerfen</button><button id=kiZeig140 title="Rendert das Vorschaubild mit dem Vorschlag, ohne ihn zu übernehmen">Vorschau mit Vorschlag</button><button id=kiJa140 class=primary>Übernehmen</button></div>
+  </div>
+  <div id=kiAktivBox140 class=stack hidden>
+   <span class=cat>Aktive Änderungen</span><ol id=kiAktiv140 class=k140></ol>
+   <small>Gelten für «Vorschau rendern», «Bereich rendern» und «In die Warteschlange». Die .blend-Datei bleibt unverändert.</small>
+   <div class=row style="justify-content:flex-end"><button id=kiLeer140>Alle zurücksetzen</button></div>
+  </div>
+ </div></section>
+</aside>
+</main>
+<dialog id=dlg aria-labelledby=dTitel><div class=bar><span id=dTitel>Blender-Projekt wählen</span><span class=grow></span><button id=dZu aria-label=Schliessen>×</button></div>
+ <div class="pad stack">
+  <div class=row style="flex-wrap:wrap"><button id=dHoch>↑ Übergeordneter Ordner</button><label id=dLaufZeile style="width:130px" hidden>Laufwerk<select id=dLauf></select></label></div>
+  <div id=dPfad></div>
+  <ul id=liste></ul>
+  <small id=dStatus role=status></small>
+ </div></dialog>
+<script src="/protokoll130.js"></script>
+<script src="/blender120.js"></script>
+<script src="/blender140.js"></script>
+<script src="/blender141.js"></script>
+<script src="/blender143.js"></script>
+<script src=/skripte/blender-seite.js></script>
+<script src=/skripte/blender-claude.js></script>
+<script src=/skripte/blender-neu.js></script>
+<script src=/skripte/blender-python.js></script></html>

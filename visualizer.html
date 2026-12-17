@@ -1,0 +1,81 @@
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kodini Animation Studio · Audio Visualizer</title>
+<link rel=stylesheet href=/ressourcen/basis.css>
+<link rel=stylesheet href=/ressourcen/visualizer.css>
+<header><button id=return hidden>← Studio</button><img id=brand width=34 height=34 alt=""><span>Kodini <em>Audio Visualizer</em></span><span class=grow></span><small id=info></small><button id=theme title="Hell oder dunkel">Hell / Dunkel</button><button id=pick>Musik importieren</button><input hidden type=file id=file accept=".mp3,.wav,.flac,.ogg,.m4a,.aac,.webm"><button id=mp4 class=primary disabled>MP4 exportieren</button></header>
+<main>
+<div class=stack>
+<section aria-label="Vorschau"><div class=workspace><div id=stage><canvas id=cv width=1920 height=1080 role=img aria-label="Vorschau der Visualisierung"></canvas></div></div>
+<div class=row id=transport role=group aria-label="Wiedergabe"><button id=anfang95 disabled aria-label="Zum Anfang" title="Zum Anfang des Ausschnitts (Pos1)">|◀</button><button id=rueck95 disabled aria-label="5 Sekunden zurück" title="5 Sekunden zurück (Pfeil links, mit Umschalt 1 Sekunde)">−5 s</button><button id=play disabled aria-label="Abspielen" title="Abspielen oder anhalten (Leertaste)">▶</button><button id=stopp95 disabled aria-label="Stopp" title="Stopp und zurück zum Anfang">■</button><button id=vor95 disabled aria-label="5 Sekunden vor" title="5 Sekunden vor (Pfeil rechts, mit Umschalt 1 Sekunde)">+5 s</button><small id=clock>0:00,0 / 0:00,0</small><input type=range id=scrub min=0 max=30 step=0.01 value=0 disabled aria-label="Position im Ausschnitt"><button id=schleife95 disabled aria-pressed=false aria-label="Wiederholen" title="Ausschnitt wiederholen (L)">↻</button><button id=stumm95 aria-pressed=false aria-label="Ton aus" title="Ton der Vorschau aus oder an (M)"><svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path id=welle95 d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path id=kreuz95 hidden d="m16 9.5 5 5m0-5-5 5"/></svg></button><input type=range id=laut95 min=0 max=100 step=1 value=100 aria-label="Lautstärke der Vorschau" title="Lautstärke der Vorschau. Das MP4 bleibt unverändert"><button id=voll95 disabled aria-label="Vollbild" title="Vorschau im Vollbild (F, Esc beendet)"><svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div class=pad><div id=status role=status aria-live=polite>Musik importieren, um zu beginnen.</div></div></section>
+<section aria-label="Musik und Ausschnitt"><div class=bar><span>Musik</span><small id=track class=grow></small><small id=bpm></small></div>
+<div class="pad stack"><button id=drop class=drop>Musikdatei hier ablegen oder klicken<small>MP3, WAV, FLAC, AAC, M4A, OGG · bis 10 Minuten und 100 MB</small></button>
+<progress id=work hidden max=1 value=0 aria-label="Fortschritt der Analyse"></progress>
+<div id=waveBox hidden><canvas id=wave tabindex=0 role=slider aria-label="Beginn des Ausschnitts in Sekunden. Pfeiltasten verschieben um 0,1 s, mit Umschalt um 1 s." aria-valuemin=0 aria-valuemax=0 aria-valuenow=0></canvas><div id=sel><i id=fadeIn></i><i id=fadeOut></i></div><div id=head></div></div>
+<small id=waveHint hidden>Ausschnitt mit der Maus ziehen oder an eine Stelle klicken. Die Striche unten sind erkannte Beats.</small></div></section>
+</div>
+<section id=side aria-label="Einstellungen"><div class=bar>Einstellungen</div><div class="pad stack">
+<details open><summary class=cat>Visualisierung</summary><div class=stack>
+<div class=pair><label>Art<select id=art></select></label><label>Farbvorlage<select id=vorlage></select></label></div>
+<small id=gpuNote class=bad hidden></small>
+<label class=check id=halbRow hidden><input type=checkbox id=halb> Vorschau in halber Auflösung (nur beim Abspielen)</label>
+<div class=pair><label>Farbe 1<input type=color id=c1 value="#ffb347"></label><label>Farbe 2<input type=color id=c2 value="#ffe9b8"></label></div>
+<div class=pair><label>Hintergrund oben<input type=color id=bg1 value="#0b0a10"></label><label>Hintergrund unten<input type=color id=bg2 value="#231405"></label></div>
+<div class=pair><label id=countRow>Anzahl Balken<select id=count><option>24<option>32<option selected>48<option>64</select></label><label><span>Reaktion · <b id=gainText>100 %</b></span><input type=range id=gain min=40 max=200 step=5 value=100></label></div>
+<label class=check id=mirrorRow><input type=checkbox id=mirror checked> Spiegelung unter den Balken</label>
+</div></details>
+<hr><details open><summary class=cat>Format</summary><div class=stack>
+<div class=pair><label>Format<select id=format></select></label><label>Auflösung im MP4<select id=aufl><option value=1>Full HD<option value=2>4K</select></label></div>
+<small id=formatInfo></small>
+</div></details>
+<hr><details open><summary class=cat>Ausschnitt</summary><div class=stack>
+<div class=row id=lengths role=group aria-label="Dauer wählen"></div>
+<div class=pair><label>Dauer in Sekunden<input type=number id=len min=1 max=60 step=1 value=30 disabled></label><label>Beginn in Sekunden<input type=number id=begin min=0 step=0.1 value=0 disabled></label></div>
+<label class=check><input type=checkbox id=snap checked> Beginn auf den nächsten Beat setzen</label>
+<label><span>Einblenden · <b id=inText>0,0 s</b></span><input type=range id=fin min=0 max=5 step=0.1 value=0 disabled></label>
+<label><span>Ausblenden · <b id=outText>0,0 s</b></span><input type=range id=fout min=0 max=5 step=0.1 value=0 disabled></label>
+<label class=check><input type=checkbox id=fadeImg checked> Bild zusammen mit dem Ton blenden</label>
+</div></details>
+<hr><details><summary class=cat>Beat-Erkennung</summary><div class=stack>
+<label><span>Empfindlichkeit · <b id=beatText>50 %</b></span><input type=range id=beatSens min=0 max=100 step=1 value=50 disabled></label>
+<small id=beatInfo>Noch keine Analyse.</small>
+<label class=check><input type=checkbox id=beatFx checked> Beats als Lichtimpuls zeigen</label>
+</div></details>
+<hr><details><summary class=cat>Bilder</summary><div class=stack>
+<div class="row imgRow"><span id=bgName></span><button id=bgPick>Wählen</button><button id=bgDrop hidden>Entfernen</button></div>
+<label><span>Hintergrundbild abdunkeln · <b id=dimText>40 %</b></span><input type=range id=bgDim min=0 max=90 step=5 value=40></label>
+<div class="row imgRow"><span id=logoName></span><button id=logoPick>Wählen</button><button id=logoDrop hidden>Entfernen</button></div>
+<div class=pair><label>Position Logo<select id=logoPos></select></label><label><span>Grösse · <b id=logoText>18 %</b></span><input type=range id=logoSize min=5 max=60 step=1 value=18></label></div>
+<div class="row imgRow"><span id=coverName></span><button id=coverPick>Wählen</button><button id=coverDrop hidden>Entfernen</button></div>
+<div class=pair><label>Position Cover<select id=coverPos></select></label><label><span>Grösse · <b id=coverText>38 %</b></span><input type=range id=coverSize min=10 max=70 step=1 value=38></label></div>
+<input hidden type=file id=imgFile accept=".png,.jpg,.jpeg,.webp">
+<small>PNG, JPG oder WebP bis 20 MB. Circular Spectrum und Vinyl Record nehmen das Cover in ihre Mitte, ohne Cover das Logo.</small>
+</div></details>
+<hr><details><summary class=cat>Text</summary><div class=stack>
+<label>Songtitel<input id=titel maxlength=120 autocomplete=off></label>
+<label>Interpret<input id=interpret maxlength=120 autocomplete=off></label>
+<div class=pair><label>Position<select id=textPos></select></label><label>Farbe<input type=color id=textFarbe value="#ffffff"></label></div>
+<div class=pair><label><span>Grösse · <b id=textText>100 %</b></span><input type=range id=textSize min=60 max=160 step=5 value=100></label><label>Einblenden ab Sekunde<input type=number id=textAb min=0 max=60 step=0.5 value=0></label></div>
+</div></details>
+<hr><details><summary class=cat>Ebenen und Kamera</summary><div class=stack>
+<label class=check><input type=checkbox id=funken> Funken über dem Bild</label>
+<label class=check><input type=checkbox id=reflexe> Lichtreflexe</label>
+<label>Kamerabewegung<select id=kamera></select></label>
+</div></details>
+<hr><details id=rulesBox><summary class=cat>Reaktionen</summary><div class=stack>
+<small>Jede Regel verbindet einen Frequenzbereich oder den Beat mit einer Eigenschaft. Aufklappen für Quelle, Stärke, Schwelle und Abklingen.</small>
+<div id=rules class=stack></div>
+<div class=row><button id=rulesDefault class=grow>Voreinstellung</button><button id=rulesOff class=grow>Alle aus</button></div>
+</div></details>
+<hr><details open><summary class=cat>Frequenzbereiche jetzt</summary><div class=stack>
+<div id=meter></div>
+</div></details>
+</div></section>
+</main></div></section>
+</main>
+<dialog id=movie aria-label="MP4 exportieren"><div class=stack><em>MP4 exportieren</em>
+<label>Bilder pro Sekunde<select id=fps><option>24<option>25<option selected>30<option>60</select></label>
+<small id=msg role=status aria-live=polite></small><progress id=bar max=1 value=0 aria-label="Fortschritt des Exports"></progress>
+<a id=link hidden>Datei herunterladen</a>
+<div class=row><span class=grow></span><button id=exit>Schliessen</button><button id=go class=primary>Export starten</button></div></div></dialog>
+<script src="/protokoll130.js"></script><script src="/audio7.js"></script><script src="/reaktion71.js"></script><script src="/arten71.js"></script><script src="/gpu72.js"></script><script src="/shader72.js"></script>
+<script src=/skripte/visualizer-seite.js></script></html>
