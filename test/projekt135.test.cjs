@@ -171,7 +171,12 @@ test('13.5 Einbindung: Server liest nur, Studio zeigt «Alle Projekte», Version
   const js = lies('Skripte/studio-projekte.js');
   assert.match(js, /req\.onupgradeneeded=\(\)=>req\.transaction\.abort\(\)/, 'der Speicher des Szeneneditors wird nie angelegt');
   assert.match(js, /d\.transaction\('editor','readonly'\)/, 'und nur gelesen');
-  assert.doesNotMatch(js, /innerHTML|\.put\(|\.delete\(|readwrite|deleteDatabase|ß/);
+  // Seit «Alle Projekte: Löschen» (nach 14.3) schreibt die Datei an genau einer Stelle: beim bestätigten Löschen.
+  // Das Lesen der Übersicht (alles vor dem Abschnitt «Vorschaubilder und endgültiges Löschen») ändert weiterhin nichts.
+  const lesen = js.slice(0, js.indexOf('Vorschaubilder und endgültiges Löschen (nach Etappe 14.3)'));
+  assert.ok(lesen.length > 1500 && lesen.includes('function szenen(){'));
+  assert.doesNotMatch(lesen, /\.put\(|\.delete\(|readwrite/);
+  assert.doesNotMatch(js, /innerHTML|deleteDatabase|\.clear\(\)|ß/);
   assert.match(studio, /\.p135\{border:1px solid var\(--line\)/);
   assert.match(studio, stand.ANZEIGE);
   assert.equal(JSON.parse(lies('package.json')).version, stand.VERSION);

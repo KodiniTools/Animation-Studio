@@ -87,6 +87,25 @@ Nachtrag · Eigene Bilder in Blender (kommt über das Repo, keine neue Nummer)
 - Behoben: Hinter den Tokens stand das Modell nicht, obwohl es dort
   stehen sollte.
 
+Nachtrag · Alle Projekte: Vorschaubilder und Löschen (kommt über das Repo)
+- Studio, «Alle Projekte»: Jedes Projekt zeigt links ein kleines
+  Vorschaubild. Videos zeigen ihr Standbild, Szenen das Bild aus dem
+  Szeneneditor, Filme das Standbild ihres fertigen Videos.
+- Neuer Knopf «Löschen …» bei Videos, Szenen und Filmen. Er fragt
+  nach und entfernt das Projekt dann endgültig vom Rechner.
+- Video: Videodatei im Ordner Videos, Marken, Schnitt mit Versionen
+  und Tonspuren. Danach lädt das Studio neu.
+- Szene: die gespeicherte Szene, ihre früheren Stände («Versionen»)
+  und Bilder, die keine andere Szene mehr verwendet. Szenen liegen
+  nur im Speicher dieses Browsers; nach dem Löschen sind sie weg.
+  Kommt die Szene in einem Film vor, weist die Rückfrage darauf hin.
+- Film: die Zusammenstellung des Films. Seine Szenen und das fertige
+  Video bleiben; das Video lässt sich als eigenes Projekt löschen.
+- Zeigt der Szeneneditor in diesem Tab ungesicherte Änderungen,
+  lässt sich keine Szene löschen: zuerst dort sichern oder verwerfen.
+- Die beiden Beispielvideos haben keinen Löschknopf. Exportierte
+  .kodini-Dateien und Exporte im Ordner Exports bleiben immer.
+
 Was ist neu
 - Blender-Seite, neues Feld «Python-Szene mit Claude»: Du
   beschreibst eine Szene, Claude schreibt dafür ein Python-Skript
